@@ -1,11 +1,12 @@
-import React, { createContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { DEFAULT_PLAN, generatePlan } from '../data/readingPlanData';
 import { SAMPLE_EVENTS } from '../data/scheduleData';
 import { auth, db, googleProvider } from '../services/firebase';
 import { signInWithPopup, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth';
 import {
   collection, addDoc, serverTimestamp, doc, deleteDoc,
-  query, where, getDocs, setDoc, getDoc, onSnapshot, updateDoc
+  query, where, getDocs, setDoc, getDoc, onSnapshot, updateDoc,
+  arrayUnion, deleteField
 } from 'firebase/firestore';
 
 export const UserContext = createContext();
@@ -68,8 +69,25 @@ const userDocRef = (uid) => doc(db, 'users', uid, 'userData', 'main');
 // Firestore 저장 가능한 형태로 변환 (undefined 제거)
 const sanitize = (obj) => JSON.parse(JSON.stringify(obj ?? {}));
 
+const SCHEDULE_CACHE_KEY = 'bethel_cloud_schedules_v1';
+
+const loadCachedCloudSchedules = () => {
+  try {
+    const raw = localStorage.getItem(SCHEDULE_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        eventsById: parsed.eventsById && typeof parsed.eventsById === 'object' ? parsed.eventsById : {},
+        deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds.map(String) : [],
+      };
+    }
+  } catch { /* ignore */ }
+  return { eventsById: {}, deletedIds: [] };
+};
+
 export const UserProvider = ({ children }) => {
   const [state, setState] = useState(loadLocalState);
+  const [cloudSchedules, setCloudSchedules] = useState(loadCachedCloudSchedules);
   const [toast, setToast] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
   const [cloudSynced, setCloudSynced] = useState(false);
@@ -121,6 +139,54 @@ export const UserProvider = ({ children }) => {
   const closeInstallModal = useCallback(() => {
     setIsInstallModalOpen(false);
   }, []);
+
+  // ── 교회 전체 일정(Firestore settings/churchSchedules) 실시간 동기화 ──
+  useEffect(() => {
+    try {
+      const unsub = onSnapshot(doc(db, 'settings', 'churchSchedules'), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          const next = {
+            eventsById: data.eventsById && typeof data.eventsById === 'object' ? data.eventsById : {},
+            deletedIds: Array.isArray(data.deletedIds) ? data.deletedIds.map(String) : [],
+          };
+          setCloudSchedules(next);
+          try { localStorage.setItem(SCHEDULE_CACHE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+        }
+      }, (err) => {
+        console.warn('교회 일정 실시간 동기화 오류:', err.code);
+      });
+      return () => unsub();
+    } catch (e) {
+      console.warn('교회 일정 리스너 초기화 실패:', e);
+    }
+  }, []);
+
+  // 정적 기본 일정 + 클라우드 등록/수정/삭제 일정 병합
+  const events = useMemo(() => {
+    const deletedSet = new Set((cloudSchedules.deletedIds || []).map(String));
+    const byId = cloudSchedules.eventsById || {};
+    const map = new Map();
+
+    SAMPLE_EVENTS.forEach((ev) => {
+      const key = String(ev.id);
+      if (deletedSet.has(key)) return;
+      if (byId[key]) {
+        map.set(key, { ...ev, ...byId[key], id: ev.id });
+      } else {
+        map.set(key, ev);
+      }
+    });
+
+    Object.entries(byId).forEach(([key, ev]) => {
+      if (deletedSet.has(String(key)) || !ev) return;
+      if (!map.has(String(key))) {
+        map.set(String(key), { ...ev, id: ev.id ?? key });
+      }
+    });
+
+    return Array.from(map.values());
+  }, [cloudSchedules]);
 
   // ── 전체 공개(자유 입장) 모드 시스템 설정 실시간 감지 ──
   useEffect(() => {
@@ -675,21 +741,113 @@ export const UserProvider = ({ children }) => {
     });
   }, []);
 
-  // ── 일정 관리 ──
-  const addEvent = useCallback((event) => {
-    setState(prev => ({ ...prev, events: [...prev.events, { ...event, id: Date.now() }] }));
-    showToast('일정이 추가되었습니다! 📅');
+  // ── 일정 관리 (모바일/PC 공용 실시간 Firestore 동기화) ──
+  const addEvent = useCallback(async (event) => {
+    const id = Date.now();
+    const key = String(id);
+    const payload = sanitize({
+      ...event,
+      id,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      createdBy: currentUser?.displayName || currentUser?.email || '관리자',
+    });
+
+    setCloudSchedules(prev => {
+      const next = {
+        ...prev,
+        eventsById: { ...(prev.eventsById || {}), [key]: payload },
+        deletedIds: (prev.deletedIds || []).filter(d => String(d) !== key),
+      };
+      try { localStorage.setItem(SCHEDULE_CACHE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+
+    try {
+      await setDoc(doc(db, 'settings', 'churchSchedules'), {
+        eventsById: { [key]: payload },
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+      showToast('☁️ 일정이 등록되어 모든 성도에게 실시간 반영되었습니다! 📅');
+      return payload;
+    } catch (err) {
+      console.error('일정 클라우드 저장 실패:', err);
+      showToast('일정 저장 중 오류가 발생했습니다: ' + err.message, 'error');
+      throw err;
+    }
+  }, [currentUser, showToast]);
+
+  const deleteEvent = useCallback(async (id) => {
+    const key = String(id);
+    setCloudSchedules(prev => {
+      const nextById = { ...(prev.eventsById || {}) };
+      delete nextById[key];
+      const nextDeleted = Array.from(new Set([...(prev.deletedIds || []), key]));
+      const next = { eventsById: nextById, deletedIds: nextDeleted };
+      try { localStorage.setItem(SCHEDULE_CACHE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+
+    try {
+      const schedRef = doc(db, 'settings', 'churchSchedules');
+      try {
+        await updateDoc(schedRef, {
+          [`eventsById.${key}`]: deleteField(),
+          deletedIds: arrayUnion(key),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (upErr) {
+        if (upErr.code === 'not-found') {
+          await setDoc(schedRef, {
+            eventsById: {},
+            deletedIds: [key],
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          throw upErr;
+        }
+      }
+      showToast('☁️ 일정이 삭제되어 실시간 반영되었습니다.');
+    } catch (err) {
+      console.error('일정 삭제 실패:', err);
+      showToast('일정 삭제 중 오류가 발생했습니다: ' + err.message, 'error');
+      throw err;
+    }
   }, [showToast]);
 
-  const deleteEvent = useCallback((id) => {
-    setState(prev => ({ ...prev, events: prev.events.filter(e => String(e.id) !== String(id)) }));
-    showToast('일정이 삭제되었습니다.');
-  }, [showToast]);
+  const updateEvent = useCallback(async (id, updates) => {
+    const key = String(id);
+    const existing = events.find(e => String(e.id) === key) || {};
+    const payload = sanitize({
+      ...existing,
+      ...updates,
+      id: existing.id ?? id,
+      updatedAt: new Date().toISOString(),
+      updatedBy: currentUser?.displayName || currentUser?.email || '관리자',
+    });
 
-  const updateEvent = useCallback((id, updates) => {
-    setState(prev => ({ ...prev, events: prev.events.map(e => e.id === id ? { ...e, ...updates } : e) }));
-    showToast('일정이 수정되었습니다.');
-  }, [showToast]);
+    setCloudSchedules(prev => {
+      const next = {
+        ...prev,
+        eventsById: { ...(prev.eventsById || {}), [key]: payload },
+      };
+      try { localStorage.setItem(SCHEDULE_CACHE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+
+    try {
+      await setDoc(doc(db, 'settings', 'churchSchedules'), {
+        eventsById: { [key]: payload },
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+      showToast('☁️ 일정이 수정되어 실시간 반영되었습니다.');
+      return payload;
+    } catch (err) {
+      console.error('일정 수정 실패:', err);
+      showToast('일정 수정 중 오류가 발생했습니다: ' + err.message, 'error');
+      throw err;
+    }
+  }, [events, currentUser, showToast]);
 
   // ── 수동 재동기화 ──
   const forceSync = useCallback(async () => {
@@ -800,6 +958,7 @@ export const UserProvider = ({ children }) => {
   return (
     <UserContext.Provider value={{
       ...state,
+      events,
       toast,
       cloudSynced,
       memberStatus,

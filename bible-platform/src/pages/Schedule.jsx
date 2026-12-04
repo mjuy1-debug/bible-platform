@@ -1,8 +1,8 @@
 import React, { useState, useContext, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Calendar, ChevronLeft, ChevronRight, Plus, X, Clock, MapPin,
-  Filter, Eye, EyeOff, Trash2, Edit3, CalendarDays, List, LayoutGrid, Download, AlignLeft
+  Calendar, ChevronLeft, ChevronRight, ChevronDown, Plus, X, Clock, MapPin,
+  Filter, Eye, EyeOff, Trash2, Edit3, CalendarDays, List, LayoutGrid, Download, AlignLeft, Cloud
 } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
 import {
@@ -23,13 +23,19 @@ const parseCategory = (cat) => {
   return ['normal'];
 };
 
+const getLocalTodayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 const Schedule = () => {
-  const { events, addEvent, updateEvent, deleteEvent } = useContext(UserContext);
+  const { events, addEvent, updateEvent, deleteEvent, isAdmin, showToast } = useContext(UserContext);
   const now = new Date();
   const [currentYear, setCurrentYear] = useState(now.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(now.getMonth());
   const [selectedDate, setSelectedDate] = useState(null);
   const [activeTab, setActiveTab] = useState('monthly'); // 'annual' | 'monthly' | 'weekly' | 'add'
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState(() => {
     const initial = {};
     Object.keys(CATEGORY_LABELS).forEach(k => initial[k] = true);
@@ -37,6 +43,7 @@ const Schedule = () => {
   });
   const [showAddForm, setShowAddForm] = useState(false);
   const [editId, setEditId] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [viewFile, setViewFile] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
 
@@ -89,8 +96,26 @@ const Schedule = () => {
     setCategoryFilter(prev => ({ ...prev, [cat]: !prev[cat] }));
   };
 
-  const handleAddEvent = () => {
-    if (!newEvent.title.trim() || !newEvent.date) return;
+  const openAddForm = (presetDate = '') => {
+    setEditId(null);
+    setNewEvent({
+      title: '',
+      date: presetDate || selectedDate || getLocalTodayStr(),
+      time: '',
+      endDate: '',
+      category: ['normal'],
+      description: '',
+    });
+    setShowAddForm(true);
+  };
+
+  const handleAddEvent = async () => {
+    if (!newEvent.title.trim() || !newEvent.date || isSubmitting) return;
+    if (newEvent.endDate && newEvent.endDate < newEvent.date) {
+      if (showToast) showToast('종료일은 시작일 이후 날짜로 선택해 주세요.', 'error');
+      return;
+    }
+
     const payload = {
       title: newEvent.title.trim(),
       date: newEvent.date,
@@ -99,18 +124,24 @@ const Schedule = () => {
       category: newEvent.category,
       description: newEvent.description ? newEvent.description.trim() : undefined,
     };
-    
-    if (editId) {
-      updateEvent(editId, payload);
-    } else {
-      addEvent(payload);
+
+    setIsSubmitting(true);
+    try {
+      if (editId) {
+        await updateEvent(editId, payload);
+      } else {
+        await addEvent(payload);
+      }
+      setNewEvent({ title: '', date: '', time: '', endDate: '', category: ['normal'], description: '' });
+      setEditId(null);
+      setShowAddForm(false);
+    } catch {
+      // toast handled in UserContext
+    } finally {
+      setIsSubmitting(false);
     }
-    
-    setNewEvent({ title: '', date: '', time: '', endDate: '', category: ['normal'], description: '' });
-    setEditId(null);
-    setShowAddForm(false);
   };
-  
+
   const openEditForm = (ev) => {
     setEditId(ev.id);
     setNewEvent({
@@ -134,47 +165,47 @@ const Schedule = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ maxWidth: '900px', margin: '0 auto' }}>
 
       {/* Header */}
-      <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-        <h2 className="serif-font" style={{ fontSize: 'clamp(1.8rem, 5vw, 2.5rem)', color: 'var(--accent-gold)' }}>
+      <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+        <h2 className="serif-font" style={{ fontSize: 'clamp(1.7rem, 5vw, 2.4rem)', color: 'var(--accent-gold)' }}>
           BethelChurch<br />일정 & 계획
         </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginTop: '0.3rem' }}>
           남전도회 · 교회 전체 일정을 한눈에 확인하세요
         </p>
       </div>
 
       {/* Tab Nav */}
-      <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.2rem', overflowX: 'auto', paddingBottom: '0.2rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.9rem', overflowX: 'auto', paddingBottom: '0.2rem' }} className="hide-scrollbar">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} onClick={() => setActiveTab(id)}
             style={{
-              display: 'flex', alignItems: 'center', gap: '0.4rem',
-              padding: '0.55rem 1.2rem', borderRadius: '30px',
+              display: 'flex', alignItems: 'center', gap: '0.35rem',
+              padding: '0.5rem 0.95rem', borderRadius: '30px',
               border: `1px solid ${activeTab === id ? 'var(--accent-gold)' : 'var(--glass-border)'}`,
               background: activeTab === id ? 'var(--accent-gold)' : 'var(--glass-bg)',
               color: activeTab === id ? '#fff' : 'var(--text-secondary)',
-              fontWeight: 600, fontSize: '0.88rem', cursor: 'pointer',
+              fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer',
               transition: 'all 0.2s', whiteSpace: 'nowrap', flexShrink: 0,
             }}>
-            <Icon size={15} /> {label}
+            <Icon size={14} /> {label}
           </button>
         ))}
-        {import.meta.env.DEV && (
-          <button onClick={() => { setEditId(null); setNewEvent({ title: '', date: '', time: '', endDate: '', category: ['normal'], description: '' }); setShowAddForm(true); }}
+        {isAdmin && (
+          <button onClick={() => openAddForm()}
             style={{
-              display: 'flex', alignItems: 'center', gap: '0.4rem',
-              padding: '0.55rem 1.2rem', borderRadius: '30px',
-              border: '1px solid rgba(91,191,110,0.3)',
-              background: 'rgba(91,191,110,0.1)',
-              color: '#5bbf6e', fontWeight: 600, fontSize: '0.88rem',
+              display: 'flex', alignItems: 'center', gap: '0.35rem',
+              padding: '0.5rem 0.95rem', borderRadius: '30px',
+              border: '1px solid rgba(91,191,110,0.4)',
+              background: 'rgba(91,191,110,0.14)',
+              color: '#5bbf6e', fontWeight: 700, fontSize: '0.84rem',
               cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0, marginLeft: 'auto',
             }}>
-            <Plus size={15} /> 일정 추가
+            <Plus size={15} /> 일정 등록
           </button>
         )}
       </div>
 
-      {/* Category Filter - Grouped Panel */}
+      {/* Category Filter - Collapsible Clean Panel */}
       {(() => {
         const FILTER_GROUPS = [
           {
@@ -191,80 +222,228 @@ const Schedule = () => {
           },
         ];
 
-        const allActive = Object.values(categoryFilter).every(Boolean);
-        const toggleAll = () => {
-          const next = !allActive;
+        const allKeys = Object.keys(CATEGORY_LABELS);
+        const activeKeys = allKeys.filter(k => categoryFilter[k]);
+        const allActive = activeKeys.length === allKeys.length;
+        const noneActive = activeKeys.length === 0;
+
+        const setAllCategories = (value) => {
           setCategoryFilter(prev => {
             const copy = { ...prev };
-            Object.keys(copy).forEach(k => { copy[k] = next; });
+            Object.keys(copy).forEach(k => { copy[k] = value; });
+            return copy;
+          });
+        };
+
+        const toggleGroup = (keys) => {
+          const allGroupActive = keys.every(k => categoryFilter[k]);
+          setCategoryFilter(prev => {
+            const copy = { ...prev };
+            keys.forEach(k => { copy[k] = !allGroupActive; });
             return copy;
           });
         };
 
         return (
           <div style={{
-            background: 'var(--glass-bg)', border: '1px solid var(--glass-border)',
-            borderRadius: '16px', padding: '14px 16px', marginBottom: '1.5rem',
+            background: 'var(--glass-bg)',
+            border: '1px solid var(--glass-border)',
+            borderRadius: '14px',
+            marginBottom: '1.25rem',
+            overflow: 'hidden',
           }}>
-            {/* Header row */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600 }}>
-                <Filter size={14} /> 기관별 필터
+            {/* Compact Header Bar (Always Visible) */}
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => setIsFilterOpen(prev => !prev)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsFilterOpen(prev => !prev); } }}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                padding: '10px 14px', cursor: 'pointer', gap: '8px',
+                userSelect: 'none',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                <Filter size={14} color="var(--accent-gold)" style={{ flexShrink: 0 }} />
+                <span style={{ color: 'var(--text-primary)', fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  기관별 필터
+                </span>
+
+                {allActive ? (
+                  <span style={{
+                    fontSize: '0.73rem', fontWeight: 600, padding: '2px 8px', borderRadius: '12px',
+                    background: 'rgba(212,175,55,0.12)', color: 'var(--accent-gold)',
+                    whiteSpace: 'nowrap',
+                  }}>
+                    전체 보기
+                  </span>
+                ) : noneActive ? (
+                  <span style={{
+                    fontSize: '0.73rem', fontWeight: 600, padding: '2px 8px', borderRadius: '12px',
+                    background: 'rgba(229,62,62,0.12)', color: '#e53e3e',
+                    whiteSpace: 'nowrap',
+                  }}>
+                    선택 없음
+                  </span>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}>
+                      {activeKeys.slice(0, 4).map(k => (
+                        <span key={k} style={{
+                          width: '7px', height: '7px', borderRadius: '50%',
+                          background: CATEGORY_COLORS[k]?.dot || 'var(--accent-gold)',
+                        }} />
+                      ))}
+                    </div>
+                    <span style={{
+                      fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)',
+                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                    }}>
+                      {CATEGORY_LABELS[activeKeys[0]]}
+                      {activeKeys.length > 1 ? ` 외 ${activeKeys.length - 1}개` : ''}
+                    </span>
+                  </div>
+                )}
               </div>
-              <button
-                onClick={toggleAll}
-                style={{
-                  fontSize: '0.78rem', fontWeight: 700, padding: '4px 12px',
-                  borderRadius: '20px', cursor: 'pointer', transition: 'all 0.2s',
-                  border: `1px solid ${allActive ? 'var(--accent-gold)' : 'var(--glass-border)'}`,
-                  background: allActive ? 'rgba(212,175,55,0.15)' : 'transparent',
-                  color: allActive ? 'var(--accent-gold)' : 'var(--text-secondary)',
-                }}
-              >
-                {allActive ? '전체 해제' : '전체 선택'}
-              </button>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                {!allActive && (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setAllCategories(true); }}
+                    style={{
+                      fontSize: '0.72rem', fontWeight: 700, padding: '3px 9px',
+                      borderRadius: '12px', cursor: 'pointer',
+                      border: '1px solid rgba(212,175,55,0.35)',
+                      background: 'rgba(212,175,55,0.12)', color: 'var(--accent-gold)',
+                    }}
+                  >
+                    전체 초기화
+                  </button>
+                )}
+                <span style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                  {isFilterOpen ? '접기' : '선택'}
+                  <ChevronDown
+                    size={15}
+                    style={{
+                      transition: 'transform 0.2s ease',
+                      transform: isFilterOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                    }}
+                  />
+                </span>
+              </div>
             </div>
 
-            {/* Groups */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {FILTER_GROUPS.map(group => (
-                <div key={group.label}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: '6px', opacity: 0.7 }}>
-                    {group.label}
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {group.keys.map(key => {
-                      const label = CATEGORY_LABELS[key];
-                      const colors = CATEGORY_COLORS[key];
-                      const active = categoryFilter[key];
-                      if (!label) return null;
-                      return (
+            {/* Collapsible Filter Drawer */}
+            <AnimatePresence initial={false}>
+              {isFilterOpen && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: 'easeInOut' }}
+                  style={{ overflow: 'hidden' }}
+                >
+                  <div style={{
+                    padding: '10px 14px 14px',
+                    borderTop: '1px solid var(--glass-border)',
+                  }}>
+                    {/* Quick Action Bar */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                        보고 싶은 기관을 선택하세요 ({activeKeys.length}/{allKeys.length})
+                      </span>
+                      <div style={{ display: 'flex', gap: '6px' }}>
                         <button
-                          key={key}
-                          onClick={() => toggleCategory(key)}
+                          type="button"
+                          onClick={() => setAllCategories(true)}
                           style={{
-                            display: 'flex', alignItems: 'center', gap: '5px',
-                            padding: '5px 11px', borderRadius: '20px',
-                            border: `1px solid ${active ? colors.border : 'var(--glass-border)'}`,
-                            background: active ? colors.bg : 'transparent',
-                            color: active ? colors.text : 'var(--text-secondary)',
-                            fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer',
-                            transition: 'all 0.18s', opacity: active ? 1 : 0.5,
+                            fontSize: '0.73rem', fontWeight: 700, padding: '4px 10px',
+                            borderRadius: '16px', cursor: 'pointer',
+                            border: `1px solid ${allActive ? 'var(--accent-gold)' : 'var(--glass-border)'}`,
+                            background: allActive ? 'rgba(212,175,55,0.15)' : 'transparent',
+                            color: allActive ? 'var(--accent-gold)' : 'var(--text-secondary)',
                           }}
                         >
-                          <span style={{
-                            width: '7px', height: '7px', borderRadius: '50%',
-                            background: active ? colors.dot : 'var(--text-secondary)',
-                            flexShrink: 0,
-                          }} />
-                          {label}
+                          전체 선택
                         </button>
-                      );
-                    })}
+                        <button
+                          type="button"
+                          onClick={() => setAllCategories(false)}
+                          style={{
+                            fontSize: '0.73rem', fontWeight: 700, padding: '4px 10px',
+                            borderRadius: '16px', cursor: 'pointer',
+                            border: `1px solid ${noneActive ? '#e53e3e' : 'var(--glass-border)'}`,
+                            background: noneActive ? 'rgba(229,62,62,0.12)' : 'transparent',
+                            color: noneActive ? '#e53e3e' : 'var(--text-secondary)',
+                          }}
+                        >
+                          전체 해제
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Groups */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {FILTER_GROUPS.map(group => {
+                        const groupAllOn = group.keys.every(k => categoryFilter[k]);
+                        return (
+                          <div key={group.label}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.04em', opacity: 0.78 }}>
+                                {group.label}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => toggleGroup(group.keys)}
+                                style={{
+                                  fontSize: '0.7rem', fontWeight: 600, color: groupAllOn ? 'var(--text-secondary)' : 'var(--accent-gold)',
+                                  background: 'transparent', border: 'none', cursor: 'pointer', padding: '1px 4px',
+                                }}
+                              >
+                                {groupAllOn ? '그룹 해제' : '그룹 전체'}
+                              </button>
+                            </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                              {group.keys.map(key => {
+                                const label = CATEGORY_LABELS[key];
+                                const colors = CATEGORY_COLORS[key];
+                                const active = categoryFilter[key];
+                                if (!label) return null;
+                                return (
+                                  <button
+                                    key={key}
+                                    type="button"
+                                    onClick={() => toggleCategory(key)}
+                                    style={{
+                                      display: 'flex', alignItems: 'center', gap: '5px',
+                                      padding: '4px 10px', borderRadius: '18px',
+                                      border: `1px solid ${active ? colors.border : 'var(--glass-border)'}`,
+                                      background: active ? colors.bg : 'transparent',
+                                      color: active ? colors.text : 'var(--text-secondary)',
+                                      fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer',
+                                      transition: 'all 0.15s', opacity: active ? 1 : 0.48,
+                                    }}
+                                  >
+                                    <span style={{
+                                      width: '6px', height: '6px', borderRadius: '50%',
+                                      background: active ? colors.dot : 'var(--text-secondary)',
+                                      flexShrink: 0,
+                                    }} />
+                                    {label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         );
       })()}
@@ -412,17 +591,32 @@ const Schedule = () => {
               className="glass-card"
               style={{ marginBottom: '1.5rem' }}
             >
-              <h4 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Calendar size={16} color="var(--accent-gold)" />
-                {selectedDate.replace(/-/g, '.')} ({DAY_NAMES[new Date(selectedDate).getDay()]})
-              </h4>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.8rem', flexWrap: 'wrap' }}>
+                <h4 style={{ fontSize: '1rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
+                  <Calendar size={16} color="var(--accent-gold)" />
+                  {selectedDate.replace(/-/g, '.')} ({DAY_NAMES[new Date(`${selectedDate}T00:00:00`).getDay()]})
+                </h4>
+                {isAdmin && (
+                  <button
+                    onClick={() => openAddForm(selectedDate)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '4px',
+                      padding: '4px 10px', borderRadius: '20px', fontSize: '0.76rem', fontWeight: 700,
+                      background: 'rgba(212,175,55,0.14)', border: '1px solid rgba(212,175,55,0.4)',
+                      color: 'var(--accent-gold)', cursor: 'pointer',
+                    }}
+                  >
+                    <Plus size={13} /> 이 날 일정 등록
+                  </button>
+                )}
+              </div>
 
               {selectedDateEvents.length === 0 ? (
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>이 날에는 일정이 없습니다.</p>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                   {selectedDateEvents.map(e => (
-                    <EventCard key={e.id} event={e} onDelete={deleteEvent} onEdit={openEditForm} />
+                    <EventCard key={e.id} event={e} isAdmin={isAdmin} onDelete={deleteEvent} onEdit={openEditForm} onSelect={setSelectedEvent} />
                   ))}
                 </div>
               )}
@@ -439,7 +633,7 @@ const Schedule = () => {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {monthEvents.sort((a, b) => a.date.localeCompare(b.date)).map(e => (
-                  <EventCard key={e.id} event={e} onDelete={deleteEvent} onEdit={openEditForm} onSelect={setSelectedEvent} compact />
+                  <EventCard key={e.id} event={e} isAdmin={isAdmin} onDelete={deleteEvent} onEdit={openEditForm} onSelect={setSelectedEvent} compact />
                 ))}
               </div>
             )}
@@ -503,7 +697,7 @@ const Schedule = () => {
                   {dayEvents.length > 0 && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', paddingLeft: '3.4rem' }}>
                       {dayEvents.map(e => (
-                        <EventCard key={e.id} event={e} onDelete={deleteEvent} onEdit={openEditForm} compact />
+                        <EventCard key={e.id} event={e} isAdmin={isAdmin} onDelete={deleteEvent} onEdit={openEditForm} onSelect={setSelectedEvent} compact />
                       ))}
                     </div>
                   )}
@@ -514,7 +708,7 @@ const Schedule = () => {
         </div>
       )}
 
-      {/* ═══ Add Event Modal ═══ */}
+      {/* ═══ Add / Edit Event Modal (모바일/PC 공용 관리자 실시간 등록) ═══ */}
       <AnimatePresence>
         {showAddForm && (
           <motion.div
@@ -523,31 +717,37 @@ const Schedule = () => {
             exit={{ opacity: 0 }}
             style={{
               position: 'fixed', inset: 0, zIndex: 2000,
-              background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)',
+              background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              padding: '1rem',
+              padding: '0.75rem',
             }}
-            onClick={() => setShowAddForm(false)}
+            onClick={() => !isSubmitting && setShowAddForm(false)}
           >
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
+              exit={{ scale: 0.94, opacity: 0 }}
               className="glass-card"
-              style={{ width: '94%', maxWidth: '900px', maxHeight: '90vh', overflowY: 'auto' }}
+              style={{ width: '100%', maxWidth: '560px', maxHeight: '90dvh', overflowY: 'auto', padding: 'clamp(1rem, 4vw, 1.5rem)' }}
               onClick={e => e.stopPropagation()}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.2rem' }}>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Plus size={18} color="var(--accent-gold)" /> 새 일정 추가
-                </h3>
-                <button onClick={() => setShowAddForm(false)} style={{ display: 'flex', padding: '0.4rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.9rem', gap: '0.5rem' }}>
+                <div>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.45rem', margin: 0 }}>
+                    {editId ? <Edit3 size={18} color="var(--accent-gold)" /> : <Plus size={18} color="var(--accent-gold)" />}
+                    {editId ? '일정 수정' : '새 일정 등록'}
+                  </h3>
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0.3rem 0 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Cloud size={12} color="#5bbf6e" /> 저장 즉시 모든 성도의 모바일·PC 앱에 실시간 반영됩니다.
+                  </p>
+                </div>
+                <button onClick={() => !isSubmitting && setShowAddForm(false)} style={{ display: 'flex', padding: '0.4rem', color: 'var(--text-secondary)', cursor: 'pointer', flexShrink: 0 }}>
                   <X size={18} />
                 </button>
               </div>
 
               {/* Category */}
-              <label style={{ display: 'block', marginBottom: '0.3rem', fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>카테고리</label>
+              <label style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>기관 / 카테고리 (복수 선택 가능)</label>
               <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
                 {Object.entries(CATEGORY_LABELS)
                   .filter(([key]) => !['holiday', 'liturgy'].includes(key))
@@ -555,7 +755,7 @@ const Schedule = () => {
                   const colors = CATEGORY_COLORS[key];
                   const isSelected = parseCategory(newEvent.category).includes(key);
                   return (
-                    <button key={key} onClick={() => setNewEvent(p => {
+                    <button key={key} type="button" onClick={() => setNewEvent(p => {
                       let cats = [...parseCategory(p.category)];
                       if (cats.includes(key)) {
                         cats = cats.filter(c => c !== key);
@@ -566,7 +766,7 @@ const Schedule = () => {
                       return { ...p, category: cats };
                     })}
                       style={{
-                        padding: '0.4rem 0.9rem', borderRadius: '20px', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer',
+                        padding: '0.38rem 0.85rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer',
                         border: `1px solid ${isSelected ? colors.border : 'var(--glass-border)'}`,
                         background: isSelected ? colors.bg : 'transparent',
                         color: isSelected ? colors.text : 'var(--text-secondary)',
@@ -581,54 +781,64 @@ const Schedule = () => {
               {/* Title */}
               <label style={{ display: 'block', marginBottom: '0.3rem', fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>제목 *</label>
               <input value={newEvent.title} onChange={e => setNewEvent(p => ({ ...p, title: e.target.value }))}
-                placeholder="일정 제목"
-                style={{ width: '100%', padding: '0.7rem 1rem', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none', marginBottom: '1rem' }} />
+                placeholder="예: 여호수아 남전도회 월례회"
+                style={{ width: '100%', boxSizing: 'border-box', padding: '0.7rem 0.95rem', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '16px', outline: 'none', marginBottom: '1rem' }} />
 
-              {/* Date */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem', marginBottom: '1rem' }}>
+              {/* Date & Time */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.8rem', marginBottom: '1rem' }}>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.3rem', fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>날짜 *</label>
+                  <label style={{ display: 'block', marginBottom: '0.3rem', fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>시작 날짜 *</label>
                   <input type="date" value={newEvent.date} onChange={e => setNewEvent(p => ({ ...p, date: e.target.value }))}
-                    style={{ width: '100%', padding: '0.7rem', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none' }} />
+                    style={{ width: '100%', boxSizing: 'border-box', padding: '0.68rem', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '16px', outline: 'none' }} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.3rem', fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>시간</label>
+                  <label style={{ display: 'block', marginBottom: '0.3rem', fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>시간 (선택)</label>
                   <input type="time" value={newEvent.time} onChange={e => setNewEvent(p => ({ ...p, time: e.target.value }))}
-                    style={{ width: '100%', padding: '0.7rem', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none' }} />
+                    style={{ width: '100%', boxSizing: 'border-box', padding: '0.68rem', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '16px', outline: 'none' }} />
                 </div>
               </div>
 
               {/* End Date */}
-              <label style={{ display: 'block', marginBottom: '0.3rem', fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>종료일 (기간 일정인 경우)</label>
-              <input type="date" value={newEvent.endDate || ''} onChange={e => setNewEvent(p => ({ ...p, endDate: e.target.value }))}
-                style={{ width: '100%', padding: '0.7rem', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none', marginBottom: '1rem' }} />
+              <div style={{ marginBottom: '1rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+                  <label style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>종료일 (기간 일정인 경우)</label>
+                  {newEvent.endDate && (
+                    <button type="button" onClick={() => setNewEvent(p => ({ ...p, endDate: '' }))}
+                      style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>
+                      지우기
+                    </button>
+                  )}
+                </div>
+                <input type="date" value={newEvent.endDate || ''} min={newEvent.date || undefined} onChange={e => setNewEvent(p => ({ ...p, endDate: e.target.value }))}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '0.68rem', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '16px', outline: 'none' }} />
+              </div>
 
               {/* Description */}
-              <label style={{ display: 'block', marginBottom: '0.3rem', fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>설명</label>
+              <label style={{ display: 'block', marginBottom: '0.3rem', fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>상세 내용 / 장소 안내</label>
               <textarea value={newEvent.description || ''} onChange={e => setNewEvent(p => ({ ...p, description: e.target.value }))}
-                placeholder="상세 내용을 입력하세요"
+                placeholder="장소, 준비물, 상세 일정 등을 입력하세요"
                 rows={3}
-                style={{ width: '100%', padding: '0.7rem 1rem', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none', resize: 'vertical', marginBottom: '1.2rem', fontFamily: 'inherit' }} />
+                style={{ width: '100%', boxSizing: 'border-box', padding: '0.7rem 0.95rem', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '16px', outline: 'none', resize: 'vertical', marginBottom: '1.2rem', fontFamily: 'inherit' }} />
 
               {/* Submit */}
               <button onClick={handleAddEvent}
-                disabled={!newEvent.title.trim() || !newEvent.date}
+                disabled={!newEvent.title.trim() || !newEvent.date || isSubmitting}
                 className="btn-primary"
-                style={{ width: '100%', justifyContent: 'center', fontSize: '1rem' }}>
-                {editId ? <Edit3 size={16} /> : <Plus size={16} />} 
-                {editId ? '일정 수정하기' : '일정 추가하기'}
+                style={{ width: '100%', justifyContent: 'center', fontSize: '1rem', opacity: (!newEvent.title.trim() || !newEvent.date || isSubmitting) ? 0.65 : 1 }}>
+                {editId ? <Edit3 size={16} /> : <Plus size={16} />}
+                {isSubmitting ? '클라우드 저장 중...' : (editId ? '일정 수정 저장하기' : '일정 등록 및 실시간 저장')}
               </button>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* ═══ Admin Save & Deploy (Admin Only) ═══ */}
+      {/* ═══ Admin Save & Deploy (Local Dev Sync Only) ═══ */}
       {import.meta.env.DEV && (
         <div style={{ marginTop: '3rem', padding: '1.5rem', borderRadius: '12px', background: 'var(--glass-bg)', border: '1px solid var(--accent-gold)', textAlign: 'center' }}>
-          <h4 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>👨‍💻 관리자 전용: 일정 저장 및 배포</h4>
+          <h4 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>💻 로컬 개발자 전용: 정적 파일 백업 및 GitHub 배포</h4>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1.2rem', lineHeight: 1.6 }}>
-            화면에서 수정한 일정들을 아래 버튼을 누르는 것만으로 자동 저장하고 GitHub에 배포합니다.<br/>
+            모바일·웹에서 등록한 일정은 클라우드에 자동 저장되지만, 로컬 <code>scheduleData.js</code> 소스에도 반영하려면 아래 버튼을 사용하세요.<br/>
             <span style={{ color: 'var(--accent-gold)', fontWeight: 600 }}>※ 이 기능을 사용하려면 별도 터미널에서 <code>npm run admin</code>을 먼저 실행해 두어야 합니다.</span>
           </p>
           <AdminSaveButton events={events} />
@@ -754,13 +964,50 @@ const Schedule = () => {
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.7rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                       <AlignLeft size={15} color="var(--accent-gold)" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
                       <div style={{ flex: 1, overflowX: 'auto' }} className="hide-scrollbar">
-                        <span style={{ lineHeight: 1.6, whiteSpace: 'pre', display: 'inline-block', minWidth: 'max-content' }}>
+                        <span style={{ lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                           {selectedEvent.description}
                         </span>
                       </div>
                     </div>
                   )}
                 </div>
+
+                {isAdmin && !cats.some(c => ['holiday', 'liturgy'].includes(c)) && (
+                  <div style={{ display: 'flex', gap: '0.6rem', marginTop: '1.3rem', paddingTop: '1rem', borderTop: '1px solid var(--glass-border)' }}>
+                    <button
+                      onClick={() => {
+                        const target = selectedEvent;
+                        setSelectedEvent(null);
+                        openEditForm(target);
+                      }}
+                      style={{
+                        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
+                        padding: '0.65rem', borderRadius: '10px', cursor: 'pointer', fontWeight: 700, fontSize: '0.86rem',
+                        background: 'rgba(212,175,55,0.14)', border: '1px solid rgba(212,175,55,0.4)', color: 'var(--accent-gold)',
+                      }}
+                    >
+                      <Edit3 size={15} /> 수정하기
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (!window.confirm('이 일정을 삭제하시겠습니까?')) return;
+                        try {
+                          await deleteEvent(selectedEvent.id);
+                          setSelectedEvent(null);
+                        } catch {
+                          // toast handled in UserContext
+                        }
+                      }}
+                      style={{
+                        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
+                        padding: '0.65rem', borderRadius: '10px', cursor: 'pointer', fontWeight: 700, fontSize: '0.86rem',
+                        background: 'rgba(229,62,62,0.12)', border: '1px solid rgba(229,62,62,0.35)', color: '#e53e3e',
+                      }}
+                    >
+                      <Trash2 size={15} /> 삭제하기
+                    </button>
+                  </div>
+                )}
               </motion.div>
             </motion.div>
           );
@@ -771,10 +1018,9 @@ const Schedule = () => {
 };
 
 // 이벤트 카드 컴포넌트
-const EventCard = ({ event, onDelete, onEdit, onSelect, compact = false }) => {
+const EventCard = ({ event, isAdmin = false, onDelete, onEdit, onSelect, compact = false }) => {
   const cats = parseCategory(event.category);
   const firstColor = CATEGORY_COLORS[cats[0]] || CATEGORY_COLORS.normal;
-  const [showConfirm, setShowConfirm] = useState(false);
 
   return (
     <div
@@ -833,21 +1079,21 @@ const EventCard = ({ event, onDelete, onEdit, onSelect, compact = false }) => {
         )}
       </div>
 
-      {/* Admin Actions */}
-      {import.meta.env.DEV && !cats.some(c => ['holiday', 'liturgy'].includes(c)) && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', flexShrink: 0, borderLeft: '1px solid var(--glass-border)', paddingLeft: '0.5rem', marginLeft: '0.2rem' }}>
-          <button onClick={(e) => { e.stopPropagation(); onEdit(event); }} style={{ display: 'flex', padding: '0.3rem', color: 'var(--text-secondary)', cursor: 'pointer', borderRadius: '6px', transition: 'background 0.2s' }} title="수정">
+      {/* Admin Actions (모바일·PC 공용) */}
+      {isAdmin && !cats.some(c => ['holiday', 'liturgy'].includes(c)) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', flexShrink: 0, borderLeft: '1px solid var(--glass-border)', paddingLeft: '0.45rem', marginLeft: '0.2rem' }}>
+          <button onClick={(e) => { e.stopPropagation(); onEdit(event); }} style={{ display: 'flex', padding: '0.35rem', color: 'var(--text-secondary)', cursor: 'pointer', borderRadius: '6px', transition: 'background 0.2s' }} title="수정">
             <Edit3 size={14} />
           </button>
           <button
             onClick={(e) => {
               e.stopPropagation();
               if (window.confirm("이 일정을 삭제하시겠습니까?")) {
-                onDelete(event.id);
+                Promise.resolve(onDelete(event.id)).catch(() => {});
               }
             }}
             style={{
-              display: 'flex', padding: '0.3rem', cursor: 'pointer',
+              display: 'flex', padding: '0.35rem', cursor: 'pointer',
               color: 'var(--text-secondary)',
               background: 'transparent',
               borderRadius: '6px', transition: 'all 0.2s',
