@@ -17,6 +17,7 @@ const INITIAL_STATE = {
   highlights: {},
   memorized: {},
   prayers: [],
+  gratitudes: [],
   streak: { current: 0, longest: 0, lastCompletedDate: null },
   planProgress: {
     type: DEFAULT_PLAN.type,
@@ -28,8 +29,29 @@ const INITIAL_STATE = {
   events: SAMPLE_EVENTS,
 };
 
+// 기존 Prayer.jsx의 localStorage('prayers') 데이터를 1회 병합
+const loadLegacyPrayers = () => {
+  try {
+    const raw = localStorage.getItem('prayers');
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.map(p => ({
+      id: p.id || Date.now(),
+      text: p.text || '',
+      verse: p.verse || '',
+      createdAt: p.createdAt || p.dateAdded || new Date().toISOString(),
+      answered: Boolean(p.answered),
+      answeredAt: p.answeredAt || p.dateAnswered || null,
+    }));
+  } catch {
+    return [];
+  }
+};
+
 // ── 로컬 스토리지에서 초기 상태 불러오기 ──
 const loadLocalState = () => {
+  const legacyPrayers = loadLegacyPrayers();
   try {
     const saved = localStorage.getItem('luxverbi_user');
     if (saved) {
@@ -49,6 +71,12 @@ const loadLocalState = () => {
         };
       }
       parsed.events = SAMPLE_EVENTS;
+      const basePrayers = Array.isArray(parsed.prayers) ? parsed.prayers : [];
+      const existingIds = new Set(basePrayers.map(p => String(p.id)));
+      const mergedPrayers = [
+        ...basePrayers,
+        ...legacyPrayers.filter(p => !existingIds.has(String(p.id))),
+      ];
       return {
         ...INITIAL_STATE,
         ...parsed,
@@ -56,11 +84,15 @@ const loadLocalState = () => {
         devotions: Array.isArray(parsed.devotions) ? parsed.devotions : [],
         highlights: parsed.highlights || {},
         memorized: parsed.memorized || {},
-        prayers: Array.isArray(parsed.prayers) ? parsed.prayers : [],
+        prayers: mergedPrayers,
+        gratitudes: Array.isArray(parsed.gratitudes) ? parsed.gratitudes : [],
       };
     }
   } catch { /* ignore */ }
-  return INITIAL_STATE;
+  return {
+    ...INITIAL_STATE,
+    prayers: legacyPrayers,
+  };
 };
 
 // Firestore 문서 경로: users/{uid}/userData/main
@@ -239,6 +271,9 @@ export const UserProvider = ({ children }) => {
           favorites: newState.favorites,
           devotions: newState.devotions,
           highlights: newState.highlights,
+          memorized: newState.memorized,
+          prayers: newState.prayers,
+          gratitudes: newState.gratitudes,
           planProgress: {
             type: newState.planProgress.type,
             totalDays: newState.planProgress.totalDays,
@@ -400,6 +435,7 @@ export const UserProvider = ({ children }) => {
                 highlights: cloudData.highlights && Object.keys(cloudData.highlights).length > 0 ? cloudData.highlights : prev.highlights,
                 memorized: cloudData.memorized && Object.keys(cloudData.memorized).length > 0 ? cloudData.memorized : prev.memorized,
                 prayers: Array.isArray(cloudData.prayers) && cloudData.prayers.length > 0 ? cloudData.prayers : prev.prayers,
+                gratitudes: Array.isArray(cloudData.gratitudes) && cloudData.gratitudes.length > 0 ? cloudData.gratitudes : prev.gratitudes,
                 planProgress: loadedPlan,
               };
               return merged;
@@ -414,6 +450,7 @@ export const UserProvider = ({ children }) => {
               highlights: local.highlights || {},
               memorized: local.memorized || {},
               prayers: local.prayers || [],
+              gratitudes: local.gratitudes || [],
               planProgress: {
                 type: local.planProgress.type,
                 totalDays: local.planProgress.totalDays,
@@ -459,6 +496,7 @@ export const UserProvider = ({ children }) => {
               highlights: cloudData.highlights ?? prev.highlights,
               memorized: cloudData.memorized ?? prev.memorized,
               prayers: Array.isArray(cloudData.prayers) ? cloudData.prayers : prev.prayers,
+              gratitudes: Array.isArray(cloudData.gratitudes) ? cloudData.gratitudes : prev.gratitudes,
               planProgress: loadedPlan,
             };
           });
@@ -627,17 +665,17 @@ export const UserProvider = ({ children }) => {
     showToast('오늘 말씀을 완료했습니다! 🎉');
   }, [showToast]);
 
-  // 기도 제목 CRUD
+  // 기도 제목 CRUD (클라우드 자동 동기화)
   const addPrayer = useCallback((prayer) => {
     const newPrayer = { ...prayer, id: Date.now(), createdAt: new Date().toISOString(), answered: false, answeredAt: null };
-    setState(prev => ({ ...prev, prayers: [newPrayer, ...prev.prayers] }));
-    showToast('기도 제목이 추가되었습니다. 🙏');
+    setState(prev => ({ ...prev, prayers: [newPrayer, ...(prev.prayers || [])] }));
+    showToast('기도 제목이 저장되었습니다. 🙏');
   }, [showToast]);
 
   const togglePrayerAnswered = useCallback((id) => {
     setState(prev => ({
       ...prev,
-      prayers: prev.prayers.map(p => p.id === id
+      prayers: (prev.prayers || []).map(p => String(p.id) === String(id)
         ? { ...p, answered: !p.answered, answeredAt: !p.answered ? new Date().toISOString() : null }
         : p
       )
@@ -645,8 +683,28 @@ export const UserProvider = ({ children }) => {
   }, []);
 
   const deletePrayer = useCallback((id) => {
-    setState(prev => ({ ...prev, prayers: prev.prayers.filter(p => p.id !== id) }));
+    setState(prev => ({ ...prev, prayers: (prev.prayers || []).filter(p => String(p.id) !== String(id)) }));
     showToast('기도 제목이 삭제되었습니다.');
+  }, [showToast]);
+
+  // 오늘의 감사 일기 CRUD (클라우드 자동 동기화)
+  const addGratitude = useCallback((gratitude) => {
+    const nowIso = new Date().toISOString();
+    const d = new Date();
+    const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const newEntry = {
+      ...gratitude,
+      id: Date.now(),
+      dateKey,
+      createdAt: nowIso,
+    };
+    setState(prev => ({ ...prev, gratitudes: [newEntry, ...(prev.gratitudes || [])] }));
+    showToast('오늘의 감사가 기록되었습니다! 🌿');
+  }, [showToast]);
+
+  const deleteGratitude = useCallback((id) => {
+    setState(prev => ({ ...prev, gratitudes: (prev.gratitudes || []).filter(g => String(g.id) !== String(id)) }));
+    showToast('감사 기록이 삭제되었습니다.');
   }, [showToast]);
 
   const resetPlan = useCallback((type, selectedBookIds = [], targetCompletedDays = null) => {
@@ -881,6 +939,7 @@ export const UserProvider = ({ children }) => {
             highlights: cloudData.highlights && Object.keys(cloudData.highlights).length > 0 ? cloudData.highlights : prev.highlights,
             memorized: cloudData.memorized && Object.keys(cloudData.memorized).length > 0 ? cloudData.memorized : prev.memorized,
             prayers: Array.isArray(cloudData.prayers) && cloudData.prayers.length > 0 ? cloudData.prayers : prev.prayers,
+            gratitudes: Array.isArray(cloudData.gratitudes) && cloudData.gratitudes.length > 0 ? cloudData.gratitudes : prev.gratitudes,
             planProgress: loadedPlan,
           };
         });
@@ -895,6 +954,7 @@ export const UserProvider = ({ children }) => {
           highlights: local.highlights || {},
           memorized: local.memorized || {},
           prayers: local.prayers || [],
+          gratitudes: local.gratitudes || [],
           planProgress: {
             type: local.planProgress.type,
             totalDays: local.planProgress.totalDays,
@@ -982,6 +1042,8 @@ export const UserProvider = ({ children }) => {
       addPrayer,
       togglePrayerAnswered,
       deletePrayer,
+      addGratitude,
+      deleteGratitude,
       addEvent,
       deleteEvent,
       updateEvent,

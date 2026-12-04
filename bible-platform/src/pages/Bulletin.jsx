@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileImage, Upload, Calendar, ZoomIn, X, ChevronLeft, Edit, Plus, Trash2, Save, FileText, Image as ImageIcon } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { FileImage, Upload, Calendar, ZoomIn, X, ChevronLeft, Edit, Plus, Trash2, Save, FileText, Image as ImageIcon, ExternalLink } from 'lucide-react';
 import { db, storage } from '../services/firebase';
 import { collection, addDoc, onSnapshot, orderBy, query, serverTimestamp, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { UserContext } from '../context/UserContext';
+import { BIBLE_BOOKS } from '../data/bibleData';
+import { RESPONSIVE_READINGS } from '../data/worshipTextsData';
 
 const STATIC_INFO = {
   basicLife: [
@@ -85,6 +88,7 @@ const DEFAULT_AFTERNOON_ORDER = [
 
 export default function Bulletin() {
   const { currentUser, isAdmin, showToast } = useContext(UserContext);
+  const navigate = useNavigate();
   const [bulletins, setBulletins] = useState([]);
   
   // UI State
@@ -274,6 +278,100 @@ export default function Bulletin() {
     setIsUploadMode(true);
   };
 
+  // --- 예배 순서 원터치 연동 헬퍼 (찬송가 / 교독문 / 신앙고백 / 성경 본문) ---
+  const resolveWorshipAction = (item) => {
+    const typeStr = String(item?.type || '').trim();
+    const contentStr = String(item?.content || '').trim();
+    const combined = `${typeStr} ${contentStr}`;
+
+    // 1. 찬송가 / 송영
+    if (/찬송|송영|창송/.test(typeStr) && contentStr) {
+      const nums = contentStr.match(/\d+/g);
+      if (nums && nums.length > 0) {
+        const hymnNum = parseInt(nums[0], 10);
+        const altNum = nums[1] ? parseInt(nums[1], 10) : null;
+        if (hymnNum >= 1 && hymnNum <= 645) {
+          return {
+            label: '🎵 찬송가 열기',
+            color: '#b45309',
+            bg: '#fef3c7',
+            onClick: () => navigate('/hymns', { state: { hymnNum, altNum } }),
+          };
+        }
+      }
+    }
+
+    // 2. 교독문
+    if (typeStr.includes('교독')) {
+      const numMatch = contentStr.match(/(\d+)/);
+      const matched =
+        (numMatch && RESPONSIVE_READINGS.find(r => Number(r.num) === Number(numMatch[1]))) ||
+        RESPONSIVE_READINGS.find(r =>
+          contentStr.replace(/\s+/g, '').includes(r.scripture.replace(/\s+/g, '')) ||
+          contentStr.replace(/\s+/g, '').includes(r.title.replace(/\s+/g, ''))
+        );
+      return {
+        label: '📖 교독문 보기',
+        color: '#6b21a8',
+        bg: '#f3e8ff',
+        onClick: () => navigate('/hymns', { state: { tab: 'worship', readingNum: matched?.num } }),
+      };
+    }
+
+    // 3. 신앙고백 / 주기도문 / 십계명
+    if (combined.includes('사도신경') || combined.includes('신앙고백') || combined.includes('신앙 고백')) {
+      return {
+        label: '🙏 사도신경',
+        color: '#4a148c',
+        bg: '#f3e8ff',
+        onClick: () => navigate('/hymns', { state: { tab: 'worship', creedId: 'apostles_creed' } }),
+      };
+    }
+    if (combined.includes('주기도문')) {
+      return {
+        label: '🙏 주기도문',
+        color: '#4a148c',
+        bg: '#f3e8ff',
+        onClick: () => navigate('/hymns', { state: { tab: 'worship', creedId: 'lords_prayer' } }),
+      };
+    }
+    if (combined.includes('십계명')) {
+      return {
+        label: '📜 십계명',
+        color: '#4a148c',
+        bg: '#f3e8ff',
+        onClick: () => navigate('/hymns', { state: { tab: 'worship', creedId: 'ten_commandments' } }),
+      };
+    }
+
+    // 4. 성경 봉독 / 말씀 본문
+    if ((/성경|봉독|말씀/.test(typeStr) || /[가-힣]+\s*\d+\s*[:장]/.test(contentStr)) && contentStr) {
+      const candidates = [...BIBLE_BOOKS].sort((a, b) => b.name.length - a.name.length);
+      let matchedBook = candidates.find(b => contentStr.includes(b.name));
+      if (!matchedBook) {
+        const shortCandidates = [...BIBLE_BOOKS].sort((a, b) => (b.shortName || '').length - (a.shortName || '').length);
+        matchedBook = shortCandidates.find(b => {
+          if (!b.shortName) return false;
+          const re = new RegExp(`(?:^|\\s|\\()${b.shortName}\\s*\\d+`);
+          return re.test(contentStr);
+        });
+      }
+      if (matchedBook) {
+        const afterBook = contentStr.split(matchedBook.name)[1] || contentStr.split(matchedBook.shortName)[1] || contentStr;
+        const chMatch = afterBook.match(/(\d+)/);
+        const chapter = chMatch ? Math.min(Math.max(1, parseInt(chMatch[1], 10)), matchedBook.chapters) : 1;
+        return {
+          label: `📖 ${matchedBook.shortName || matchedBook.name} ${chapter}장`,
+          color: '#1d4ed8',
+          bg: '#dbeafe',
+          onClick: () => navigate('/read', { state: { bookName: matchedBook.name, chapter } }),
+        };
+      }
+    }
+
+    return null;
+  };
+
   // --- Rendering Helpers ---
   const renderDigitalBulletin = (bulletin) => (
     <div style={{ margin: '0 auto', maxWidth: '800px', padding: '10px 0 30px' }}>
@@ -314,13 +412,40 @@ export default function Bulletin() {
               <div style={{ marginBottom: '12px' }}>
                 <table style={{ width: '100%', fontSize: 'clamp(0.84rem, 2.3vw, 0.94rem)', borderCollapse: 'collapse' }}>
                   <tbody>
-                    {bulletin.worshipOrder?.map((item, idx) => (
-                      <tr key={idx} style={{ borderBottom: '1px dashed #eee' }}>
-                        <td style={{ padding: '8px 4px', width: '28%', fontWeight: item.type.includes('※') ? 'bold' : 'normal', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.type}</td>
-                        <td style={{ padding: '8px 4px', width: '44%', textAlign: 'center', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.content}</td>
-                        <td style={{ padding: '8px 4px', width: '28%', textAlign: 'right', color: '#555', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.leader}</td>
-                      </tr>
-                    ))}
+                    {bulletin.worshipOrder?.map((item, idx) => {
+                      const action = resolveWorshipAction(item);
+                      return (
+                        <tr key={idx} style={{ borderBottom: '1px dashed #eee' }}>
+                          <td style={{ padding: '8px 4px', width: '28%', fontWeight: item.type.includes('※') ? 'bold' : 'normal', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.type}</td>
+                          <td style={{ padding: '8px 4px', width: '44%', textAlign: 'center', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>
+                            <div>{item.content}</div>
+                            {action && (
+                              <button
+                                type="button"
+                                onClick={action.onClick}
+                                style={{
+                                  marginTop: '4px',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '3px',
+                                  padding: '2px 8px',
+                                  borderRadius: '10px',
+                                  border: `1px solid ${action.color}33`,
+                                  background: action.bg,
+                                  color: action.color,
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                {action.label} <ExternalLink size={10} />
+                              </button>
+                            )}
+                          </td>
+                          <td style={{ padding: '8px 4px', width: '28%', textAlign: 'right', color: '#555', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.leader}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -337,13 +462,40 @@ export default function Bulletin() {
                 <div style={{ marginBottom: '12px' }}>
                   <table style={{ width: '100%', fontSize: 'clamp(0.84rem, 2.3vw, 0.94rem)', borderCollapse: 'collapse' }}>
                     <tbody>
-                      {bulletin.afternoonOrder.map((item, idx) => (
-                        <tr key={idx} style={{ borderBottom: '1px dashed #eee' }}>
-                          <td style={{ padding: '8px 4px', width: '28%', fontWeight: item.type.includes('※') ? 'bold' : 'normal', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.type}</td>
-                          <td style={{ padding: '8px 4px', width: '44%', textAlign: 'center', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.content}</td>
-                          <td style={{ padding: '8px 4px', width: '28%', textAlign: 'right', color: '#555', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.leader}</td>
-                        </tr>
-                      ))}
+                      {bulletin.afternoonOrder.map((item, idx) => {
+                        const action = resolveWorshipAction(item);
+                        return (
+                          <tr key={idx} style={{ borderBottom: '1px dashed #eee' }}>
+                            <td style={{ padding: '8px 4px', width: '28%', fontWeight: item.type.includes('※') ? 'bold' : 'normal', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.type}</td>
+                            <td style={{ padding: '8px 4px', width: '44%', textAlign: 'center', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>
+                              <div>{item.content}</div>
+                              {action && (
+                                <button
+                                  type="button"
+                                  onClick={action.onClick}
+                                  style={{
+                                    marginTop: '4px',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '3px',
+                                    padding: '2px 8px',
+                                    borderRadius: '10px',
+                                    border: `1px solid ${action.color}33`,
+                                    background: action.bg,
+                                    color: action.color,
+                                    fontSize: '0.72rem',
+                                    fontWeight: 700,
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  {action.label} <ExternalLink size={10} />
+                                </button>
+                              )}
+                            </td>
+                            <td style={{ padding: '8px 4px', width: '28%', textAlign: 'right', color: '#555', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.leader}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
