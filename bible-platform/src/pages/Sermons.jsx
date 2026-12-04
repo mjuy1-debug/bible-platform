@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Plus, X, Edit2, Trash2, Download, ExternalLink, Share2, Check, Loader, Video, FileText, Save, Bookmark, Sparkles, Key, ChevronDown, ChevronUp, CheckCircle, RefreshCw } from 'lucide-react';
+import { Play, Plus, X, Edit2, Trash2, Download, ExternalLink, Share2, Check, Loader, Video, FileText, Save, Bookmark, Sparkles, Key, ChevronDown, ChevronUp, CheckCircle, RefreshCw, Eye, EyeOff } from 'lucide-react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { SERMONS } from '../data/sermonData';
 import { UserContext } from '../context/UserContext';
 import { db, storage } from '../services/firebase';
 import { collection, doc, setDoc, addDoc, onSnapshot, query, orderBy, serverTimestamp, deleteDoc, getDoc } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { generateSermonQuiz, getGeminiApiKey, saveGeminiApiKey } from '../services/aiQuizService';
+import { generateSermonQuiz, getGeminiApiKey, saveGeminiApiKey, getAvailableGenerateModels, sanitizeGeminiKey } from '../services/aiQuizService';
 import { uploadPdfToGitHub, getGitHubToken, saveGitHubToken } from '../services/githubUploadService';
 import SermonNotesPanel from '../components/SermonNotesPanel';
 import YouTubeSyncPlayer from '../components/YouTubeSyncPlayer';
@@ -110,6 +110,8 @@ export default function Sermons() {
   const [includeQuiz, setIncludeQuiz] = useState(true);
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
   const [apiKeyInput, setApiKeyInput] = useState('');
+  const [showApiKeyText, setShowApiKeyText] = useState(false);
+  const [apiKeyErrorText, setApiKeyErrorText] = useState('');
   const [isSavingApiKey, setIsSavingApiKey] = useState(false);
 
   // GitHub PDF Upload states
@@ -490,7 +492,7 @@ export default function Sermons() {
   };
 
   // AI 퀴즈 자동 생성 핸들러
-  const handleGenerateAiQuiz = async () => {
+  const handleGenerateAiQuiz = async (overrideKey = '') => {
     if (!newEvent.title.trim()) {
       alert('설교 제목을 먼저 입력해주세요.');
       return;
@@ -500,9 +502,11 @@ export default function Sermons() {
       return;
     }
 
-    const apiKey = await getGeminiApiKey();
+    const explicitKey = typeof overrideKey === 'string' ? sanitizeGeminiKey(overrideKey) : '';
+    const apiKey = explicitKey || await getGeminiApiKey();
     if (!apiKey) {
       setApiKeyInput('');
+      setApiKeyErrorText('');
       setShowApiKeyModal(true);
       return;
     }
@@ -517,15 +521,30 @@ export default function Sermons() {
     } catch (err) {
       console.error('AI 퀴즈 생성 오류:', err);
       const msg = err.message || '';
-      if (msg === 'API_KEY_INVALID' || msg === 'NO_API_KEY') {
-        alert('Gemini API 키가 등록되지 않았거나 유효하지 않습니다. 무료 API 키를 등록해주세요.');
-        setShowApiKeyModal(true);
-      } else if (msg.includes('prepayment credits') || msg.includes('depleted') || msg.includes('billing')) {
+      if (msg.startsWith('API_KEY_INVALID') || msg === 'NO_API_KEY') {
+        const detail = msg.includes(':') ? msg.split(':').slice(1).join(':').trim() : '';
+        setApiKeyErrorText(detail ? `Google 응답: ${detail}` : 'API 키가 등록되지 않았거나 유효하지 않습니다.');
         alert(
-          '⚠️ Google Gemini API 선불 크레딧이 소진되었습니다.\n\n' +
-          '💡 완전 무료로 해결하는 방법:\n' +
-          'Google AI Studio(aistudio.google.com/app/apikey)에서 [결제 계정 연동 없는 새 무료 프로젝트]의 API 키를 발급받으시면 신용카드 결제 없이 영구 무료로 사용하실 수 있습니다.\n\n' +
-          '확인을 누르시면 새 API 키를 입력할 수 있는 설정창이 열립니다.'
+          'Gemini API 키가 등록되지 않았거나 유효하지 않습니다.\n' +
+          (detail ? `(상세 사유: ${detail})\n\n` : '\n') +
+          '무료 API 키를 다시 확인해 등록해주세요.'
+        );
+        setShowApiKeyModal(true);
+      } else if (
+        msg.startsWith('CREDITS_DEPLETED') ||
+        msg.toLowerCase().includes('prepayment') ||
+        msg.toLowerCase().includes('depleted') ||
+        msg.toLowerCase().includes('billing') ||
+        msg.toLowerCase().includes('quota')
+      ) {
+        const detail = msg.includes(':') ? msg.split(':').slice(1).join(':').trim() : msg;
+        setApiKeyErrorText(`크레딧/할당량 제한: ${detail}`);
+        alert(
+          '⚠️ Google Gemini API 크레딧 또는 무료 할당량이 초과되었습니다.\n\n' +
+          `상세 사유: ${detail}\n\n` +
+          '💡 해결 방법:\n' +
+          'Google AI Studio(aistudio.google.com/app/apikey)에서 [결제 계정 연동 없는 새 무료 프로젝트]의 API 키를 발급받으시면 무료로 사용하실 수 있습니다.\n\n' +
+          '확인을 누르시면 새 API 키 입력창이 열립니다.'
         );
         setShowApiKeyModal(true);
       } else {
@@ -536,24 +555,40 @@ export default function Sermons() {
     }
   };
 
-  // API 키 저장 핸들러
+  // API 키 저장 핸들러 (저장 전 Google Gemini 실제 검증 수행)
   const handleSaveApiKey = async (e) => {
     if (e) e.preventDefault();
-    if (!apiKeyInput.trim()) {
-      alert('API 키를 입력해주세요.');
+    const cleanKey = sanitizeGeminiKey(apiKeyInput);
+    if (!cleanKey) {
+      setApiKeyErrorText('API 키를 입력해주세요.');
       return;
     }
     setIsSavingApiKey(true);
+    setApiKeyErrorText('');
     try {
-      await saveGeminiApiKey(apiKeyInput.trim());
+      // 실제 Gemini 모델 목록 API로 키 유효성 사전 검증
+      await getAvailableGenerateModels(cleanKey);
+
+      await saveGeminiApiKey(cleanKey);
+      setApiKeyInput('');
       setShowApiKeyModal(false);
-      if (showToast) showToast('✅ Gemini API 키가 클라우드 및 기기에 저장되었습니다!');
-      // 키 저장 완료 후 자동으로 퀴즈 생성 재시도
-      setTimeout(() => {
-        handleGenerateAiQuiz();
-      }, 300);
+      if (showToast) showToast('✅ Gemini API 키가 검증되어 클라우드 및 기기에 저장되었습니다!');
+      // 제목과 본문이 입력되어 있으면 자동으로 퀴즈 생성 재시도
+      if (newEvent.title.trim() && newEvent.scripture.trim()) {
+        setTimeout(() => {
+          handleGenerateAiQuiz(cleanKey);
+        }, 250);
+      }
     } catch (err) {
-      alert('API 키 저장 실패: ' + err.message);
+      const msg = err?.message || '';
+      const detail = msg.includes(':') ? msg.split(':').slice(1).join(':').trim() : msg;
+      if (msg.startsWith('API_KEY_INVALID')) {
+        setApiKeyErrorText(`유효하지 않거나 차단된 API 키입니다. (${detail || '키 값 또는 Google Cloud 제한 설정을 확인하세요'})`);
+      } else if (msg.startsWith('CREDITS_DEPLETED')) {
+        setApiKeyErrorText(`이 키의 프로젝트는 선불 크레딧/할당량이 소진된 상태입니다. 결제 연동 없는 새 프로젝트에서 키를 발급해주세요. (${detail})`);
+      } else {
+        setApiKeyErrorText(`API 키 확인 중 오류가 발생했습니다: ${detail}`);
+      }
     } finally {
       setIsSavingApiKey(false);
     }
@@ -1007,7 +1042,7 @@ export default function Sermons() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <button
                         type="button"
-                        onClick={() => setShowApiKeyModal(true)}
+                        onClick={() => { setApiKeyErrorText(''); setShowApiKeyModal(true); }}
                         style={{
                           background: 'rgba(255,255,255,0.06)',
                           border: '1px solid var(--glass-border)',
@@ -1254,25 +1289,58 @@ export default function Sermons() {
                 </button>
               </div>
 
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1rem' }}>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '0.9rem' }}>
                 설교 말씀을 바탕으로 10문항 퀴즈를 자동 생성하기 위해 <strong>Google Gemini API 키</strong>가 필요합니다.
                 구글 계정만 있으면 <strong>완전 무료</strong>로 1분 만에 발급받으실 수 있습니다.
               </p>
+
+              {apiKeyErrorText && (
+                <div style={{
+                  marginBottom: '0.9rem',
+                  padding: '0.7rem 0.85rem',
+                  borderRadius: '8px',
+                  background: 'rgba(229, 62, 62, 0.14)',
+                  border: '1px solid rgba(229, 62, 62, 0.45)',
+                  color: '#feb2b2',
+                  fontSize: '0.78rem',
+                  lineHeight: 1.45,
+                  wordBreak: 'break-word'
+                }}>
+                  ⚠️ {apiKeyErrorText}
+                </div>
+              )}
 
               <form onSubmit={handleSaveApiKey}>
                 <div style={{ marginBottom: '1rem' }}>
                   <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>
                     Gemini API Key (AIzaSy...)
                   </label>
-                  <input
-                    type="password"
-                    placeholder="AIzaSy..."
-                    value={apiKeyInput}
-                    onChange={e => setApiKeyInput(e.target.value)}
-                    className="input-field"
-                    style={{ width: '100%' }}
-                    required
-                  />
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showApiKeyText ? 'text' : 'password'}
+                      placeholder="AIzaSy... (앞뒤 공백 없이 붙여넣기)"
+                      value={apiKeyInput}
+                      onChange={e => { setApiKeyInput(e.target.value); if (apiKeyErrorText) setApiKeyErrorText(''); }}
+                      className="input-field"
+                      style={{ width: '100%', paddingRight: '2.5rem', fontSize: '16px', boxSizing: 'border-box' }}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowApiKeyText(prev => !prev)}
+                      style={{
+                        position: 'absolute', right: '0.6rem', top: '50%', transform: 'translateY(-50%)',
+                        background: 'transparent', border: 'none', color: 'var(--text-secondary)',
+                        cursor: 'pointer', display: 'flex', padding: '0.25rem'
+                      }}
+                      title={showApiKeyText ? '숨기기' : '키 값 보기'}
+                    >
+                      {showApiKeyText ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
                 </div>
 
                 <div style={{ marginBottom: '1.2rem', padding: '0.8rem', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', border: '1px solid var(--glass-border)' }}>
@@ -1284,7 +1352,8 @@ export default function Sermons() {
                   >
                     👉 Google AI Studio에서 무료 API 키 발급받기 (새 창)
                   </a>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '4px' }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '4px', lineHeight: 1.45 }}>
+                    * 새 키 발급 시 <strong>결제(Billing)가 연동되지 않은 새 프로젝트</strong>를 선택하고, 키 제한 설정은 <strong>&quot;제한 없음&quot;</strong>으로 두셔야 정상 작동합니다.<br />
                     * 한 번 저장하시면 클라우드 설정에 안전하게 보관되어 다른 기기에서도 자동으로 연동됩니다.
                   </span>
                 </div>
@@ -1302,7 +1371,7 @@ export default function Sermons() {
                     disabled={isSavingApiKey}
                     style={{ padding: '0.5rem 1.3rem', borderRadius: '6px', border: 'none', background: 'var(--accent-gold)', color: '#1a1a2e', fontWeight: 700, cursor: isSavingApiKey ? 'not-allowed' : 'pointer', fontSize: '0.85rem' }}
                   >
-                    {isSavingApiKey ? '저장 중...' : '저장 및 적용'}
+                    {isSavingApiKey ? '검증 및 저장 중...' : '검증 후 저장'}
                   </button>
                 </div>
               </form>

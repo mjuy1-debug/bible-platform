@@ -60,11 +60,23 @@ const callGemini = async (messages, apiKey) => {
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     const msg = err?.error?.message || `gemini_error:${res.status}`;
-    if (res.status === 400 || res.status === 403) {
-      throw new Error('API_KEY_INVALID');
-    }
-    if (res.status === 429 || msg.includes('prepayment') || msg.includes('credits are depleted') || msg.includes('quota')) {
+    const lower = msg.toLowerCase();
+    const reasons = Array.isArray(err?.error?.details) ? err.error.details.map(d => d?.reason) : [];
+
+    if (res.status === 429 || res.status === 402 || lower.includes('prepayment') || lower.includes('credits are depleted') || lower.includes('quota') || lower.includes('billing')) {
       throw new Error('CREDITS_DEPLETED');
+    }
+    if (
+      res.status === 401 ||
+      reasons.includes('API_KEY_INVALID') ||
+      reasons.includes('API_KEY_SERVICE_BLOCKED') ||
+      reasons.includes('API_KEY_HTTP_REFERRER_BLOCKED') ||
+      lower.includes('api key not valid') ||
+      lower.includes('api_key_invalid') ||
+      lower.includes('invalid api key') ||
+      lower.includes('api key expired')
+    ) {
+      throw new Error('API_KEY_INVALID');
     }
     throw new Error(msg);
   }

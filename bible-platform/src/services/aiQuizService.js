@@ -3,20 +3,81 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 export const GEMINI_STORAGE_KEY = 'joshua_gemini_api_key';
 
+export const sanitizeGeminiKey = (key) => String(key || '').replace(/[\s'"]/g, '').trim();
+
+const PREFERRED_MODEL_ORDER = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+  'gemini-2.5-pro',
+  'gemini-1.5-flash',
+  'gemini-1.5-pro',
+];
+
+const EXCLUDED_MODEL_KEYWORDS = [
+  'image',
+  'tts',
+  'audio',
+  'live',
+  'veo',
+  'imagen',
+  'robotics',
+  'computer-use',
+  'embedding',
+  'aqa',
+  'bisect',
+  'gemma',
+];
+
+const parseGeminiError = async (res) => {
+  const errorJson = await res.json().catch(() => ({}));
+  const message = String(errorJson?.error?.message || `HTTP ${res.status}`);
+  const lower = message.toLowerCase();
+  const details = Array.isArray(errorJson?.error?.details) ? errorJson.error.details : [];
+  const reasons = details.map(d => String(d?.reason || '')).filter(Boolean);
+
+  const isBillingOrQuota =
+    res.status === 429 ||
+    res.status === 402 ||
+    lower.includes('prepayment') ||
+    lower.includes('credits are depleted') ||
+    lower.includes('billing') ||
+    lower.includes('quota') ||
+    lower.includes('exceeded') ||
+    lower.includes('resource_exhausted');
+
+  const isKeyInvalid =
+    !isBillingOrQuota && (
+      res.status === 401 ||
+      reasons.includes('API_KEY_INVALID') ||
+      reasons.includes('API_KEY_SERVICE_BLOCKED') ||
+      reasons.includes('API_KEY_HTTP_REFERRER_BLOCKED') ||
+      lower.includes('api key not valid') ||
+      lower.includes('api_key_invalid') ||
+      lower.includes('invalid api key') ||
+      lower.includes('api key expired') ||
+      lower.includes('api key is required') ||
+      lower.includes('requests from referer')
+    );
+
+  return { message, isBillingOrQuota, isKeyInvalid, status: res.status };
+};
+
 // 1. API 키 가져오기 (localStorage 우선, 없으면 Firestore 전역 설정 확인)
 export const getGeminiApiKey = async () => {
   // 로컬 스토리지 확인
-  const localKey = localStorage.getItem(GEMINI_STORAGE_KEY);
-  if (localKey && localKey.trim()) return localKey.trim();
+  const localKey = sanitizeGeminiKey(localStorage.getItem(GEMINI_STORAGE_KEY));
+  if (localKey) return localKey;
 
   // Firestore churchConfig 확인
   try {
     const configSnap = await getDoc(doc(db, 'churchConfig', 'aiSettings'));
     if (configSnap.exists()) {
-      const remoteKey = configSnap.data()?.geminiApiKey;
-      if (remoteKey && remoteKey.trim()) {
-        localStorage.setItem(GEMINI_STORAGE_KEY, remoteKey.trim());
-        return remoteKey.trim();
+      const remoteKey = sanitizeGeminiKey(configSnap.data()?.geminiApiKey);
+      if (remoteKey) {
+        localStorage.setItem(GEMINI_STORAGE_KEY, remoteKey);
+        return remoteKey;
       }
     }
   } catch (err) {
@@ -27,8 +88,8 @@ export const getGeminiApiKey = async () => {
 
 // 2. API 키 저장하기 (로컬 + Firestore 동시 저장)
 export const saveGeminiApiKey = async (key) => {
-  if (!key) return;
-  const cleanKey = key.trim();
+  const cleanKey = sanitizeGeminiKey(key);
+  if (!cleanKey) return '';
   localStorage.setItem(GEMINI_STORAGE_KEY, cleanKey);
   try {
     await setDoc(doc(db, 'churchConfig', 'aiSettings'), {
@@ -38,43 +99,66 @@ export const saveGeminiApiKey = async (key) => {
   } catch (err) {
     console.warn('Firestore AI 키 저장 실패:', err);
   }
+  return cleanKey;
 };
 
-// 사용 가능한 모델 목록을 API로부터 직접 조회하여 generateContent 지원 모델을 우선 선택
+// 사용 가능한 텍스트 생성 모델 목록을 API로부터 직접 조회하여 안정적인 Flash 모델 우선 선택
 export const getAvailableGenerateModels = async (apiKey) => {
   const defaultFallback = [
     'gemini-2.5-flash',
-    'gemini-3.8-flash',
-    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash-lite',
     'gemini-2.0-flash',
+    'gemini-2.0-flash-lite',
+    'gemini-2.5-pro',
     'gemini-1.5-flash',
-    'gemini-2.5-pro'
   ];
 
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && Array.isArray(data.models)) {
-        // generateContent 지원 모델 필터링
-        const validModels = data.models
-          .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
-          .map(m => m.name.replace(/^models\//, ''));
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    if (!res.ok) {
+      const parsed = await parseGeminiError(res);
+      if (parsed.isKeyInvalid) {
+        throw new Error(`API_KEY_INVALID:${parsed.message}`);
+      }
+      if (parsed.isBillingOrQuota) {
+        throw new Error(`CREDITS_DEPLETED:${parsed.message}`);
+      }
+      console.warn('Gemini 모델 목록 조회 실패, 기본 목록 사용:', parsed.message);
+      return defaultFallback;
+    }
 
-        // flash 계열 우선 정렬
-        const sorted = validModels.sort((a, b) => {
-          const aFlash = a.includes('flash') ? 1 : 0;
-          const bFlash = b.includes('flash') ? 1 : 0;
-          return bFlash - aFlash;
+    const data = await res.json();
+    if (data && Array.isArray(data.models)) {
+      // generateContent 지원 + 순수 텍스트/멀티모달 채팅 모델만 필터링 (이미지/TTS/오디오 전용 제외)
+      const validModels = data.models
+        .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => m.name.replace(/^models\//, ''))
+        .filter(name => {
+          const lower = name.toLowerCase();
+          if (!lower.startsWith('gemini')) return false;
+          return !EXCLUDED_MODEL_KEYWORDS.some(kw => lower.includes(kw));
         });
 
-        if (sorted.length > 0) {
-          console.log('실제 조회된 Gemini 지원 모델 목록:', sorted);
-          return sorted;
-        }
+      const scoreModel = (name) => {
+        const idx = PREFERRED_MODEL_ORDER.indexOf(name);
+        if (idx !== -1) return idx;
+        if (name.includes('flash') && !name.includes('exp') && !name.includes('preview')) return 100;
+        if (name.includes('flash')) return 200;
+        if (name.includes('pro') && !name.includes('exp') && !name.includes('preview')) return 300;
+        return 400;
+      };
+
+      const sorted = Array.from(new Set(validModels)).sort((a, b) => scoreModel(a) - scoreModel(b));
+
+      if (sorted.length > 0) {
+        console.log('실제 조회된 Gemini 텍스트 지원 모델 목록:', sorted);
+        return sorted;
       }
     }
   } catch (err) {
+    if (err.message?.startsWith('API_KEY_INVALID') || err.message?.startsWith('CREDITS_DEPLETED')) {
+      throw err;
+    }
     console.warn('Gemini 모델 목록 조회 실패, 기본 목록 사용:', err);
   }
 
@@ -83,7 +167,7 @@ export const getAvailableGenerateModels = async (apiKey) => {
 
 // 3. 설교 기반 10문항 퀴즈 자동 생성 함수
 export const generateSermonQuiz = async (sermonInfo, explicitApiKey = '') => {
-  const apiKey = explicitApiKey || await getGeminiApiKey();
+  const apiKey = sanitizeGeminiKey(explicitApiKey) || await getGeminiApiKey();
   if (!apiKey) {
     throw new Error('NO_API_KEY');
   }
@@ -134,7 +218,7 @@ ${summary || '본문 말씀을 중심으로 설교 메시지와 연결하여 출
 
   for (const model of models) {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -149,12 +233,14 @@ ${summary || '본문 말씀을 중심으로 설교 메시지와 연결하여 출
       });
 
       if (!response.ok) {
-        const errorJson = await response.json().catch(() => ({}));
-        const status = response.status;
-        if (status === 400 || status === 403) {
-          throw new Error('API_KEY_INVALID');
+        const parsed = await parseGeminiError(response);
+        if (parsed.isBillingOrQuota) {
+          throw new Error(`CREDITS_DEPLETED:${parsed.message}`);
         }
-        throw new Error(errorJson?.error?.message || `API 요청 실패 (HTTP ${status})`);
+        if (parsed.isKeyInvalid) {
+          throw new Error(`API_KEY_INVALID:${parsed.message}`);
+        }
+        throw new Error(parsed.message || `API 요청 실패 (HTTP ${parsed.status})`);
       }
 
       const resData = await response.json();
@@ -194,7 +280,9 @@ ${summary || '본문 말씀을 중심으로 설교 메시지와 연결하여 출
       };
     } catch (err) {
       lastError = err;
-      if (err.message === 'API_KEY_INVALID') throw err;
+      if (err.message?.startsWith('API_KEY_INVALID') || err.message?.startsWith('CREDITS_DEPLETED')) {
+        throw err;
+      }
       console.warn(`모델 ${model} 실패, 다음 시도:`, err);
     }
   }
