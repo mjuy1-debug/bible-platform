@@ -2,10 +2,12 @@
 // FCM Web Push 알림 및 브라우저 알림 서비스
 
 import { messaging, getToken, VAPID_KEY, db } from './firebase';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { getTodayVerse } from '../data/dailyVerses';
 
 const SETTINGS_KEY = 'bible_notification_settings';
+const DEVICE_ID_KEY = 'fcm_device_id';
+const ADMIN_EMAILS = ['mjuy1@naver.com'];
 
 // 기본 알림 설정
 const DEFAULT_SETTINGS = {
@@ -19,13 +21,70 @@ const DEFAULT_SETTINGS = {
   }
 };
 
+function getOrCreateDeviceId() {
+  let id = localStorage.getItem(DEVICE_ID_KEY);
+  if (!id) {
+    id = `d_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(DEVICE_ID_KEY, id);
+  }
+  return id;
+}
+
+function resolveIsAdmin(currentUser, explicitIsAdmin = false) {
+  if (explicitIsAdmin) return true;
+  const email = (currentUser?.email || '').toLowerCase();
+  return Boolean(email && ADMIN_EMAILS.includes(email));
+}
+
+function getFcmDocId(currentUser) {
+  const deviceId = getOrCreateDeviceId();
+  return currentUser?.uid ? `${currentUser.uid}_${deviceId}` : `anon_${deviceId}`;
+}
+
+async function getMessagingSwRegistration() {
+  if (!('serviceWorker' in navigator)) return null;
+  const base = import.meta.env.BASE_URL || '/';
+  const swUrl = `${base}firebase-messaging-sw.js`;
+  const existing = await navigator.serviceWorker.getRegistration(base);
+  if (existing) {
+    existing.update().catch(() => {});
+    return existing;
+  }
+  const reg = await navigator.serviceWorker.register(swUrl, { scope: base });
+  await navigator.serviceWorker.ready;
+  return reg;
+}
+
 /**
- * 저장된 알림 설정 가져오기
+ * 저장된 알림 설정 가져오기 (구 Profile push_* 키와 통합)
  */
 export function getNotificationSettings() {
   try {
     const saved = localStorage.getItem(SETTINGS_KEY);
-    return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
+    const parsed = saved ? JSON.parse(saved) : {};
+    const legacyEnabled = localStorage.getItem('push_enabled');
+    const legacyHour = localStorage.getItem('push_hour');
+    const legacyMinute = localStorage.getItem('push_minute');
+
+    const merged = {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      topics: { ...DEFAULT_SETTINGS.topics, ...(parsed.topics || {}) },
+    };
+
+    if (!saved && legacyEnabled === 'true') {
+      merged.enabled = true;
+    } else if (legacyEnabled === 'true' && parsed.enabled === undefined) {
+      merged.enabled = true;
+    }
+
+    if (!parsed.morningTime && legacyHour !== null) {
+      const hh = String(Math.max(0, Math.min(23, parseInt(legacyHour, 10) || 6))).padStart(2, '0');
+      const mm = String(Math.max(0, Math.min(59, parseInt(legacyMinute || '0', 10) || 0))).padStart(2, '0');
+      merged.morningTime = `${hh}:${mm}`;
+    }
+
+    return merged;
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -34,8 +93,11 @@ export function getNotificationSettings() {
 /**
  * 알림 설정 저장 및 Firestore 동기화
  */
-export async function saveNotificationSettings(settings, currentUser = null) {
+export async function saveNotificationSettings(settings, currentUser = null, options = {}) {
   try {
+    const prev = getNotificationSettings();
+    const timeChanged = Boolean(settings.morningTime && settings.morningTime !== prev.morningTime);
+
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     if (settings.morningTime) {
       const [h, m] = settings.morningTime.split(':').map(Number);
@@ -44,30 +106,41 @@ export async function saveNotificationSettings(settings, currentUser = null) {
     }
     localStorage.setItem('push_enabled', settings.enabled ? 'true' : 'false');
 
-    // Firestore에 최신 설정 동기화
-    await syncNotificationToFirestore(settings, currentUser);
+    if (timeChanged || options.resetTodaySchedule) {
+      localStorage.removeItem('last_daily_verse_notif_date');
+    }
+
+    await syncNotificationToFirestore(settings, currentUser, {
+      ...options,
+      resetTodaySchedule: timeChanged || options.resetTodaySchedule,
+    });
   } catch (e) {
     console.error('설정 저장 실패:', e);
   }
 }
 
 /**
- * Firestore fcmTokens 컬렉션과 토큰/시간/토픽 동기화
+ * Firestore fcmTokens 컬렉션과 기기별 토큰/시간/토픽/관리자 여부 동기화
  */
-export async function syncNotificationToFirestore(settings, currentUser = null) {
+export async function syncNotificationToFirestore(settings, currentUser = null, options = {}) {
   try {
-    const token = localStorage.getItem('fcm_token');
-    const deviceUid = currentUser?.uid || localStorage.getItem('fcm_device_uid');
-    if (!deviceUid && !token) return;
+    const token = options.token || localStorage.getItem('fcm_token');
+    if (!token && !currentUser?.uid) return;
 
-    const docId = deviceUid || `anon_${token.slice(-16)}`;
+    const deviceId = getOrCreateDeviceId();
+    const docId = getFcmDocId(currentUser);
+    localStorage.setItem('fcm_device_uid', docId);
+
     const [h, m] = (settings.morningTime || '06:00').split(':').map(Number);
+    const isAdminFlag = resolveIsAdmin(currentUser, options.isAdmin);
 
     const dataToSave = {
       enabled: !!settings.enabled,
       notifHour: isNaN(h) ? 6 : h,
       notifMinute: isNaN(m) ? 0 : m,
       topics: settings.topics || { dailyVerse: true, prayerWall: true, announcements: true },
+      isAdmin: isAdminFlag,
+      deviceId,
       updatedAt: serverTimestamp()
     };
 
@@ -77,8 +150,27 @@ export async function syncNotificationToFirestore(settings, currentUser = null) 
       dataToSave.email = currentUser.email || '';
       dataToSave.displayName = currentUser.displayName || '';
     }
+    if (options.resetTodaySchedule) {
+      dataToSave.lastDailyVerseDate = '';
+    }
 
     await setDoc(doc(db, 'fcmTokens', docId), dataToSave, { merge: true });
+
+    // 로그인 전 익명 토큰 문서 또는 과거 단일 uid 문서와 토큰 중복 방지 정리
+    if (currentUser?.uid && token) {
+      const anonDocId = `anon_${deviceId}`;
+      setDoc(doc(db, 'fcmTokens', anonDocId), { enabled: false, migratedTo: docId }, { merge: true }).catch(() => {});
+
+      try {
+        const legacyRef = doc(db, 'fcmTokens', currentUser.uid);
+        const legacySnap = await getDoc(legacyRef);
+        if (legacySnap.exists() && legacySnap.data()?.token === token) {
+          await setDoc(legacyRef, { enabled: false, migratedTo: docId }, { merge: true });
+        }
+      } catch {
+        // 읽기 규칙 제한 시 무시
+      }
+    }
   } catch (err) {
     console.warn('Firestore fcmTokens 동기화 건너뜀:', err?.message);
   }
@@ -87,7 +179,7 @@ export async function syncNotificationToFirestore(settings, currentUser = null) 
 /**
  * 알림 권한 요청 및 FCM 토큰 발급 (백그라운드 푸시 등록)
  */
-export async function requestNotificationPermission(currentUser = null) {
+export async function requestNotificationPermission(currentUser = null, isAdmin = false) {
   if (!('Notification' in window)) {
     return { ok: false, error: '이 브라우저는 웹 알림을 지원하지 않습니다.' };
   }
@@ -101,14 +193,10 @@ export async function requestNotificationPermission(currentUser = null) {
 
     // 2. 서비스 워커 등록 확인
     let swReg = null;
-    if ('serviceWorker' in navigator) {
-      try {
-        const swUrl = `${import.meta.env.BASE_URL || '/'}firebase-messaging-sw.js`;
-        swReg = await navigator.serviceWorker.register(swUrl);
-        await navigator.serviceWorker.ready;
-      } catch (swErr) {
-        console.warn('서비스워커 등록 경고:', swErr);
-      }
+    try {
+      swReg = await getMessagingSwRegistration();
+    } catch (swErr) {
+      console.warn('서비스워커 등록 경고:', swErr);
     }
 
     // 3. FCM 토큰 획득
@@ -129,43 +217,65 @@ export async function requestNotificationPermission(currentUser = null) {
     }
 
     const current = getNotificationSettings();
-    const [h, m] = (current.morningTime || '06:00').split(':').map(Number);
+    const updated = { ...current, enabled: true };
+    const [h, m] = (updated.morningTime || '06:00').split(':').map(Number);
     const notifHour = isNaN(h) ? 6 : h;
     const notifMinute = isNaN(m) ? 0 : m;
 
-    // 4. Firestore에 토큰 + 설정 저장
-    const docId = currentUser?.uid || (token ? `anon_${token.slice(-16)}` : `device_${Date.now()}`);
-    localStorage.setItem('fcm_device_uid', docId);
-
-    if (token) {
-      try {
-        await setDoc(doc(db, 'fcmTokens', docId), {
-          uid: currentUser?.uid || docId,
-          email: currentUser?.email || '',
-          displayName: currentUser?.displayName || '성도',
-          token,
-          enabled: true,
-          notifHour,
-          notifMinute,
-          topics: current.topics || { dailyVerse: true, prayerWall: true, announcements: true },
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-      } catch (dbErr) {
-        console.warn('FCM 토큰 DB 저장 건너뜀:', dbErr.message);
-      }
-    }
-
-    // 설정 활성화 저장
-    const updated = { ...current, enabled: true };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(updated));
     localStorage.setItem('push_enabled', 'true');
     localStorage.setItem('push_hour', String(notifHour));
     localStorage.setItem('push_minute', String(notifMinute));
 
+    // 4. Firestore에 기기별 토큰 + 설정 + 관리자 여부 저장
+    if (token) {
+      await syncNotificationToFirestore(updated, currentUser, { token, isAdmin });
+    }
+
     return { ok: true, token, permission };
   } catch (error) {
     console.error('알림 권한 요청 실패:', error);
     return { ok: false, error: error.message };
+  }
+}
+
+/**
+ * 앱 시작 / 로그인 시 이미 알림 허용된 기기의 FCM 토큰 및 관리자 권한을 자동 최신화
+ */
+export async function syncActiveFcmOnLogin(currentUser = null, isAdmin = false) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return null;
+    const settings = getNotificationSettings();
+    if (!settings.enabled) return null;
+
+    let swReg = null;
+    try {
+      swReg = await getMessagingSwRegistration();
+    } catch { /* ignore */ }
+
+    let token = localStorage.getItem('fcm_token');
+    if (messaging) {
+      try {
+        const freshToken = await getToken(messaging, {
+          vapidKey: VAPID_KEY,
+          serviceWorkerRegistration: swReg || undefined
+        });
+        if (freshToken) {
+          token = freshToken;
+          localStorage.setItem('fcm_token', freshToken);
+        }
+      } catch {
+        // 오프라인/일시 실패 시 기존 토큰으로 설정만 동기화
+      }
+    }
+
+    if (token) {
+      await syncNotificationToFirestore(settings, currentUser, { token, isAdmin });
+    }
+    return token;
+  } catch (err) {
+    console.warn('FCM 자동 동기화 건너뜀:', err?.message);
+    return null;
   }
 }
 

@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bookmark, History, Trash2, User, Bell, RefreshCw, Shield, ChevronRight, Edit3, X, Check, Award } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
-import { messaging, getToken, VAPID_KEY } from '../services/firebase';
-import { db } from '../services/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import {
+  getNotificationSettings,
+  requestNotificationPermission,
+  saveNotificationSettings,
+} from '../services/notificationService';
 import CertificateModal from '../components/CertificateModal';
 import { CHURCH_DEPARTMENT_NAMES } from '../data/churchDepartments';
 
@@ -151,85 +153,48 @@ const Profile = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
 
-  const [pushEnabled, setPushEnabled] = useState(() => localStorage.getItem('push_enabled') === 'true');
-  const [notifHour, setNotifHour] = useState(() => parseInt(localStorage.getItem('push_hour') || '6', 10));
-  const [notifMinute, setNotifMinute] = useState(() => parseInt(localStorage.getItem('push_minute') || '0', 10));
+  const [pushEnabled, setPushEnabled] = useState(() => getNotificationSettings().enabled && typeof Notification !== 'undefined' && Notification.permission === 'granted');
+  const [notifHour, setNotifHour] = useState(() => {
+    const [h] = (getNotificationSettings().morningTime || '06:00').split(':').map(Number);
+    return isNaN(h) ? 6 : h;
+  });
+  const [notifMinute, setNotifMinute] = useState(() => {
+    const [, m] = (getNotificationSettings().morningTime || '06:00').split(':').map(Number);
+    return isNaN(m) ? 0 : m;
+  });
+  const [hasFcmToken, setHasFcmToken] = useState(() => Boolean(typeof window !== 'undefined' && localStorage.getItem('fcm_token')));
   const [registering, setRegistering] = useState(false);
 
-  // FCM 토큰 등록 & Firestore 저장
-  const registerFCMToken = async (hour, minute) => {
-    try {
-      // 서비스 워커 등록 (GitHub Pages 경로 문제 해결)
-      const swUrl = `${import.meta.env.BASE_URL}firebase-messaging-sw.js`;
-      const swReg = await navigator.serviceWorker.register(swUrl);
-
-      // FCM 토큰 발급 (VAPID 키 필요)
-      const token = await getToken(messaging, {
-        vapidKey: VAPID_KEY,
-        serviceWorkerRegistration: swReg
-      });
-
-      if (!token) {
-        showToast && showToast('FCM 토큰 발급 실패. Firebase Console에서 VAPID 키를 확인해주세요.');
-        return false;
-      }
-
-      // Firestore에 토큰 + 알림 시간 + 관리자 여부 저장
-      const uid = currentUser?.uid || 'anonymous_' + Date.now();
-      await setDoc(doc(db, 'fcmTokens', uid), {
-        token,
-        notifHour: hour,
-        notifMinute: minute,
-        enabled: true,
-        isAdmin: !!isAdmin,
-        uid,
-        email: currentUser?.email || '',
-        displayName: currentUser?.displayName || '익명',
-        updatedAt: new Date().toISOString()
-      });
-
-      localStorage.setItem('fcm_token', token);
-      return true;
-    } catch (err) {
-      console.error('FCM 등록 오류:', err);
-      return false;
-    }
-  };
+  const formatMorningTime = (h, m) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 
   const handlePushToggle = async () => {
-    if (!pushEnabled) {
+    if (!pushEnabled || !hasFcmToken) {
       if (!('Notification' in window) || !('serviceWorker' in navigator)) {
         showToast && showToast('이 브라우저는 푸시 알림을 지원하지 않습니다.');
         return;
       }
-      let permission = Notification.permission;
-      if (permission === 'default') {
-        permission = await Notification.requestPermission();
-      }
-      if (permission !== 'granted') {
-        showToast && showToast('알림 권한이 거부되었습니다. 브라우저 설정에서 허용해주세요.');
-        return;
-      }
-
       setRegistering(true);
-      const ok = await registerFCMToken(notifHour, notifMinute);
+      const current = getNotificationSettings();
+      const updated = { ...current, enabled: true, morningTime: formatMorningTime(notifHour, notifMinute) };
+      await saveNotificationSettings(updated, currentUser, { isAdmin });
+      const res = await requestNotificationPermission(currentUser, isAdmin);
       setRegistering(false);
 
-      if (ok) {
+      if (res.ok) {
         setPushEnabled(true);
-        localStorage.setItem('push_enabled', 'true');
-        showToast && showToast(`✅ 매일 ${notifHour}시 ${String(notifMinute).padStart(2,'0')}분에 백그라운드 알림이 울립니다! 🔔`);
+        setHasFcmToken(Boolean(res.token || localStorage.getItem('fcm_token')));
+        showToast && showToast(
+          res.token
+            ? `✅ 매일 ${notifHour}시 ${String(notifMinute).padStart(2, '0')}분에 백그라운드 알림이 등록되었습니다! 🔔`
+            : '⚠️ 알림 권한은 켜졌으나 푸시 토큰 발급에 실패했습니다. 새로고침 후 다시 시도해주세요.'
+        );
       } else {
-        showToast && showToast('알림 등록에 실패했습니다. 잠시 후 다시 시도해주세요.');
+        showToast && showToast(res.error || '알림 등록에 실패했습니다. 잠시 후 다시 시도해주세요.');
       }
     } else {
-      // 알림 해제
-      const uid = currentUser?.uid;
-      if (uid) {
-        await setDoc(doc(db, 'fcmTokens', uid), { enabled: false, updatedAt: new Date().toISOString() }, { merge: true });
-      }
+      const current = getNotificationSettings();
+      await saveNotificationSettings({ ...current, enabled: false }, currentUser, { isAdmin });
       setPushEnabled(false);
-      localStorage.setItem('push_enabled', 'false');
       showToast && showToast('알림이 해제되었습니다.');
     }
   };
@@ -237,16 +202,11 @@ const Profile = () => {
   const handleTimeChange = async (hour, minute) => {
     setNotifHour(hour);
     setNotifMinute(minute);
-    localStorage.setItem('push_hour', hour);
-    localStorage.setItem('push_minute', minute);
-    // 이미 활성화된 경우 Firestore도 업데이트
-    if (pushEnabled && currentUser?.uid) {
-      await setDoc(doc(db, 'fcmTokens', currentUser.uid), {
-        notifHour: hour,
-        notifMinute: minute,
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
-      showToast && showToast(`알림 시간이 ${hour}시 ${String(minute).padStart(2,'0')}분으로 변경되었습니다.`);
+    const current = getNotificationSettings();
+    const updated = { ...current, morningTime: formatMorningTime(hour, minute) };
+    await saveNotificationSettings(updated, currentUser, { isAdmin, resetTodaySchedule: true });
+    if (pushEnabled) {
+      showToast && showToast(`알림 시간이 ${hour}시 ${String(minute).padStart(2, '0')}분으로 변경되었습니다.`);
     }
   };
 
@@ -452,9 +412,13 @@ const Profile = () => {
               <Bell size={20} color="var(--accent-gold)" />
             </div>
             <div>
-              <h4 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-primary)' }}>매일 묵상 알림</h4>
-              <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                {pushEnabled ? `매일 ${notifHour}시 ${String(notifMinute).padStart(2,'0')}분에 알림을 받습니다. 🔔` : '알림이 해제되어 있습니다.'}
+              <h4 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-primary)' }}>매일 묵상 & 백그라운드 알림</h4>
+              <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                {registering
+                  ? '푸시 토큰 등록 중...'
+                  : pushEnabled
+                    ? `매일 ${notifHour}시 ${String(notifMinute).padStart(2,'0')}분에 알림 · ${hasFcmToken ? (isAdmin ? '기기 푸시/관리자 알림 활성 ✅' : '기기 푸시 연결됨 ✅') : '토큰 재연결 필요 ⚠️'}`
+                    : '알림이 해제되어 있습니다.'}
               </p>
             </div>
           </div>

@@ -8,7 +8,7 @@ const APP_URL = 'https://mjuy1-debug.github.io/bible-platform';
 const ICON_URL = `${APP_URL}/icon-192.png`;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 공통 유틸: 토큰 목록으로 FCM 배치 전송
+// 공통 유틸: 토큰 목록으로 FCM 배치 전송 (illegal _uid 필드 분리 전송)
 // ─────────────────────────────────────────────────────────────────────────────
 async function sendToAllTokens(db, messages) {
   if (!messages || messages.length === 0) return;
@@ -19,20 +19,30 @@ async function sendToAllTokens(db, messages) {
   }
 
   for (const chunk of chunks) {
-    const result = await admin.messaging().sendEach(chunk);
+    const docIds = chunk.map(m => m._uid);
+    const cleanChunk = chunk.map(m => {
+      const payload = { ...m };
+      delete payload._uid;
+      return payload;
+    });
+
+    const result = await admin.messaging().sendEach(cleanChunk);
     console.log(`FCM 전송: 성공 ${result.successCount}명 / 실패 ${result.failureCount}명`);
 
-    // 만료된 토큰 비활성화
+    // 만료된 토큰 비활성화 및 실패 원인 로깅
     result.responses.forEach((resp, idx) => {
-      const errCode = resp.error?.code;
-      if (!resp.success && (
-        errCode === 'messaging/registration-token-not-registered' ||
-        errCode === 'messaging/invalid-registration-token'
-      )) {
-        const uid = chunk[idx]?._uid;
-        if (uid) {
-          db.collection('fcmTokens').doc(uid).update({ enabled: false })
-            .catch(() => {});
+      if (!resp.success) {
+        const errCode = resp.error?.code;
+        console.warn(`FCM 전송 실패 [${docIds[idx]}]:`, errCode, resp.error?.message);
+        if (
+          errCode === 'messaging/registration-token-not-registered' ||
+          errCode === 'messaging/invalid-registration-token'
+        ) {
+          const uid = docIds[idx];
+          if (uid) {
+            db.collection('fcmTokens').doc(uid).update({ enabled: false })
+              .catch(() => {});
+          }
         }
       }
     });
@@ -103,22 +113,14 @@ exports.sendDailyVerseNotification = functions.scheduler.onSchedule(
       const userHour   = parseHour(data.notifHour, 6);
       const userMinute = parseMinute(data.notifMinute, 0);
 
-      let isTimeToSend = false;
+      const nowTotalMin = (currentHour * 60) + currentMinute;
+      const targetTotalMin = (userHour * 60) + userMinute;
+      const diffFromTarget = nowTotalMin - targetTotalMin;
 
-      // 기본 6시 사용자인 경우: 6시 대(06:00~06:59) 또는 6시 이후 아직 오늘 말씀을 못 받은 경우 발송
-      if (userHour === 6) {
-        if (currentHour === 6) {
-          isTimeToSend = true;
-        } else if (currentHour > 6 && !data.lastDailyVerseDate) {
-          // 6시 이후에 등록되었거나 6시에 서버 지연 등으로 못 받은 기본 사용자에게 당일 1회 발송
-          isTimeToSend = true;
-        }
-      } else {
-        // 사용자가 6시가 아닌 특별한 시간을 지정한 경우: 해당 시간(±5분 창)에 발송
-        if (userHour === currentHour && Math.abs(userMinute - currentMinute) < 5) {
-          isTimeToSend = true;
-        }
-      }
+      // 지정 시각 도래 후 15분 창 이내(크론 지연/자정 전 시·분 경계 대응) 또는 기본 06:00 미발송 당일 오전 보정
+      const isScheduledWindow = diffFromTarget >= 0 && diffFromTarget <= 15;
+      const isDefaultMorningCatchUp = userHour === 6 && userMinute === 0 && currentHour >= 6 && currentHour <= 9 && !data.lastDailyVerseDate;
+      const isTimeToSend = isScheduledWindow || isDefaultMorningCatchUp;
 
       if (!isTimeToSend) {
         return;
@@ -350,20 +352,20 @@ exports.notifyAdminOnNewMember = functions.firestore.onDocumentWritten(
 
     console.log(`[가입 신청 감지] ${displayName} (${position} / ${district} / ${email})`);
 
-    // 관리자 토큰 조회 (중복 제거용 Map)
-    const adminTokens = new Map();
+    // 관리자 토큰 조회 (토큰 문자열 기준 중복 제거로 PC·모바일 다중 기기 동시 수신 지원)
+    const adminTokens = new Map(); // token -> docId
 
-    // 1) fcmTokens에서 isAdmin == true인 토큰
+    // 1) fcmTokens에서 isAdmin == true인 모든 기기 토큰
     const snap1 = await db.collection('fcmTokens')
       .where('enabled', '==', true)
       .where('isAdmin', '==', true)
       .get();
     snap1.forEach(docSnap => {
       const d = docSnap.data();
-      if (d.token) adminTokens.set(docSnap.id, d.token);
+      if (d.token) adminTokens.set(d.token, docSnap.id);
     });
 
-    // 2) ADMIN_EMAILS 이메일을 가진 관리자 토큰
+    // 2) ADMIN_EMAILS 이메일을 가진 모든 기기 토큰
     for (const adminEmail of ADMIN_EMAILS) {
       const emailSnap = await db.collection('fcmTokens')
         .where('enabled', '==', true)
@@ -371,18 +373,27 @@ exports.notifyAdminOnNewMember = functions.firestore.onDocumentWritten(
         .get();
       emailSnap.forEach(docSnap => {
         const d = docSnap.data();
-        if (d.token) adminTokens.set(docSnap.id, d.token);
+        if (d.token) adminTokens.set(d.token, docSnap.id);
       });
     }
 
-    // 3) memberProfiles에서 isAdmin == true인 관리자들의 UID 조회하여 fcmTokens 가져오기
+    // 3) memberProfiles에서 isAdmin == true인 관리자들의 UID로 등록된 모든 기기 토큰
     const adminProfilesSnap = await db.collection('memberProfiles')
       .where('isAdmin', '==', true)
       .get();
     for (const adminDoc of adminProfilesSnap.docs) {
+      const uidSnap = await db.collection('fcmTokens')
+        .where('enabled', '==', true)
+        .where('uid', '==', adminDoc.id)
+        .get();
+      uidSnap.forEach(docSnap => {
+        const d = docSnap.data();
+        if (d.token) adminTokens.set(d.token, docSnap.id);
+      });
+
       const tokenDoc = await db.collection('fcmTokens').doc(adminDoc.id).get();
       if (tokenDoc.exists && tokenDoc.data()?.enabled && tokenDoc.data()?.token) {
-        adminTokens.set(adminDoc.id, tokenDoc.data().token);
+        adminTokens.set(tokenDoc.data().token, tokenDoc.id);
       }
     }
 
@@ -392,10 +403,10 @@ exports.notifyAdminOnNewMember = functions.firestore.onDocumentWritten(
     }
 
     const messages = [];
-    adminTokens.forEach((token, uid) => {
+    adminTokens.forEach((docId, token) => {
       messages.push({
         token,
-        _uid: uid,
+        _uid: docId,
         notification: {
           title: '👑 [가입 승인 요청] 새 성도 가입',
           body: `${displayName} (${position} / ${district}) 성도님이 가입 승인을 요청했습니다.`,

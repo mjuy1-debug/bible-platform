@@ -1,5 +1,5 @@
 // src/components/NotificationModal.jsx
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, BellRing, BellOff, Clock, Sparkles, Check, X, ShieldAlert, Send } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
@@ -11,41 +11,50 @@ import {
 } from '../services/notificationService';
 
 export default function NotificationModal({ isOpen, onClose }) {
-  const { currentUser, showToast } = useContext(UserContext);
+  const { currentUser, isAdmin, showToast } = useContext(UserContext);
   const [settings, setSettings] = useState(getNotificationSettings);
   const [permission, setPermission] = useState(
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
   );
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const [hasFcmToken, setHasFcmToken] = useState(() => Boolean(typeof window !== 'undefined' && localStorage.getItem('fcm_token')));
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setSettings(getNotificationSettings());
+      setHasFcmToken(Boolean(localStorage.getItem('fcm_token')));
       if ('Notification' in window) {
         setPermission(Notification.permission);
       }
     }
-  }, [isOpen]);
+  }
 
   const handleToggleEnable = async () => {
-    if (!settings.enabled || permission !== 'granted') {
+    if (!settings.enabled || permission !== 'granted' || !hasFcmToken) {
       setLoading(true);
-      const res = await requestNotificationPermission(currentUser);
+      const res = await requestNotificationPermission(currentUser, isAdmin);
       setLoading(false);
 
       if (res.ok) {
         setPermission('granted');
+        setHasFcmToken(Boolean(res.token || localStorage.getItem('fcm_token')));
         const updated = { ...settings, enabled: true };
         setSettings(updated);
-        await saveNotificationSettings(updated, currentUser);
-        if (showToast) showToast('🔔 말씀 알림이 성공적으로 설정되었습니다!');
+        await saveNotificationSettings(updated, currentUser, { isAdmin });
+        if (showToast) {
+          showToast(res.token
+            ? '🔔 백그라운드 말씀·승인 알림이 이 기기에 등록되었습니다!'
+            : '⚠️ 브라우저 알림은 켜졌으나 백그라운드 푸시 토큰 발급에 실패했습니다.');
+        }
       } else {
         if (showToast) showToast(`❌ 알림 설정 실패: ${res.error}`);
       }
     } else {
       const updated = { ...settings, enabled: false };
       setSettings(updated);
-      await saveNotificationSettings(updated, currentUser);
+      await saveNotificationSettings(updated, currentUser, { isAdmin });
       if (showToast) showToast('말씀 알림이 일시 중지되었습니다.');
     }
   };
@@ -54,7 +63,8 @@ export default function NotificationModal({ isOpen, onClose }) {
     const time = e.target.value;
     const updated = { ...settings, morningTime: time };
     setSettings(updated);
-    await saveNotificationSettings(updated, currentUser);
+    await saveNotificationSettings(updated, currentUser, { isAdmin, resetTodaySchedule: true });
+    if (showToast) showToast(`⏰ 매일 말씀 알림 시간이 ${time}로 저장되었습니다.`);
   };
 
   const handleTopicToggle = async (topicKey) => {
@@ -66,7 +76,7 @@ export default function NotificationModal({ isOpen, onClose }) {
       }
     };
     setSettings(updated);
-    await saveNotificationSettings(updated, currentUser);
+    await saveNotificationSettings(updated, currentUser, { isAdmin });
   };
 
   const handleSendTest = () => {
@@ -172,8 +182,12 @@ export default function NotificationModal({ isOpen, onClose }) {
               <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                 {settings.enabled && permission === 'granted' ? '알림이 켜져 있습니다' : '말씀 알림 켜기'}
               </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                {permission === 'granted' ? '브라우저 알림 권한 허용됨 ✅' : '클릭하여 알림 권한을 허용해주세요'}
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                {permission === 'granted'
+                  ? (hasFcmToken
+                    ? (isAdmin ? '백그라운드 푸시 연결됨 ✅ · 관리자 가입알림 활성 👑' : '백그라운드 푸시 토큰 연결됨 ✅')
+                    : '브라우저 권한 허용됨 · [켜기/재연결]을 눌러 푸시 토큰을 등록하세요 ⚠️')
+                  : '클릭하여 알림 권한을 허용해주세요'}
               </div>
             </div>
 

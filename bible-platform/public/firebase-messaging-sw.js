@@ -59,12 +59,17 @@ function getNotifConfig(type, data) {
   }
 }
 
-// ── FCM 백그라운드 메시지 수신 (Cloud Functions에서 발송한 메시지) ──
+// ── FCM 백그라운드 메시지 수신 (data-only 메시지 및 SDK 위임 시) ──
 messaging.onBackgroundMessage((payload) => {
   console.log('[SW] FCM 백그라운드 메시지 수신:', payload);
 
-  const notifTitle = payload.notification?.title || payload.data?.title || '☀️ [화도벧엘교회]';
-  const notifBody  = payload.notification?.body  || payload.data?.body  || '새로운 알림이 있습니다.';
+  // notification 필드가 이미 있으면 FCM WebPush 기본 표시가 동작하므로 중복 표시 방지
+  if (payload.notification) {
+    return;
+  }
+
+  const notifTitle = payload.data?.title || '☀️ [화도벧엘교회]';
+  const notifBody  = payload.data?.body  || '새로운 알림이 있습니다.';
   const type       = payload.data?.type || '';
   const config     = getNotifConfig(type, payload.data);
 
@@ -90,18 +95,23 @@ messaging.onBackgroundMessage((payload) => {
       : [],
   };
 
-  self.registration.showNotification(notifTitle, options);
+  return self.registration.showNotification(notifTitle, options);
 });
 
-// ── 표준 Web Push 이벤트 핸들러 (폴백) ──
+// ── 표준 Web Push 이벤트 핸들러 (비-FCM 폴백 전용) ──
 self.addEventListener('push', (event) => {
   if (!event.data) return;
 
   try {
-    const data  = event.data.json();
-    const title = data.notification?.title || data.title || '☀️ [화도벧엘교회]';
-    const body  = data.notification?.body  || data.body  || '새로운 알림이 있습니다.';
-    const type  = data.data?.type || data.type || '';
+    const data = event.data.json();
+    // FCM이 이미 notification 또는 fcmMessageId를 처리하는 경우 중복 알림 방지
+    if (data.notification || data.fcmMessageId || data.from) {
+      return;
+    }
+
+    const title  = data.title || data.data?.title || '☀️ [화도벧엘교회]';
+    const body   = data.body  || data.data?.body  || '새로운 알림이 있습니다.';
+    const type   = data.data?.type || data.type || '';
     const config = getNotifConfig(type, data.data || data);
 
     const options = {
@@ -128,15 +138,19 @@ self.addEventListener('notificationclick', (event) => {
   const targetUrl = event.notification.data?.url || APP_URL;
 
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // 이미 열려있는 앱 탭이 있으면 해당 탭으로 이동
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
       for (const client of clientList) {
         if ('focus' in client) {
-          client.navigate(targetUrl);
+          try {
+            if ('navigate' in client) {
+              await client.navigate(targetUrl);
+            }
+          } catch (_) {
+            // navigate 실패 시 focus 또는 openWindow로 폴백
+          }
           return client.focus();
         }
       }
-      // 열려있는 탭이 없으면 새 창 열기
       if (clients.openWindow) {
         return clients.openWindow(targetUrl);
       }

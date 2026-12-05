@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { DEFAULT_PLAN, generatePlan } from '../data/readingPlanData';
 import { SAMPLE_EVENTS } from '../data/scheduleData';
+import { syncActiveFcmOnLogin } from '../services/notificationService';
 import { auth, db, googleProvider } from '../services/firebase';
 import { signInWithPopup, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth';
 import {
@@ -331,6 +332,7 @@ export const UserProvider = ({ children }) => {
             } catch (e) { /* 규칙 문제여도 로컬 처리 */ }
             setMemberStatus('approved');
             setMemberProfile(adminProfile);
+            syncActiveFcmOnLogin(user, true);
             // 실시간 리스너 등록 (관리자는 항상 approved 강제 유지)
             unsubMemberRef.current = onSnapshot(memberRef, (snap) => {
               if (snap.exists()) {
@@ -379,6 +381,7 @@ export const UserProvider = ({ children }) => {
             const mData = memberSnap.data();
             setMemberStatus(mData.status || 'approved');
             setMemberProfile(mData);
+            syncActiveFcmOnLogin(user, Boolean(mData?.isAdmin));
             // 실시간 리스너 (승인 상태 변경 감지)
             unsubMemberRef.current = onSnapshot(memberRef, (snap) => {
               if (snap.exists()) {
