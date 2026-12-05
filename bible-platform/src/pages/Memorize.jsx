@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { UserContext } from '../context/UserContext';
+import { applySavedTtsToUtterance, prepareNaturalBibleSpeechText } from '../utils/ttsVoiceHelper';
 import { MEMORIZE_CATEGORIES, MEMORIZE_VERSES, getInitialConsonants } from '../data/memorizeVerses';
 
 const STORAGE_KEY = 'memorize_records';
@@ -229,10 +230,9 @@ export default function Memorize() {
     }
 
     stopTTS();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = languageMode === 'en' ? 'en-US' : 'ko-KR';
-    utterance.rate = languageMode === 'en' ? 0.85 : 0.88; // 또박또박한 낭독 속도
-    utterance.pitch = 1.0;
+    const lang = languageMode === 'en' ? 'en' : 'ko';
+    const utterance = new SpeechSynthesisUtterance(prepareNaturalBibleSpeechText(text, lang));
+    applySavedTtsToUtterance(utterance, lang);
 
     let loopCounter = 0;
     utterance.onend = () => {

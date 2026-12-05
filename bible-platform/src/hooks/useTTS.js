@@ -1,50 +1,43 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import {
+  getSavedTtsSettings,
+  saveTtsSettings,
+  applySavedTtsToUtterance,
+  prepareNaturalBibleSpeechText,
+} from '../utils/ttsVoiceHelper';
 
 /**
- * Web Speech API 기반 TTS 훅 (무료, 인증 불필요, 한국어 지원)
+ * Web Speech API 기반 TTS 훅 (무료, 인증 불필요, 한국어/성우 선택 지원)
  */
 export const useTTS = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [currentVerse, setCurrentVerse] = useState(null);
-  const [rate, setRate] = useState(0.9);          // 읽기 속도 (0.5 ~ 2.0)
-  const [supported, setSupported] = useState(false);
+  const [rate, setRateState] = useState(() => getSavedTtsSettings().rate); // 읽기 속도 (0.6 ~ 1.6)
+  const [supported] = useState(() => typeof window !== 'undefined' && 'speechSynthesis' in window);
   const utteranceRef = useRef(null);
   const verseQueueRef = useRef([]);
   const verseIndexRef = useRef(0);
 
-  useEffect(() => {
-    setSupported('speechSynthesis' in window);
-    return () => {
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
-    };
+  const setRate = useCallback((nextRate) => {
+    setRateState(nextRate);
+    saveTtsSettings({ rate: nextRate });
   }, []);
 
-  const getKoreanVoice = useCallback(() => {
-    const voices = window.speechSynthesis.getVoices();
-    // 한국어 음성 우선 선택
-    return (
-      voices.find(v => v.lang === 'ko-KR' && v.name.includes('Google')) ||
-      voices.find(v => v.lang === 'ko-KR') ||
-      voices.find(v => v.lang.startsWith('ko')) ||
-      null
-    );
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
   }, []);
 
   const speakVerse = useCallback((verse, onEnd) => {
     window.speechSynthesis.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(
-      `${verse.verse}절. ${verse.text}`
-    );
-    utterance.lang = 'ko-KR';
-    utterance.rate = rate;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
-
-    // 크롬에서 음성이 로드된 후 설정
-    const voice = getKoreanVoice();
-    if (voice) utterance.voice = voice;
+    const cleanBody = prepareNaturalBibleSpeechText(verse.text, 'ko');
+    const utterance = new SpeechSynthesisUtterance(`${verse.verse}절. ${cleanBody}`);
+    applySavedTtsToUtterance(utterance, 'ko', { rate });
 
     utterance.onstart = () => {
       setIsPlaying(true);
@@ -61,7 +54,7 @@ export const useTTS = () => {
 
     utteranceRef.current = utterance;
     window.speechSynthesis.speak(utterance);
-  }, [rate, getKoreanVoice]);
+  }, [rate]);
 
   /** 전체 장 읽기 */
   const playAll = useCallback((verses) => {

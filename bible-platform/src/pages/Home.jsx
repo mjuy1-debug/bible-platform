@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpen, Sparkles, CalendarDays, BookHeart, ArrowRight, Heart, Search, CalendarClock, Clock, X, MapPin, AlignLeft, Users, Handshake, Map, FileText, Brain, Music, Trophy, Megaphone, Video, Copy, Share2, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Camera, Play } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
+import { applySavedTtsToUtterance } from '../utils/ttsVoiceHelper';
 import { db } from '../services/firebase';
 import { collection, onSnapshot, query } from 'firebase/firestore';
 import { CATEGORY_COLORS, CATEGORY_LABELS, getUpcomingEvents } from '../data/scheduleData';
@@ -103,8 +104,7 @@ const Home = () => {
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.85;
+    applySavedTtsToUtterance(utterance, 'en');
     utterance.onend = () => setIsSpeakingEng(false);
     utterance.onerror = () => setIsSpeakingEng(false);
     setIsSpeakingEng(true);

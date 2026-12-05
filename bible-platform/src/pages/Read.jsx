@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Search, X,
   AlertTriangle, RefreshCw, PlayCircle, Share2, Heart, Eraser, Edit3, Image, Brain,
-  Globe, Volume2, VolumeX, BookMarked, Sparkles, HelpCircle, FileText, Video, Play, ExternalLink
+  Globe, Volume2, VolumeX, BookMarked, Sparkles, HelpCircle, FileText, Video, Play, ExternalLink, Sliders
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { UserContext } from '../context/UserContext';
@@ -15,6 +15,16 @@ import { fetchChapter, fetchEnglishChapter, ENGLISH_TRANSLATIONS } from '../serv
 import { lookupBibleWord, lookupWordSmart } from '../data/bibleDictionary';
 import { getYouTubeUrl, PRS_CHANNEL } from '../data/youtubeLinks';
 import { findRelatedSermons } from '../utils/worshipHelpers';
+import {
+  TTS_PRESETS,
+  formatVoiceLabel,
+  getVoicesForLang,
+  getSavedTtsSettings,
+  saveTtsSettings,
+  pickBestVoice,
+  prepareNaturalBibleSpeechText,
+  applySavedTtsToUtterance,
+} from '../utils/ttsVoiceHelper';
 import BiblePlayer from '../components/BiblePlayer';
 
 const HIGHLIGHT_COLORS = [
@@ -353,6 +363,82 @@ const Read = () => {
   const [ttsMode, setTtsMode] = useState(null); // 'chapter' | 'selected' | null
   const [readingVerseNum, setReadingVerseNum] = useState(null);
   const isSpeakingRef = useRef(false);
+  const [availableVoices, setAvailableVoices] = useState(() =>
+    typeof window !== 'undefined' && window.speechSynthesis ? window.speechSynthesis.getVoices() : []
+  );
+  const [showVoiceSettings, setShowVoiceSettings] = useState(false);
+  const [ttsSettings, setTtsSettings] = useState(() => getSavedTtsSettings());
+  const ttsSettingsRef = useRef(ttsSettings);
+  const [isPreviewingVoice, setIsPreviewingVoice] = useState(false);
+
+  useEffect(() => {
+    ttsSettingsRef.current = ttsSettings;
+  }, [ttsSettings]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return undefined;
+    const handleVoicesChanged = () => {
+      setAvailableVoices(window.speechSynthesis.getVoices());
+    };
+    window.speechSynthesis.addEventListener?.('voiceschanged', handleVoicesChanged);
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', handleVoicesChanged);
+    };
+  }, []);
+
+  const updateTtsSetting = (patch) => {
+    setTtsSettings((prev) => {
+      const next = { ...prev, ...patch };
+      ttsSettingsRef.current = next;
+      saveTtsSettings(patch);
+      return next;
+    });
+  };
+
+  const handleSelectTtsPreset = (presetItem) => {
+    const langKey = languageMode === 'english' ? 'en' : 'ko';
+    const matchedVoice = pickBestVoice(availableVoices, langKey, '', presetItem.preferredGender);
+    const patch = {
+      preset: presetItem.id,
+      rate: presetItem.rate,
+      pitch: presetItem.pitch,
+    };
+    if (matchedVoice && presetItem.preferredGender !== 'any') {
+      if (langKey === 'en') patch.voiceEn = matchedVoice.voiceURI;
+      else patch.voiceKo = matchedVoice.voiceURI;
+    }
+    updateTtsSetting(patch);
+  };
+
+  const playVoiceSample = () => {
+    if (!window.speechSynthesis) {
+      if (showToast) showToast('이 브라우저는 음성 낭독을 지원하지 않습니다.');
+      return;
+    }
+    if (isPreviewingVoice) {
+      window.speechSynthesis.cancel();
+      setIsPreviewingVoice(false);
+      return;
+    }
+    stopChapterTTS();
+    stopSpeaking();
+    const lang = languageMode === 'english' ? 'en' : 'ko';
+    const sampleText = lang === 'en'
+      ? 'In the beginning, God created the heavens and the earth.'
+      : '태초에 하나님이 천지를 창조하시니라.';
+    const utterance = new SpeechSynthesisUtterance(sampleText);
+    const cur = ttsSettingsRef.current;
+    applySavedTtsToUtterance(utterance, lang, {
+      rate: cur.rate,
+      pitch: cur.pitch,
+      preset: cur.preset,
+      voiceURI: lang === 'en' ? cur.voiceEn : cur.voiceKo,
+    });
+    utterance.onend = () => setIsPreviewingVoice(false);
+    utterance.onerror = () => setIsPreviewingVoice(false);
+    setIsPreviewingVoice(true);
+    window.speechSynthesis.speak(utterance);
+  };
 
   // 영어 단일 구절 원어민 음성 낭독 (TTS)
   const speakEnglishVerse = (text, verseNum) => {
@@ -369,9 +455,13 @@ const Read = () => {
     stopChapterTTS();
     stopSpeaking();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.88; // 또박또박한 영어 속도
-    utterance.pitch = 1.0;
+    const cur = ttsSettingsRef.current;
+    applySavedTtsToUtterance(utterance, 'en', {
+      rate: cur.rate,
+      pitch: cur.pitch,
+      preset: cur.preset,
+      voiceURI: cur.voiceEn,
+    });
 
     utterance.onend = () => setSpeakingVerse(null);
     utterance.onerror = () => setSpeakingVerse(null);
@@ -385,6 +475,7 @@ const Read = () => {
       window.speechSynthesis.cancel();
     }
     setSpeakingVerse(null);
+    setIsPreviewingVoice(false);
   };
 
   // 낭독 중인 절이 변경될 때 화면 중앙으로 부드럽게 자동 스크롤 추적
@@ -439,14 +530,17 @@ const Read = () => {
       const item = targetList[index];
       setReadingVerseNum(item.verse);
 
-      // 절 번호 없이 순수한 본문 말씀 텍스트만 추출하여 낭독
-      const cleanText = item.text.replace(/^\[.*?\]\s*/, '').replace(/^\d+[\s.:]*\s*/, '').trim();
-      const speechText = cleanText || item.text;
+      // 절 번호·괄호 주석 제거 및 호흡 쉼표 다듬어 자연스럽게 낭독
+      const speechText = prepareNaturalBibleSpeechText(item.text, lang);
 
       const utterance = new SpeechSynthesisUtterance(speechText);
-      utterance.lang = lang === 'en' ? 'en-US' : 'ko-KR';
-      utterance.rate = lang === 'en' ? 0.88 : 0.92;
-      utterance.pitch = 1.0;
+      const cur = ttsSettingsRef.current;
+      applySavedTtsToUtterance(utterance, lang, {
+        rate: cur.rate,
+        pitch: cur.pitch,
+        preset: cur.preset,
+        voiceURI: lang === 'en' ? cur.voiceEn : cur.voiceKo,
+      });
 
       utterance.onend = () => {
         if (isSpeakingRef.current) {
@@ -966,7 +1060,180 @@ const Read = () => {
                 </>
               )}
             </button>
+
+            {/* 3. 성우 · 속도 · 톤 선택 버튼 */}
+            <button
+              type="button"
+              onClick={() => setShowVoiceSettings(s => !s)}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
+                padding: '0.45rem 0.9rem', borderRadius: '20px',
+                background: showVoiceSettings ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.06)',
+                color: showVoiceSettings ? '#7dd3fc' : 'var(--text-secondary)',
+                border: showVoiceSettings ? '1px solid rgba(56, 189, 248, 0.45)' : '1px solid var(--glass-border)',
+                cursor: 'pointer',
+                fontSize: '0.8rem', fontWeight: 700,
+                transition: 'all 0.2s'
+              }}
+            >
+              <Sliders size={14} /> 성우 · 톤 ({ttsSettings.rate.toFixed(2)}x)
+            </button>
           </div>
+
+          {showVoiceSettings && (() => {
+            const activeLang = languageMode === 'english' ? 'en' : 'ko';
+            const langVoices = getVoicesForLang(availableVoices, activeLang);
+            const activePresetObj = TTS_PRESETS.find((p) => p.id === ttsSettings.preset);
+            const selectedUri = activeLang === 'en' ? ttsSettings.voiceEn : ttsSettings.voiceKo;
+            const currentVoiceObj = pickBestVoice(
+              availableVoices,
+              activeLang,
+              selectedUri,
+              activePresetObj?.preferredGender || 'any'
+            );
+            return (
+              <div
+                style={{
+                  textAlign: 'left',
+                  margin: '0 auto 0.9rem',
+                  maxWidth: '560px',
+                  padding: '0.9rem 1rem',
+                  borderRadius: '14px',
+                  background: 'rgba(15, 23, 42, 0.72)',
+                  border: '1px solid rgba(125, 211, 252, 0.25)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.75rem',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#e0f2fe' }}>
+                    🎙️ {activeLang === 'en' ? '영어' : '한국어'} 성우 및 음색 설정
+                  </span>
+                  <button
+                    type="button"
+                    onClick={playVoiceSample}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '4px 10px',
+                      borderRadius: '12px',
+                      border: '1px solid rgba(52, 211, 153, 0.4)',
+                      background: isPreviewingVoice ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.16)',
+                      color: isPreviewingVoice ? '#f87171' : '#34d399',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {isPreviewingVoice ? <VolumeX size={12} /> : <Play size={12} />}
+                    {isPreviewingVoice ? '미리듣기 중지' : '샘플 미리듣기'}
+                  </button>
+                </div>
+
+                {/* 음색 프리셋 */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  {TTS_PRESETS.map((p) => {
+                    const active = ttsSettings.preset === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleSelectTtsPreset(p)}
+                        style={{
+                          padding: '5px 10px',
+                          borderRadius: '14px',
+                          border: active ? '1px solid #38bdf8' : '1px solid var(--glass-border)',
+                          background: active ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.04)',
+                          color: active ? '#e0f2fe' : 'var(--text-secondary)',
+                          fontSize: '0.74rem',
+                          fontWeight: active ? 700 : 500,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 기기 성우 직접 선택 */}
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.74rem', color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                    성우 목소리 선택 ({langVoices.length}개 감지됨)
+                  </label>
+                  <select
+                    value={currentVoiceObj?.voiceURI || ''}
+                    onChange={(e) => {
+                      const uri = e.target.value;
+                      if (activeLang === 'en') updateTtsSetting({ voiceEn: uri });
+                      else updateTtsSetting({ voiceKo: uri });
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '8px 10px',
+                      borderRadius: '10px',
+                      background: 'var(--bg-primary)',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    {langVoices.length === 0 ? (
+                      <option value="">브라우저 기본 {activeLang === 'en' ? '영어' : '한국어'} 음성</option>
+                    ) : (
+                      langVoices.map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {formatVoiceLabel(v)}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                {/* 속도 · 음높이 미세 조절 */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px' }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', color: 'var(--text-secondary)', marginBottom: '2px' }}>
+                      <span>낭독 속도</span>
+                      <strong style={{ color: '#e0f2fe' }}>{ttsSettings.rate.toFixed(2)}x</strong>
+                    </div>
+                    <input
+                      type="range"
+                      min="0.65"
+                      max="1.40"
+                      step="0.02"
+                      value={ttsSettings.rate}
+                      onChange={(e) => updateTtsSetting({ rate: parseFloat(e.target.value), preset: 'custom' })}
+                      style={{ width: '100%', accentColor: '#38bdf8' }}
+                    />
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', color: 'var(--text-secondary)', marginBottom: '2px' }}>
+                      <span>목소리 톤 (높낮이)</span>
+                      <strong style={{ color: '#e0f2fe' }}>{ttsSettings.pitch.toFixed(2)}</strong>
+                    </div>
+                    <input
+                      type="range"
+                      min="0.75"
+                      max="1.25"
+                      step="0.02"
+                      value={ttsSettings.pitch}
+                      onChange={(e) => updateTtsSetting({ pitch: parseFloat(e.target.value), preset: 'custom' })}
+                      style={{ width: '100%', accentColor: '#38bdf8' }}
+                    />
+                  </div>
+                </div>
+
+                {langVoices.length <= 1 && (
+                  <p style={{ margin: 0, fontSize: '0.72rem', color: '#94a3b8', lineHeight: 1.5 }}>
+                    💡 현재 브라우저에서는 기본 성우 1종만 제공됩니다. <strong>Microsoft Edge</strong>나 최신 스마트폰 브라우저로 접속하시면 남·여 AI(Natural) 성우 여러 명을 무료로 선택할 수 있으며, 지금 브라우저에서도 위의 <strong>남성/여성 톤 프리셋·높낮이</strong>로 목소리를 조절할 수 있습니다.
+                  </p>
+                )}
+              </div>
+            );
+          })()}
 
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', margin: 0 }}>
             {loading ? '말씀을 불러오는 중...' : verses.length > 0 
