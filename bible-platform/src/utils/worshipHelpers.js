@@ -64,8 +64,8 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
     const byScriptureOrTitle = readings.find(r => {
       const normSc = norm(r.scripture);
       const normTitle = norm(r.title);
-      return (normSc && (normContent.includes(normSc) || normSc.includes(normContent))) ||
-        (normTitle && (normContent.includes(normTitle) || normTitle.includes(normContent)));
+      return (normSc && normContent.includes(normSc)) ||
+        (normTitle && normContent.includes(normTitle));
     }) || readings.find(r => {
       // '시편 100편' vs '마태 16장' 처럼 책+장 포함 매칭
       const book = [...books].sort((a, b) => b.name.length - a.name.length).find(b => contentStr.includes(b.name));
