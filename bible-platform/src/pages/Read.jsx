@@ -1199,31 +1199,42 @@ const Read = () => {
       {/* ── Bottom Action Toolbar (선택된 구절 있을 때: 접기 시 선택은 유지, '선택 해제'로 완전 해제) ── */}
       <AnimatePresence>
         {selectedCount > 0 && !isSelectionMenuHidden && (
-          <motion.div
-            key="selection-menu-full"
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 40 }}
+          <div
+            key="selection-menu-full-wrap"
             style={{
               position: 'fixed',
+              left: 0,
+              right: 0,
               bottom: 'calc(var(--bottomnav-height, 64px) + 12px)',
-              left: '50%',
-              transform: 'translateX(-50%)',
               zIndex: 1000,
-              background: 'color-mix(in srgb, var(--bg-secondary) 94%, transparent)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-              border: '1px solid rgba(212, 175, 55, 0.32)',
-              borderRadius: '20px',
-              padding: '11px 13px',
-              boxShadow: '0 14px 36px rgba(0, 0, 0, 0.48)',
-              width: 'min(440px, calc(100vw - 24px))',
-              boxSizing: 'border-box',
               display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
+              justifyContent: 'center',
+              padding: '0 12px',
+              pointerEvents: 'none',
             }}
           >
+            <motion.div
+              key="selection-menu-full"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 40 }}
+              style={{
+                pointerEvents: 'auto',
+                background: 'color-mix(in srgb, var(--bg-secondary) 94%, transparent)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+                border: '1px solid rgba(212, 175, 55, 0.32)',
+                borderRadius: '20px',
+                padding: '11px 13px',
+                boxShadow: '0 14px 36px rgba(0, 0, 0, 0.48)',
+                width: '100%',
+                maxWidth: '440px',
+                boxSizing: 'border-box',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+              }}
+            >
             {/* 1행: 선택 구절 배지 + 형광펜 + 선택 해제 + 메뉴 숨기기(X) */}
             <div style={{
               display: 'flex',
@@ -1470,7 +1481,8 @@ const Read = () => {
                 <Video size={13} /> 관련 말씀
               </button>
             </div>
-          </motion.div>
+            </motion.div>
+          </div>
         )}
 
         {/* ── 메뉴만 숨긴 상태일 때: 우측 하단 초소형 미니 칩 (구절 선택 유지 + 메뉴 재열기/해제) ── */}
@@ -1656,7 +1668,7 @@ const Read = () => {
                                 type="button"
                                 onClick={() => {
                                   setShowRelatedModal(false);
-                                  navigate(`/sermons?id=${sermon.id}`);
+                                  navigate(`/sermon?id=${sermon.id}`);
                                 }}
                                 style={{
                                   display: 'inline-flex', alignItems: 'center', gap: '4px',
