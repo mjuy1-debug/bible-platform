@@ -24,6 +24,7 @@ import Hymns from './pages/Hymns';
 import Stats from './pages/Stats';
 import Quiz from './pages/Quiz';
 import Announce from './pages/Announce';
+import Gallery from './pages/Gallery';
 import AdminDashboard from './pages/AdminDashboard';
 import ApprovalPending from './components/ApprovalPending';
 import LiveBanner from './components/LiveBanner';
@@ -655,6 +656,7 @@ const AppInner = () => {
           <Route path="/stats" element={<Stats />} />
           <Route path="/quiz" element={<Quiz />} />
           <Route path="/announce" element={<Announce />} />
+          <Route path="/gallery" element={<Gallery />} />
           <Route path="/admin" element={isAdmin ? <AdminDashboard currentUser={currentUser} /> : <Home />} />
           <Route path="*" element={<Home />} />
         </Routes>

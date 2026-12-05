@@ -2,8 +2,10 @@ import React, { useContext, useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
-import { BookOpen, Sparkles, CalendarDays, BookHeart, ArrowRight, Heart, Search, CalendarClock, Clock, X, MapPin, AlignLeft, Users, Handshake, Map, FileText, Brain, Music, Trophy, Megaphone, Video, Copy, Share2, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { BookOpen, Sparkles, CalendarDays, BookHeart, ArrowRight, Heart, Search, CalendarClock, Clock, X, MapPin, AlignLeft, Users, Handshake, Map, FileText, Brain, Music, Trophy, Megaphone, Video, Copy, Share2, Check, ChevronDown, ChevronUp, Camera, Play } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
+import { db } from '../services/firebase';
+import { collection, onSnapshot, query } from 'firebase/firestore';
 import { CATEGORY_COLORS, CATEGORY_LABELS, getUpcomingEvents } from '../data/scheduleData';
 import { getTodayVerse } from '../data/dailyVerses';
 import { getTodayBiblePattern, getPatternForVerse } from '../data/dailyBiblePatterns';
@@ -24,6 +26,7 @@ const MAIN_LINKS = [
 // 커뮤니티 & 기타
 const COMMUNITY_LINKS = [
   { to: '/announce',   icon: Megaphone,     title: '교회 공지',   color: '#fbbf24' },
+  { to: '/gallery',    icon: Camera,        title: '교회 앨범',   color: '#38bdf8' },
   { to: '/ai',         icon: Sparkles,     title: 'AI 도우미',   color: '#9b7de8' },
   { to: '/schedule',   icon: CalendarClock, title: '일정 & 계획',  color: '#e8a73d' },
   { to: '/bulletin',   icon: FileText,      title: '교회 주보',   color: '#ff8a65' },
@@ -110,6 +113,22 @@ const Home = () => {
 
   const upcoming = useMemo(() => getUpcomingEvents(events, 3), [events]);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [recentGallery, setRecentGallery] = useState([]);
+
+  useEffect(() => {
+    const q = query(collection(db, 'bulletins', 'churchGallery', 'items'));
+    const unsub = onSnapshot(q, (snap) => {
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      list.sort((a, b) => {
+        const dA = String(a.date || '');
+        const dB = String(b.date || '');
+        if (dB !== dA) return dB.localeCompare(dA);
+        return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+      });
+      setRecentGallery(list.slice(0, 4));
+    }, () => {});
+    return () => unsub();
+  }, []);
 
   const [greeting, setGreeting] = useState('');
   useEffect(() => {
@@ -614,6 +633,74 @@ const Home = () => {
           </div>
         </motion.div>
       )}
+
+      {/* 최근 교회 활동 영상 & 사진 미리보기 */}
+      <motion.div
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.52 }}
+        className="glass-card"
+        style={{ maxWidth: '960px', margin: '0 auto 2rem', padding: '1.2rem 1.4rem' }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: recentGallery.length > 0 ? '0.9rem' : 0, gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Camera size={18} color="#38bdf8" />
+            <h2 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+              교회 활동 영상 · 사진 앨범
+            </h2>
+          </div>
+          <Link to="/gallery" style={{ fontSize: '0.8rem', color: 'var(--accent-gold)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 700, textDecoration: 'none' }}>
+            전체 보기 <ArrowRight size={14} />
+          </Link>
+        </div>
+
+        {recentGallery.length > 0 ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '10px' }}>
+            {recentGallery.map(item => {
+              const isVideo = item.mediaType === 'video';
+              const thumb = item.thumbnailUrl || (item.videoId ? `https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg` : item.photos?.[0]);
+              return (
+                <Link
+                  key={item.id}
+                  to="/gallery"
+                  style={{
+                    textDecoration: 'none',
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px solid var(--glass-border)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  <div style={{ position: 'relative', width: '100%', paddingTop: '56.25%', background: '#111' }}>
+                    {thumb && (
+                      <img src={thumb} alt={item.title} loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                    )}
+                    {isVideo && (
+                      <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(220,38,38,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Play size={14} color="#fff" fill="#fff" style={{ marginLeft: '2px' }} />
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ padding: '7px 9px' }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {item.title}
+                    </div>
+                    <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      {isVideo ? '🎬 유튜브 영상' : `📸 사진 ${item.photos?.length || 0}장`} · {item.date || ''}
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <Link to="/gallery" style={{ display: 'block', marginTop: '0.6rem', fontSize: '0.82rem', color: 'var(--text-secondary)', textDecoration: 'none' }}>
+            우리 교회 수련회·행사 영상과 사진을 모아보는 공간입니다. 보러가기 →
+          </Link>
+        )}
+      </motion.div>
 
       {/* Quick Links - Main Features */}
       <div style={{ maxWidth: '960px', margin: '0 auto 2rem' }}>

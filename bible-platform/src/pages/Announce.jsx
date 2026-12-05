@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, Megaphone, AlertTriangle, Info, Calendar, Plus, X, Trash2, Send, ChevronDown } from 'lucide-react';
+import { Bell, Megaphone, AlertTriangle, Info, Calendar, Plus, X, Trash2, Send, ChevronDown, Camera } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { UserContext } from '../context/UserContext';
 import { db } from '../services/firebase';
 import {
@@ -108,21 +109,34 @@ export default function Announce() {
           </p>
         </div>
 
-        {/* 관리자: 공지 작성 버튼 */}
-        {isAdmin && (
-          <button
-            onClick={() => setIsComposing(true)}
+        {/* 교회 앨범 바로가기 & 관리자 공지 작성 버튼 */}
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <Link
+            to="/gallery"
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '6px',
-              padding: '8px 16px', borderRadius: '20px',
-              background: 'var(--accent-gold)', border: 'none',
-              color: '#111', fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(212,175,55,0.35)', flexShrink: 0
+              padding: '8px 14px', borderRadius: '20px',
+              background: 'rgba(56,189,248,0.14)', border: '1px solid rgba(56,189,248,0.35)',
+              color: '#38bdf8', fontWeight: 700, fontSize: '0.84rem', textDecoration: 'none'
             }}
           >
-            <Plus size={16} /> 전체 공지 발송
-          </button>
-        )}
+            <Camera size={15} /> 활동 영상·사진앨범
+          </Link>
+          {isAdmin && (
+            <button
+              onClick={() => setIsComposing(true)}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '6px',
+                padding: '8px 16px', borderRadius: '20px',
+                background: 'var(--accent-gold)', border: 'none',
+                color: '#111', fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(212,175,55,0.35)', flexShrink: 0
+              }}
+            >
+              <Plus size={16} /> 전체 공지 발송
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 필터 칩 */}

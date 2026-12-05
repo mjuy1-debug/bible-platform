@@ -1,6 +1,6 @@
 import React, { useContext, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Moon, Sun, BookHeart, User, BookOpen, Sparkles, CalendarDays, CalendarClock, Search as SearchIcon, Heart, Menu, X, MonitorPlay, HandHeart, BarChart2, Users, MessageSquare, Newspaper, Brain, Map, Music, Bell, Shield } from 'lucide-react';
+import { Moon, Sun, BookHeart, User, BookOpen, Sparkles, CalendarDays, CalendarClock, Search as SearchIcon, Heart, Menu, X, MonitorPlay, HandHeart, BarChart2, Users, MessageSquare, Newspaper, Brain, Map, Music, Bell, Shield, Camera } from 'lucide-react';
 import { ThemeContext } from '../context/ThemeContext';
 import { UserContext } from '../context/UserContext';
 import NotificationModal from './NotificationModal';
@@ -18,6 +18,7 @@ const NAV_ITEMS = [
   { to: '/prayer-wall', icon: MessageSquare, label: '중보 기도' },
   { to: '/groups',    icon: Users,         label: '소그룹' },
   { to: '/bulletin',  icon: Newspaper,     label: '주보' },
+  { to: '/gallery',   icon: Camera,        label: '활동앨범' },
   { to: '/memorize',  icon: Brain,         label: '암송 훈련' },
   { to: '/bible-map', icon: Map,           label: '성경 지도' },
   { to: '/stats',     icon: BarChart2,     label: '통계' },
