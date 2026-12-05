@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useContext, useMemo } from 'react';
+import React, { useState, useEffect, useContext, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Camera, Video, Plus, X, Heart, Share2, Trash2, Edit3, Play,
@@ -71,12 +72,15 @@ async function compressImageFile(file, maxDim = 1440, quality = 0.82) {
 
 export default function Gallery() {
   const { currentUser, isAdmin, showToast } = useContext(UserContext);
+  const location = useLocation();
+  const pendingOpenIdRef = useRef(location.state?.openItemId || null);
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'video' | 'photo'
   const [categoryFilter, setCategoryFilter] = useState('전체');
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(12);
 
   // 상세 뷰어 모달 상태
   const [activeItem, setActiveItem] = useState(null);
@@ -116,6 +120,15 @@ export default function Gallery() {
       });
       setItems(list);
       setLoading(false);
+
+      if (pendingOpenIdRef.current) {
+        const target = list.find(it => it.id === pendingOpenIdRef.current);
+        if (target) {
+          pendingOpenIdRef.current = null;
+          setActiveItem(target);
+          setActivePhotoIdx(0);
+        }
+      }
     }, (err) => {
       console.warn('교회 앨범 로드 오류:', err);
       setLoading(false);
@@ -477,7 +490,7 @@ export default function Gallery() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setTypeFilter(tab.id)}
+                onClick={() => { setTypeFilter(tab.id); setVisibleCount(12); }}
                 style={{
                   padding: '6px 12px', borderRadius: '18px', border: 'none', cursor: 'pointer',
                   background: typeFilter === tab.id ? 'var(--accent-gold)' : 'transparent',
@@ -495,7 +508,7 @@ export default function Gallery() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setVisibleCount(12); }}
               placeholder="행사 제목, 부서 검색..."
               style={{
                 width: '100%', padding: '8px 12px 8px 34px', borderRadius: '18px',
@@ -512,7 +525,7 @@ export default function Gallery() {
             <button
               key={cat}
               type="button"
-              onClick={() => setCategoryFilter(cat)}
+              onClick={() => { setCategoryFilter(cat); setVisibleCount(12); }}
               style={{
                 padding: '5px 12px', borderRadius: '14px', border: '1px solid var(--glass-border)', cursor: 'pointer',
                 background: categoryFilter === cat ? 'rgba(212,175,55,0.2)' : 'var(--glass-bg)',
@@ -547,12 +560,13 @@ export default function Gallery() {
           </p>
         </div>
       ) : (
+        <>
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
           gap: '16px'
         }}>
-          {filteredItems.map(item => {
+          {filteredItems.slice(0, visibleCount).map(item => {
             const isVideo = item.mediaType === 'video';
             const thumb = item.thumbnailUrl || (item.videoId ? `https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg` : item.photos?.[0]);
             const likesArr = Array.isArray(item.likes) ? item.likes : [];
@@ -702,6 +716,28 @@ export default function Gallery() {
             );
           })}
         </div>
+
+        {filteredItems.length > visibleCount && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1.5rem' }}>
+            <button
+              type="button"
+              onClick={() => setVisibleCount(c => c + 12)}
+              style={{
+                padding: '10px 24px',
+                borderRadius: '22px',
+                background: 'rgba(212,175,55,0.14)',
+                border: '1px solid rgba(212,175,55,0.4)',
+                color: 'var(--accent-gold)',
+                fontSize: '0.88rem',
+                fontWeight: 800,
+                cursor: 'pointer'
+              }}
+            >
+              더 보기 (+{filteredItems.length - visibleCount}개 남음)
+            </button>
+          </div>
+        )}
+        </>
       )}
 
       {/* 4. 상세 뷰어 모달 (유튜브 플레이어 / 사진 라이트박스) */}

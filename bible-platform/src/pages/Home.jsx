@@ -1,8 +1,8 @@
-import React, { useContext, useEffect, useState, useMemo } from 'react';
+import React, { useContext, useEffect, useState, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
-import { BookOpen, Sparkles, CalendarDays, BookHeart, ArrowRight, Heart, Search, CalendarClock, Clock, X, MapPin, AlignLeft, Users, Handshake, Map, FileText, Brain, Music, Trophy, Megaphone, Video, Copy, Share2, Check, ChevronDown, ChevronUp, Camera, Play } from 'lucide-react';
+import { BookOpen, Sparkles, CalendarDays, BookHeart, ArrowRight, Heart, Search, CalendarClock, Clock, X, MapPin, AlignLeft, Users, Handshake, Map, FileText, Brain, Music, Trophy, Megaphone, Video, Copy, Share2, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Camera, Play } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
 import { db } from '../services/firebase';
 import { collection, onSnapshot, query } from 'firebase/firestore';
@@ -114,6 +114,12 @@ const Home = () => {
   const upcoming = useMemo(() => getUpcomingEvents(events, 3), [events]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [recentGallery, setRecentGallery] = useState([]);
+  const galleryScrollRef = useRef(null);
+
+  const scrollGallery = (dir) => {
+    if (!galleryScrollRef.current) return;
+    galleryScrollRef.current.scrollBy({ left: dir * 260, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     const q = query(collection(db, 'bulletins', 'churchGallery', 'items'));
@@ -125,7 +131,7 @@ const Home = () => {
         if (dB !== dA) return dB.localeCompare(dA);
         return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
       });
-      setRecentGallery(list.slice(0, 4));
+      setRecentGallery(list.slice(0, 8));
     }, () => {});
     return () => unsub();
   }, []);
@@ -634,28 +640,72 @@ const Home = () => {
         </motion.div>
       )}
 
-      {/* 최근 교회 활동 영상 & 사진 미리보기 */}
+      {/* 최근 교회 활동 영상 & 사진 가로 슬라이드 */}
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.52 }}
         className="glass-card"
-        style={{ maxWidth: '960px', margin: '0 auto 2rem', padding: '1.2rem 1.4rem' }}
+        style={{ maxWidth: '960px', margin: '0 auto 2rem', padding: '1.1rem 1.25rem' }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: recentGallery.length > 0 ? '0.9rem' : 0, gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: recentGallery.length > 0 ? '0.85rem' : 0, gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Camera size={18} color="#38bdf8" />
             <h2 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               교회 활동 영상 · 사진 앨범
             </h2>
           </div>
-          <Link to="/gallery" style={{ fontSize: '0.8rem', color: 'var(--accent-gold)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 700, textDecoration: 'none' }}>
-            전체 보기 <ArrowRight size={14} />
-          </Link>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            {recentGallery.length > 1 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
+                <button
+                  type="button"
+                  onClick={() => scrollGallery(-1)}
+                  aria-label="이전 활동 보기"
+                  style={{
+                    width: '26px', height: '26px', borderRadius: '50%',
+                    background: 'rgba(255,255,255,0.06)', border: '1px solid var(--glass-border)',
+                    color: 'var(--text-secondary)', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0
+                  }}
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollGallery(1)}
+                  aria-label="다음 활동 보기"
+                  style={{
+                    width: '26px', height: '26px', borderRadius: '50%',
+                    background: 'rgba(255,255,255,0.06)', border: '1px solid var(--glass-border)',
+                    color: 'var(--text-secondary)', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0
+                  }}
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
+            <Link to="/gallery" style={{ fontSize: '0.8rem', color: 'var(--accent-gold)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+              전체 보기 <ArrowRight size={14} />
+            </Link>
+          </div>
         </div>
 
         {recentGallery.length > 0 ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '10px' }}>
+          <div
+            ref={galleryScrollRef}
+            style={{
+              display: 'flex',
+              gap: '12px',
+              overflowX: 'auto',
+              scrollSnapType: 'x mandatory',
+              WebkitOverflowScrolling: 'touch',
+              scrollbarWidth: 'none',
+              paddingBottom: '4px',
+            }}
+          >
             {recentGallery.map(item => {
               const isVideo = item.mediaType === 'video';
               const thumb = item.thumbnailUrl || (item.videoId ? `https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg` : item.photos?.[0]);
@@ -663,9 +713,12 @@ const Home = () => {
                 <Link
                   key={item.id}
                   to="/gallery"
+                  state={{ openItemId: item.id }}
                   style={{
+                    flex: '0 0 clamp(210px, 72%, 250px)',
+                    scrollSnapAlign: 'start',
                     textDecoration: 'none',
-                    borderRadius: '12px',
+                    borderRadius: '14px',
                     overflow: 'hidden',
                     background: 'rgba(255,255,255,0.03)',
                     border: '1px solid var(--glass-border)',
@@ -677,18 +730,27 @@ const Home = () => {
                     {thumb && (
                       <img src={thumb} alt={item.title} loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                     )}
+                    <span style={{
+                      position: 'absolute', top: '6px', right: '6px',
+                      padding: '2px 7px', borderRadius: '8px',
+                      background: isVideo ? 'rgba(220,38,38,0.88)' : 'rgba(15,23,42,0.8)',
+                      color: '#fff', fontSize: '0.66rem', fontWeight: 800
+                    }}>
+                      {isVideo ? '🎬 영상' : `📸 ${item.photos?.length || 0}장`}
+                    </span>
                     {isVideo && (
-                      <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(220,38,38,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Play size={14} color="#fff" fill="#fff" style={{ marginLeft: '2px' }} />
+                      <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(220,38,38,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Play size={15} color="#fff" fill="#fff" style={{ marginLeft: '2px' }} />
                       </div>
                     )}
                   </div>
-                  <div style={{ padding: '7px 9px' }}>
-                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ padding: '9px 10px' }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {item.title}
                     </div>
-                    <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                      {isVideo ? '🎬 유튜브 영상' : `📸 사진 ${item.photos?.length || 0}장`} · {item.date || ''}
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '3px', display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{item.category || '일반 활동'}</span>
+                      <span>{item.date || ''}</span>
                     </div>
                   </div>
                 </Link>
