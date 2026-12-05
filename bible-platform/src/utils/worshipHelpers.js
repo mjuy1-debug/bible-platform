@@ -140,19 +140,28 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
     const songs = resolveCcmSongs(contentStr, ccmList);
     const choirOnlyRe = /^(?:성가대|찬양대|찬양팀|중창단|합창단|솔리스트|특송|임마누엘|호산나|시온|할렐루야|갈릴리|샤론|글로리아|여호수아|청년부|학생부|유초등부|유치부|여선교회|남선교회|다같이)\s*(?:찬양대|성가대|찬양팀|중창단|합창단)?$/;
     const hasMatched = songs.some(s => s.isMatched);
+    const hasLyrics = songs.some(s => s.hasLyrics);
+    const hasScore = songs.some(s => s.hasScore);
     const hasSongTitleCandidate = songs.some(s => !choirOnlyRe.test(s.displayTitle));
     const explicitlySongType = /준비찬양|파송|결단|복음성가|CCM/i.test(typeStr) || combined.includes('파송');
 
     if (songs.length > 0 && (hasMatched || explicitlySongType || hasSongTitleCandidate)) {
+      let label = songs.length > 1 ? `🎤 찬양 (${songs.length}곡)` : '🎤 가사 보기';
+      if (hasLyrics && hasScore) {
+        label = songs.length > 1 ? `🎼 악보·가사 (${songs.length}곡)` : '🎼 악보 · 가사';
+      } else if (hasScore) {
+        label = songs.length > 1 ? `🎼 악보 (${songs.length}곡)` : '🎼 악보 보기';
+      } else if (hasLyrics) {
+        label = songs.length > 1 ? `🎤 가사 (${songs.length}곡)` : '🎤 가사 보기';
+      }
       return {
         kind: 'ccm',
         songs,
         primarySong: songs[0],
-        hasLyrics: hasMatched,
-        title: typeStr.replace(/^※\s*/, '') || '찬양 가사',
-        label: hasMatched
-          ? (songs.length > 1 ? `🎤 가사 (${songs.length}곡)` : '🎤 가사 보기')
-          : (songs.length > 1 ? `🎤 찬양 (${songs.length}곡)` : '🎤 가사 보기'),
+        hasLyrics,
+        hasScore,
+        title: typeStr.replace(/^※\s*/, '') || '찬양 가사 · 악보',
+        label,
         color: '#f9a8d4',
         bg: 'rgba(236, 72, 153, 0.16)',
         border: 'rgba(236, 72, 153, 0.42)',

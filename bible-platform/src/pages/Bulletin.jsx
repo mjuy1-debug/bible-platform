@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
-import { Music, FileImage, Upload, Calendar, ZoomIn, X, ChevronLeft, Edit, Plus, Trash2, Save, FileText, Image as ImageIcon, ExternalLink } from 'lucide-react';
+import { Music, FileImage, Upload, Calendar, ZoomIn, ZoomOut, X, ChevronLeft, Edit, Plus, Trash2, Save, FileText, Image as ImageIcon, ExternalLink } from 'lucide-react';
 import { db, storage } from '../services/firebase';
 import { collection, addDoc, onSnapshot, orderBy, query, serverTimestamp, deleteDoc, doc, updateDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -9,7 +9,7 @@ import { UserContext } from '../context/UserContext';
 import { BIBLE_BOOKS } from '../data/bibleData';
 import { TONGL_HYMNS } from '../data/hymnsData';
 import { WORSHIP_CREEDS, RESPONSIVE_READINGS } from '../data/worshipTextsData';
-import { CCM_LYRICS, CCM_COLLECTION_PATH, findCcmMatch, resolveCcmSongs, normalizeCcmKey } from '../data/ccmLyricsData';
+import { CCM_LYRICS, CCM_SCORES, CCM_COLLECTION_PATH, findCcmMatch, getAllCcmSuggestionTitles, resolveCcmSongs, normalizeCcmKey } from '../data/ccmLyricsData';
 import { matchWorshipOrderTarget } from '../utils/worshipHelpers';
 
 const STATIC_INFO = {
@@ -118,7 +118,9 @@ export default function Bulletin() {
   const [afternoonOrder, setAfternoonOrder] = useState([...DEFAULT_AFTERNOON_ORDER]); // 주일 오후 예배 순서
   const [prepSongs, setPrepSongs] = useState([]); // 예배 전 준비찬양 리스트 [{ title, lyrics }]
   const [customCcms, setCustomCcms] = useState([]); // Firestore 저장 사용자 CCM 가사 목록
-  const [ccmModal, setCcmModal] = useState(null); // CCM 가사 뷰어 모달 { header, songs, activeIdx }
+  const [ccmModal, setCcmModal] = useState(null); // CCM 가사/악보 뷰어 모달 { header, songs, activeIdx }
+  const [ccmTab, setCcmTab] = useState('auto'); // 'auto' | 'score' | 'lyrics'
+  const [ccmScoreZoom, setCcmScoreZoom] = useState(false);
   const [ccmFontSize, setCcmFontSize] = useState(17);
   const [isEditingCcm, setIsEditingCcm] = useState(false);
   const [editingCcmLyrics, setEditingCcmLyrics] = useState('');
@@ -413,6 +415,8 @@ export default function Bulletin() {
     const songs = resolveCcmSongs(rawSongs, customCcms);
     if (!songs.length) return;
     setIsEditingCcm(false);
+    setCcmTab('auto');
+    setCcmScoreZoom(false);
     setEditingCcmLyrics(songs[activeIdx]?.lyrics || '');
     setCcmModal({ header, songs, activeIdx });
   };
@@ -647,7 +651,13 @@ export default function Bulletin() {
                       </span>
                       <span>{song.displayTitle || song.title}</span>
                       <span style={{ fontSize: '0.72rem', color: song.isMatched ? '#db2777' : '#9ca3af', fontWeight: 700 }}>
-                        {song.isMatched ? '가사 ›' : '입력 ›'}
+                        {song.hasScore && song.hasLyrics
+                          ? '악보·가사 ›'
+                          : song.hasScore
+                            ? '악보 ›'
+                            : song.hasLyrics
+                              ? '가사 ›'
+                              : '입력 ›'}
                       </span>
                     </button>
                   ))}
@@ -960,20 +970,23 @@ export default function Bulletin() {
               </div>
 
               <datalist id="ccm-title-suggestions">
-                {[...customCcms, ...CCM_LYRICS].map((c, cIdx) => (
-                  <option key={`${c.title}-${cIdx}`} value={c.title} />
+                {getAllCcmSuggestionTitles(customCcms).map((t, cIdx) => (
+                  <option key={`${t}-${cIdx}`} value={t} />
                 ))}
               </datalist>
 
               {prepSongs.length === 0 ? (
                 <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '12px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.02)', border: '1px dashed var(--glass-border)' }}>
-                  예배 전 함께 부를 준비찬양(CCM)이 있다면 &ldquo;찬양 곡 추가&rdquo;를 눌러 제목을 등록해 주세요. ({CCM_LYRICS.length + customCcms.length}곡 기본/저장 가사 자동 연동)
+                  예배 전 함께 부를 준비찬양(CCM)이 있다면 &ldquo;찬양 곡 추가&rdquo;를 눌러 제목을 등록해 주세요. (복음성가 악보 {CCM_SCORES.length}곡 + 기본 가사 {CCM_LYRICS.length + customCcms.length}곡 자동 연동)
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {prepSongs.map((song, idx) => {
                     const matchedLib = findCcmMatch(song.title, customCcms);
                     const hasSavedLyrics = Boolean((song.lyrics || '').trim());
+                    const hasScoreImg = Boolean(matchedLib?.scoreImage);
+                    const hasTextLyrics = Boolean(hasSavedLyrics || matchedLib?.lyrics);
+                    const badgeOk = hasSavedLyrics || Boolean(matchedLib);
                     return (
                       <div key={idx} style={{ padding: '12px', borderRadius: '10px', background: 'var(--bg-primary)', border: '1px solid var(--glass-border)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -987,7 +1000,7 @@ export default function Bulletin() {
                               next[idx] = { ...next[idx], title: e.target.value };
                               setPrepSongs(next);
                             }}
-                            placeholder="예: 은혜, 감사함으로, 꽃들도, 파송의 노래"
+                            placeholder="복음성가 제목 입력/선택 (예: 꽃들도, 광야를 지나며, 하나님의 은혜)"
                             style={{ flex: '1 1 220px', padding: '10px', borderRadius: '8px', background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)', color: 'var(--text-primary)' }}
                           />
                           {song.title.trim() && (
@@ -995,26 +1008,35 @@ export default function Bulletin() {
                               fontSize: '12px',
                               padding: '4px 8px',
                               borderRadius: '6px',
-                              background: (hasSavedLyrics || matchedLib) ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.14)',
-                              color: (hasSavedLyrics || matchedLib) ? '#34d399' : '#fbbf24',
+                              background: badgeOk ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.14)',
+                              color: badgeOk ? '#34d399' : '#fbbf24',
                               fontWeight: 600,
                             }}>
                               {hasSavedLyrics
-                                ? '직접 가사 입력됨'
-                                : matchedLib
-                                  ? `✓ "${matchedLib.title}" 가사 자동 연결`
-                                  : '미등록 곡 · 아래 가사 입력 권장'}
+                                ? (hasScoreImg ? '직접 가사 + 악보 연결' : '직접 가사 입력됨')
+                                : hasScoreImg && hasTextLyrics
+                                  ? `✓ "${matchedLib.title}" 악보·가사 연결`
+                                  : hasScoreImg
+                                    ? `✓ "${matchedLib.title}" 악보 이미지 연결`
+                                    : matchedLib
+                                      ? `✓ "${matchedLib.title}" 가사 자동 연결`
+                                      : '미등록 곡 · 아래 가사 입력 권장'}
                             </span>
                           )}
                           <button
                             type="button"
                             onClick={() => {
                               const next = [...prepSongs];
-                              const currentVal = next[idx].lyrics || '';
-                              if (!currentVal && matchedLib?.lyrics) {
-                                next[idx] = { ...next[idx], lyrics: matchedLib.lyrics };
-                                setPrepSongs(next);
+                              if (next[idx].showLyricsInput) {
+                                next[idx] = { ...next[idx], showLyricsInput: false };
+                              } else {
+                                next[idx] = {
+                                  ...next[idx],
+                                  lyrics: next[idx].lyrics || matchedLib?.lyrics || '',
+                                  showLyricsInput: true,
+                                };
                               }
+                              setPrepSongs(next);
                             }}
                             style={{
                               display: matchedLib && !hasSavedLyrics ? 'inline-flex' : 'none',
@@ -1027,7 +1049,7 @@ export default function Bulletin() {
                               cursor: 'pointer',
                             }}
                           >
-                            가사 불러와 편집
+                            {matchedLib?.lyrics ? '가사 불러와 편집' : '텍스트 가사 추가'}
                           </button>
                           <button
                             type="button"
@@ -1037,7 +1059,7 @@ export default function Bulletin() {
                             <X size={16} />
                           </button>
                         </div>
-                        {(hasSavedLyrics || (song.title.trim() && !matchedLib)) && (
+                        {(hasSavedLyrics || song.showLyricsInput || (song.title.trim() && !matchedLib)) && (
                           <textarea
                             rows={4}
                             value={song.lyrics}
@@ -1046,7 +1068,7 @@ export default function Bulletin() {
                               next[idx] = { ...next[idx], lyrics: e.target.value };
                               setPrepSongs(next);
                             }}
-                            placeholder="가사를 붙여넣어 주세요 (한 번 저장하면 다음 주보에서도 제목만으로 자동 연결됩니다)"
+                            placeholder="텍스트 가사가 필요하면 붙여넣어 주세요 (악보 이미지가 연결된 곡은 비워두셔도 악보가 자동으로 뜹니다)"
                             style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)', color: 'var(--text-primary)', fontSize: '13px', lineHeight: 1.55, resize: 'vertical' }}
                           />
                         )}
@@ -1261,10 +1283,13 @@ export default function Bulletin() {
           </motion.div>
         )}
       </AnimatePresence>
-      {/* CCM / 준비찬양 / 파송의 노래 가사 뷰어 모달 */}
+      {/* CCM / 준비찬양 / 파송의 노래 악보 및 가사 뷰어 모달 */}
       <AnimatePresence>
         {ccmModal && (() => {
           const activeSong = ccmModal.songs[ccmModal.activeIdx] || ccmModal.songs[0];
+          const showingScore = !isEditingCcm && Boolean(activeSong?.scoreImage) && (
+            ccmTab === 'score' || (ccmTab === 'auto' && !activeSong?.lyrics)
+          );
           return (
             <motion.div
               initial={{ opacity: 0 }}
@@ -1302,24 +1327,37 @@ export default function Bulletin() {
                   <ChevronLeft size={20} /> 주보로 돌아가기
                 </button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setCcmFontSize(s => Math.max(13, s - 2))}
-                    style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', color: '#fff', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    A-
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCcmFontSize(s => Math.min(28, s + 2))}
-                    style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', color: '#fff', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    A+
-                  </button>
+                  {showingScore ? (
+                    <button
+                      type="button"
+                      onClick={() => setCcmScoreZoom(z => !z)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', color: '#fff', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      {ccmScoreZoom ? <ZoomOut size={14} /> : <ZoomIn size={14} />}
+                      {ccmScoreZoom ? '축소' : '악보 확대'}
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setCcmFontSize(s => Math.max(13, s - 2))}
+                        style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', color: '#fff', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        A-
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCcmFontSize(s => Math.min(28, s + 2))}
+                        style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', color: '#fff', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        A+
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
-              <div style={{ width: '100%', maxWidth: '680px', margin: '0 auto', padding: '22px 18px 48px', flex: 1 }}>
+              <div style={{ width: '100%', maxWidth: '720px', margin: '0 auto', padding: '22px 18px 48px', flex: 1 }}>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#f9a8d4', letterSpacing: '0.04em', marginBottom: '6px' }}>
                   {ccmModal.header}
                 </div>
@@ -1334,6 +1372,8 @@ export default function Bulletin() {
                           type="button"
                           onClick={() => {
                             setIsEditingCcm(false);
+                            setCcmTab('auto');
+                            setCcmScoreZoom(false);
                             setEditingCcmLyrics(s.lyrics || '');
                             setCcmModal({ ...ccmModal, activeIdx: idx });
                           }}
@@ -1360,40 +1400,78 @@ export default function Bulletin() {
                     background: 'rgba(255,255,255,0.04)',
                     border: '1px solid rgba(255,255,255,0.12)',
                     borderRadius: '18px',
-                    padding: '24px 20px',
+                    padding: '22px 18px',
                   }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '14px', marginBottom: '18px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '14px', marginBottom: '16px', flexWrap: 'wrap' }}>
                       <div>
-                        <h2 style={{ fontSize: 'clamp(1.25rem, 4vw, 1.6rem)', fontWeight: 800, color: '#fff', margin: 0 }}>
+                        <h2 style={{ fontSize: 'clamp(1.2rem, 4vw, 1.55rem)', fontWeight: 800, color: '#fff', margin: 0 }}>
                           {activeSong.displayTitle || activeSong.title}
                         </h2>
-                        {activeSong.author && (
+                        {(activeSong.author || activeSong.scoreCode) && (
                           <div style={{ fontSize: '13px', color: '#94a3b8', marginTop: '4px' }}>
-                            {activeSong.author}
+                            {[activeSong.author, activeSong.scoreCode ? `복음성가집 ${activeSong.scoreCode}` : ''].filter(Boolean).join(' · ')}
                           </div>
                         )}
                       </div>
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingCcmLyrics(activeSong.lyrics || '');
-                            setIsEditingCcm(!isEditingCcm);
-                          }}
-                          style={{
-                            background: 'rgba(236,72,153,0.16)',
-                            border: '1px solid rgba(244,114,182,0.4)',
-                            color: '#f9a8d4',
-                            borderRadius: '10px',
-                            padding: '6px 12px',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {isEditingCcm ? '취소' : activeSong.lyrics ? '가사 수정' : '가사 등록'}
-                        </button>
-                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                        {activeSong.scoreImage && (
+                          <div style={{ display: 'inline-flex', background: 'rgba(15,23,42,0.8)', padding: '3px', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.16)' }}>
+                            <button
+                              type="button"
+                              onClick={() => { setIsEditingCcm(false); setCcmTab('score'); }}
+                              style={{
+                                padding: '5px 11px',
+                                borderRadius: '11px',
+                                border: 'none',
+                                cursor: 'pointer',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                background: showingScore ? '#ec4899' : 'transparent',
+                                color: showingScore ? '#fff' : '#cbd5e1',
+                              }}
+                            >
+                              🎼 악보
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setIsEditingCcm(false); setCcmTab('lyrics'); }}
+                              style={{
+                                padding: '5px 11px',
+                                borderRadius: '11px',
+                                border: 'none',
+                                cursor: 'pointer',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                background: !showingScore ? '#ec4899' : 'transparent',
+                                color: !showingScore ? '#fff' : '#cbd5e1',
+                              }}
+                            >
+                              📝 가사
+                            </button>
+                          </div>
+                        )}
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCcmLyrics(activeSong.lyrics || '');
+                              setIsEditingCcm(!isEditingCcm);
+                            }}
+                            style={{
+                              background: 'rgba(236,72,153,0.16)',
+                              border: '1px solid rgba(244,114,182,0.4)',
+                              color: '#f9a8d4',
+                              borderRadius: '10px',
+                              padding: '6px 12px',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {isEditingCcm ? '취소' : activeSong.lyrics ? '가사 수정' : '가사 등록'}
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {isEditingCcm && isAdmin ? (
@@ -1434,6 +1512,21 @@ export default function Bulletin() {
                           {savingCcm ? '저장 중...' : '이 곡 가사 저장하기'}
                         </button>
                       </div>
+                    ) : showingScore ? (
+                      <div style={{ overflowX: ccmScoreZoom ? 'auto' : 'hidden', textAlign: 'center', background: '#fff', borderRadius: '12px', padding: '8px' }}>
+                        <img
+                          src={`${import.meta.env.BASE_URL}${activeSong.scoreImage}`}
+                          alt={`${activeSong.displayTitle || activeSong.title} 악보`}
+                          style={{
+                            width: ccmScoreZoom ? '155%' : '100%',
+                            maxWidth: ccmScoreZoom ? 'none' : '100%',
+                            height: 'auto',
+                            display: 'block',
+                            margin: '0 auto',
+                            borderRadius: '8px',
+                          }}
+                        />
+                      </div>
                     ) : activeSong.lyrics ? (
                       <div style={{
                         whiteSpace: 'pre-wrap',
@@ -1447,7 +1540,9 @@ export default function Bulletin() {
                     ) : (
                       <div style={{ textAlign: 'center', padding: '28px 12px', color: '#94a3b8', lineHeight: 1.7 }}>
                         <p style={{ margin: '0 0 10px' }}>
-                          &ldquo;{activeSong.displayTitle || activeSong.title}&rdquo;의 가사가 아직 등록되지 않았습니다.
+                          {activeSong.scoreImage
+                            ? '텍스트 가사가 아직 별도로 입력되지 않았습니다. 위의 "🎼 악보" 탭에서 악보와 가사를 바로 보실 수 있습니다.'
+                            : `“${activeSong.displayTitle || activeSong.title}”의 가사와 악보가 아직 등록되지 않았습니다.`}
                         </p>
                         {isAdmin && (
                           <button

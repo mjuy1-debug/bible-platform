@@ -1,6 +1,8 @@
-// 벧엘교회 주보 찬양 / 예배 전 준비찬양 / 파송의 노래 CCM 가사 데이터베이스 및 매칭 유틸
+// 벧엘교회 주보 찬양 / 예배 전 준비찬양 / 파송의 노래 CCM 가사 + PPTX 악보 이미지 데이터베이스
 // 사용자 추가/수정 CCM 가사는 Firestore bulletins/ccmLibrary/items 에 저장되어 자동 병합됩니다.
+import { CCM_SCORES } from './ccmScoresData.js';
 
+export { CCM_SCORES };
 export const CCM_COLLECTION_PATH = ['bulletins', 'ccmLibrary', 'items'];
 
 export const CCM_LYRICS = [
@@ -418,15 +420,19 @@ export function splitCcmTitles(contentStr) {
   return unique;
 }
 
-export function findCcmMatch(titleOrRaw, customList = []) {
-  const queryKey = normalizeCcmKey(titleOrRaw);
+function findBestInPool(queryKey, rawCode, pool = []) {
+  if (!queryKey && !rawCode) return null;
+
+  // 0. 악보 번호 코드 직접 일치 (예: "5-4", "88-4", "41")
+  if (rawCode) {
+    const byCode = pool.find((s) => s.code && s.code.toLowerCase() === rawCode.toLowerCase());
+    if (byCode) return byCode;
+  }
+
   if (!queryKey) return null;
 
-  // 사용자 등록 곡 우선 (커스텀 가사가 기본 가사보다 우선)
-  const merged = [...(customList || []), ...CCM_LYRICS];
-
   // 1. 제목/별칭 완전 일치 우선
-  for (const song of merged) {
+  for (const song of pool) {
     const titleKey = normalizeCcmKey(song.title);
     if (titleKey && titleKey === queryKey) return song;
     if (Array.isArray(song.aliases)) {
@@ -436,24 +442,65 @@ export function findCcmMatch(titleOrRaw, customList = []) {
     }
   }
 
-  // 2. 부분 일치 (긴 제목/별칭 우선)
+  // 2. 부분 일치 (3자 이상이고 충분히 겹치는 경우에만 허용해 오매칭 방지)
+  if (queryKey.length < 3) return null;
   let best = null;
   let bestScore = 0;
-  for (const song of merged) {
+  for (const song of pool) {
     const keys = [song.title, ...(song.aliases || [])]
       .map(normalizeCcmKey)
-      .filter((k) => k.length >= 2);
+      .filter((k) => k.length >= 3);
     for (const k of keys) {
       if (queryKey.includes(k) || k.includes(queryKey)) {
-        const score = Math.min(k.length, queryKey.length);
-        if (score > bestScore) {
-          bestScore = score;
+        const minLen = Math.min(k.length, queryKey.length);
+        const maxLen = Math.max(k.length, queryKey.length);
+        if (minLen / maxLen >= 0.55 && minLen > bestScore) {
+          bestScore = minLen;
           best = song;
         }
       }
     }
   }
   return best;
+}
+
+export function findCcmMatch(titleOrRaw, customList = []) {
+  const cleaned = cleanCcmTitle(titleOrRaw);
+  const codeMatch = String(titleOrRaw || '').trim().match(/^(\d+(?:-\d+)?)(?:\s+.*)?$/);
+  const rawCode = codeMatch && CCM_SCORES.some((s) => s.code === codeMatch[1]) ? codeMatch[1] : '';
+  const queryKey = normalizeCcmKey(rawCode ? cleaned.replace(new RegExp(`^${rawCode}\\s*`), '') : cleaned);
+
+  const lyricsPool = [...(customList || []), ...CCM_LYRICS];
+  let lyricsMatch = findBestInPool(queryKey, '', lyricsPool);
+  const scoreMatch = findBestInPool(queryKey, rawCode, CCM_SCORES);
+  if (!lyricsMatch && scoreMatch) {
+    lyricsMatch = findBestInPool(normalizeCcmKey(scoreMatch.title), '', lyricsPool);
+  }
+
+  if (!lyricsMatch && !scoreMatch) return null;
+
+  return {
+    id: lyricsMatch?.id || (scoreMatch ? `score-${scoreMatch.code}` : ''),
+    title: lyricsMatch?.title || scoreMatch?.title || cleaned,
+    author: lyricsMatch?.author || '',
+    lyrics: lyricsMatch?.lyrics || '',
+    scoreCode: scoreMatch?.code || '',
+    scoreImage: scoreMatch?.scoreImage || '',
+  };
+}
+
+export function getAllCcmSuggestionTitles(customList = []) {
+  const seen = new Set();
+  const titles = [];
+  for (const item of [...(customList || []), ...CCM_LYRICS, ...CCM_SCORES]) {
+    const t = String(item?.title || '').trim();
+    const k = normalizeCcmKey(t);
+    if (t && k && !seen.has(k)) {
+      seen.add(k);
+      titles.push(t);
+    }
+  }
+  return titles;
 }
 
 export function resolveCcmSongs(input, customList = []) {
@@ -469,13 +516,18 @@ export function resolveCcmSongs(input, customList = []) {
       const matched = findCcmMatch(cleanedTitle, customList);
       const customLyrics = typeof entry === 'object' ? String(entry?.lyrics || '').trim() : '';
       const resolvedLyrics = customLyrics || matched?.lyrics || '';
+      const resolvedScore = (typeof entry === 'object' && entry?.scoreImage) ? entry.scoreImage : (matched?.scoreImage || '');
       return {
         id: matched?.id || `ccm-${idx}-${normalizeCcmKey(cleanedTitle)}`,
         title: matched?.title || cleanedTitle,
         displayTitle: cleanedTitle,
         author: matched?.author || (typeof entry === 'object' ? entry?.author : '') || '',
         lyrics: resolvedLyrics,
-        isMatched: Boolean(resolvedLyrics),
+        scoreCode: matched?.scoreCode || '',
+        scoreImage: resolvedScore,
+        hasLyrics: Boolean(resolvedLyrics),
+        hasScore: Boolean(resolvedScore),
+        isMatched: Boolean(resolvedLyrics || resolvedScore),
       };
     })
     .filter(Boolean);

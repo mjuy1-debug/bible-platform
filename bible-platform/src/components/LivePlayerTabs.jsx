@@ -692,6 +692,7 @@ function InlineWorshipViewer({ target, nextTarget, onBack, onSelectTarget }) {
   const [scoreZoom, setScoreZoom] = useState(false);
   const [scoreLoading, setScoreLoading] = useState(false);
   const [activeCcmIdx, setActiveCcmIdx] = useState(target?.initialCcmIdx || 0);
+  const [ccmTab, setCcmTab] = useState('auto'); // 'auto' | 'score' | 'lyrics'
 
   const [bibleChapter, setBibleChapter] = useState(target?.chapter || 1);
   const [bibleState, setBibleState] = useState({ key: '', verses: [], error: false });
@@ -918,6 +919,9 @@ function InlineWorshipViewer({ target, nextTarget, onBack, onSelectTarget }) {
       {target.kind === 'ccm' && (() => {
         const songs = target.songs || [];
         const currentSong = songs[activeCcmIdx] || songs[0];
+        const showingScore = Boolean(currentSong?.scoreImage) && (
+          ccmTab === 'score' || (ccmTab === 'auto' && !currentSong?.lyrics)
+        );
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {songs.length > 1 && (
@@ -928,7 +932,7 @@ function InlineWorshipViewer({ target, nextTarget, onBack, onSelectTarget }) {
                     <button
                       key={`${s.id}-${idx}`}
                       type="button"
-                      onClick={() => setActiveCcmIdx(idx)}
+                      onClick={() => { setActiveCcmIdx(idx); setCcmTab('auto'); setScoreZoom(false); }}
                       style={{
                         padding: '5px 10px',
                         borderRadius: '14px',
@@ -953,23 +957,81 @@ function InlineWorshipViewer({ target, nextTarget, onBack, onSelectTarget }) {
                 borderRadius: '12px',
                 padding: '14px',
               }}>
-                <div style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '8px', marginBottom: '12px' }}>
-                  <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#fbcfe8' }}>
-                    {currentSong.displayTitle || currentSong.title}
-                  </h4>
-                  {currentSong.author && (
-                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginTop: '2px' }}>
-                      {currentSong.author}
-                    </div>
-                  )}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '8px', marginBottom: '12px' }}>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#fbcfe8' }}>
+                      {currentSong.displayTitle || currentSong.title}
+                    </h4>
+                    {(currentSong.author || currentSong.scoreCode) && (
+                      <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginTop: '2px' }}>
+                        {[currentSong.author, currentSong.scoreCode ? `복음성가집 ${currentSong.scoreCode}` : ''].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    {currentSong.scoreImage && (
+                      <div style={{ display: 'flex', background: '#1c1c1e', padding: '2px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.14)' }}>
+                        <button
+                          type="button"
+                          onClick={() => setCcmTab('score')}
+                          style={{
+                            padding: '3px 8px', borderRadius: '10px', border: 'none', cursor: 'pointer',
+                            background: showingScore ? '#ec4899' : 'transparent',
+                            color: showingScore ? '#fff' : 'rgba(255,255,255,0.7)',
+                            fontWeight: 700, fontSize: '11px',
+                          }}
+                        >
+                          악보
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCcmTab('lyrics')}
+                          style={{
+                            padding: '3px 8px', borderRadius: '10px', border: 'none', cursor: 'pointer',
+                            background: !showingScore ? '#ec4899' : 'transparent',
+                            color: !showingScore ? '#fff' : 'rgba(255,255,255,0.7)',
+                            fontWeight: 700, fontSize: '11px',
+                          }}
+                        >
+                          가사
+                        </button>
+                      </div>
+                    )}
+                    {showingScore && (
+                      <button
+                        type="button"
+                        onClick={() => setScoreZoom(z => !z)}
+                        style={{ ...S.btn, padding: '3px 7px', fontSize: '10.5px' }}
+                      >
+                        {scoreZoom ? <ZoomOut size={11} /> : <ZoomIn size={11} />}
+                      </button>
+                    )}
+                  </div>
                 </div>
-                {currentSong.lyrics ? (
+                {showingScore ? (
+                  <div style={{ overflowX: scoreZoom ? 'auto' : 'hidden', textAlign: 'center', background: '#fff', borderRadius: '8px', padding: '4px' }}>
+                    <img
+                      src={`${import.meta.env.BASE_URL}${currentSong.scoreImage}`}
+                      alt={`${currentSong.displayTitle || currentSong.title} 악보`}
+                      style={{
+                        width: scoreZoom ? '155%' : '100%',
+                        maxWidth: scoreZoom ? 'none' : '100%',
+                        height: 'auto',
+                        display: 'block',
+                        margin: '0 auto',
+                        borderRadius: '6px',
+                      }}
+                    />
+                  </div>
+                ) : currentSong.lyrics ? (
                   <div style={{ whiteSpace: 'pre-wrap', fontSize: `${fontSize}px`, lineHeight: 1.85, color: 'rgba(255,255,255,0.94)', wordBreak: 'keep-all' }}>
                     {currentSong.lyrics}
                   </div>
                 ) : (
                   <p style={{ margin: 0, textAlign: 'center', padding: '18px 8px', fontSize: '12.5px', color: 'rgba(255,255,255,0.55)', lineHeight: 1.65 }}>
-                    아직 등록된 가사가 없습니다. 주보 메뉴에서 관리자가 가사를 등록할 수 있습니다.
+                    {currentSong.scoreImage
+                      ? '등록된 텍스트 가사가 없습니다. 위의 "악보" 버튼을 누르면 악보와 가사를 바로 보실 수 있습니다.'
+                      : '아직 등록된 가사가 없습니다. 주보 메뉴에서 관리자가 가사를 등록할 수 있습니다.'}
                   </p>
                 )}
               </div>
@@ -979,7 +1041,7 @@ function InlineWorshipViewer({ target, nextTarget, onBack, onSelectTarget }) {
                 <button
                   type="button"
                   disabled={activeCcmIdx === 0}
-                  onClick={() => setActiveCcmIdx(i => Math.max(0, i - 1))}
+                  onClick={() => { setActiveCcmIdx(i => Math.max(0, i - 1)); setCcmTab('auto'); setScoreZoom(false); }}
                   style={{ ...S.btn, flex: 1, justifyContent: 'center', opacity: activeCcmIdx === 0 ? 0.35 : 1 }}
                 >
                   <ChevronLeft size={13} /> 이전 곡
@@ -987,7 +1049,7 @@ function InlineWorshipViewer({ target, nextTarget, onBack, onSelectTarget }) {
                 <button
                   type="button"
                   disabled={activeCcmIdx >= songs.length - 1}
-                  onClick={() => setActiveCcmIdx(i => Math.min(songs.length - 1, i + 1))}
+                  onClick={() => { setActiveCcmIdx(i => Math.min(songs.length - 1, i + 1)); setCcmTab('auto'); setScoreZoom(false); }}
                   style={{ ...S.btn, flex: 1, justifyContent: 'center', opacity: activeCcmIdx >= songs.length - 1 ? 0.35 : 1 }}
                 >
                   다음 곡 <ChevronRight size={13} />
