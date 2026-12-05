@@ -5,11 +5,11 @@ import {
   Calendar, Search, ChevronLeft, ChevronRight, Image as ImageIcon, Loader, ExternalLink, FolderOpen
 } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
-import { db, storage } from '../services/firebase';
+import { db } from '../services/firebase';
 import {
   collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, serverTimestamp, arrayUnion, arrayRemove
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { uploadGalleryPhotosToGitHub, getGitHubToken, saveGitHubToken } from '../services/githubUploadService';
 import { toYouTubeEmbedUrl } from '../utils/worshipHelpers';
 
 const GALLERY_COLLECTION_PATH = ['bulletins', 'churchGallery', 'items'];
@@ -94,6 +94,10 @@ export default function Gallery() {
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [existingPhotos, setExistingPhotos] = useState([]);
   const [newPhotoItems, setNewPhotoItems] = useState([]); // [{ file, previewUrl }]
+  const [externalPhotoUrlInput, setExternalPhotoUrlInput] = useState('');
+  const [showGitHubTokenModal, setShowGitHubTokenModal] = useState(false);
+  const [githubTokenInput, setGithubTokenInput] = useState('');
+  const [isSavingGitHubToken, setIsSavingGitHubToken] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
 
@@ -137,11 +141,23 @@ export default function Gallery() {
     setDescription('');
     setYoutubeUrl('');
     setExistingPhotos([]);
+    setExternalPhotoUrlInput('');
     setNewPhotoItems(prev => {
       clearNewPhotoItems(prev);
       return [];
     });
     setUploadStatus('');
+  };
+
+  const handleAddExternalPhotoUrl = () => {
+    const trimmed = externalPhotoUrlInput.trim();
+    if (!trimmed) return;
+    if (!/^https?:\/\//i.test(trimmed)) {
+      if (showToast) showToast('http:// 또는 https:// 로 시작하는 이미지 주소를 입력해주세요.');
+      return;
+    }
+    setExistingPhotos(prev => [...prev, trimmed]);
+    setExternalPhotoUrlInput('');
   };
 
   const openCreateModal = (defaultType = 'video') => {
@@ -235,28 +251,46 @@ export default function Gallery() {
       return;
     }
 
-    // 사진 앨범 등록/수정
+    // 사진 앨범 등록/수정 (무료 GitHub 저장소 단일 커밋 일괄 업로드)
     const totalCount = existingPhotos.length + newPhotoItems.length;
     if (totalCount === 0) {
-      if (showToast) showToast('최소 1장 이상의 사진을 선택해주세요.');
+      if (showToast) showToast('최소 1장 이상의 사진을 선택하거나 링크를 추가해주세요.');
       return;
     }
 
     setIsSubmitting(true);
     try {
       const uploadedUrls = [...existingPhotos];
-      for (let i = 0; i < newPhotoItems.length; i++) {
-        setUploadStatus(`사진 압축 및 업로드 중 (${i + 1}/${newPhotoItems.length})...`);
-        const file = newPhotoItems[i].file;
-        const compressed = await compressImageFile(file);
-        const safeName = String(file.name || `photo_${i}.jpg`).replace(/[^a-zA-Z0-9._-]/g, '_');
-        const storageRef = ref(storage, `bulletins/gallery_${Date.now()}_${i}_${safeName}`);
-        await uploadBytes(storageRef, compressed, { contentType: 'image/jpeg' });
-        const downloadUrl = await getDownloadURL(storageRef);
-        uploadedUrls.push(downloadUrl);
+
+      if (newPhotoItems.length > 0) {
+        const token = await getGitHubToken();
+        if (!token) {
+          setIsSubmitting(false);
+          setUploadStatus('');
+          setGithubTokenInput('');
+          setShowGitHubTokenModal(true);
+          return;
+        }
+
+        const compressedBlobs = [];
+        for (let i = 0; i < newPhotoItems.length; i++) {
+          setUploadStatus(`사진 최적화 압축 중 (${i + 1}/${newPhotoItems.length})...`);
+          const compressed = await compressImageFile(newPhotoItems[i].file, 1600, 0.84);
+          compressedBlobs.push(compressed);
+        }
+
+        setUploadStatus(`무료 저장소(GitHub)에 ${compressedBlobs.length}장 업로드 중...`);
+        const uploadResult = await uploadGalleryPhotosToGitHub(compressedBlobs, {
+          albumTitle: title.trim(),
+          explicitToken: token,
+          onProgress: (done, total) => {
+            setUploadStatus(`사진 전송 중 (${done}/${total})...`);
+          },
+        });
+        uploadedUrls.push(...uploadResult.urls);
       }
 
-      setUploadStatus('앨범 저장 중...');
+      setUploadStatus('앨범 정보 저장 중...');
       const payload = {
         mediaType: 'photo',
         title: title.trim(),
@@ -286,10 +320,31 @@ export default function Gallery() {
       resetForm();
     } catch (err) {
       console.error('사진 앨범 저장 오류:', err);
-      if (showToast) showToast(`업로드 실패: ${err.message}`);
+      if (err.message === 'NO_GITHUB_TOKEN' || err.message === 'GITHUB_TOKEN_INVALID') {
+        if (showToast) showToast('GitHub 토큰 설정이 필요하거나 만료되었습니다. 토큰을 확인해주세요.');
+        setGithubTokenInput('');
+        setShowGitHubTokenModal(true);
+      } else {
+        if (showToast) showToast(`업로드 실패: ${err.message}`);
+      }
     } finally {
       setIsSubmitting(false);
       setUploadStatus('');
+    }
+  };
+
+  const handleSaveGitHubToken = async (e) => {
+    e.preventDefault();
+    if (!githubTokenInput.trim()) return;
+    setIsSavingGitHubToken(true);
+    try {
+      await saveGitHubToken(githubTokenInput.trim());
+      setShowGitHubTokenModal(false);
+      if (showToast) showToast('✅ GitHub 토큰이 저장되었습니다! 다시 등록하기를 눌러주세요.');
+    } catch (err) {
+      if (showToast) showToast('토큰 저장 실패: ' + err.message);
+    } finally {
+      setIsSavingGitHubToken(false);
     }
   };
 
@@ -970,18 +1025,53 @@ export default function Gallery() {
 
                 {formType === 'photo' && (
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                      활동 사진 선택 * (여러 장 동시 업로드 가능 · 자동 용량 최적화)
-                    </label>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                        활동 사진 선택 * (무료 GitHub 저장 · 자동 압축 · 최대 20장)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowGitHubTokenModal(true)}
+                        style={{ background: 'none', border: 'none', color: 'var(--accent-gold)', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
+                      >
+                        토큰 설정
+                      </button>
+                    </div>
                     <label style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                       padding: '14px', borderRadius: '12px', cursor: 'pointer',
                       border: '1.5px dashed rgba(212,175,55,0.5)', background: 'rgba(212,175,55,0.06)',
                       color: 'var(--accent-gold)', fontSize: '0.86rem', fontWeight: 700
                     }}>
-                      <Plus size={18} /> 사진 파일 선택하기 ({existingPhotos.length + newPhotoItems.length}장 선택됨)
+                      <Plus size={18} /> 사진 파일 선택하기 ({existingPhotos.length + newPhotoItems.length}장 준비됨)
                       <input type="file" accept="image/*" multiple onChange={handlePhotoFilesChange} style={{ display: 'none' }} />
                     </label>
+
+                    {/* 외부 이미지 URL 직접 추가 옵션 */}
+                    <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                      <input
+                        type="url"
+                        value={externalPhotoUrlInput}
+                        onChange={(e) => setExternalPhotoUrlInput(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddExternalPhotoUrl(); } }}
+                        placeholder="또는 외부 사진 URL 붙여넣기 (https://...)"
+                        style={{
+                          flex: 1, padding: '8px 10px', borderRadius: '10px',
+                          border: '1px solid var(--glass-border)', background: 'var(--bg-primary)',
+                          color: 'var(--text-primary)', fontSize: '0.8rem', boxSizing: 'border-box'
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddExternalPhotoUrl}
+                        style={{
+                          padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--glass-border)',
+                          background: 'rgba(255,255,255,0.07)', color: 'var(--text-primary)', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer'
+                        }}
+                      >
+                        추가
+                      </button>
+                    </div>
 
                     {(existingPhotos.length > 0 || newPhotoItems.length > 0) && (
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
@@ -1117,6 +1207,68 @@ export default function Gallery() {
                 >
                   {isSubmitting ? (uploadStatus || '저장 중...') : editingItem ? '수정 저장하기' : '등록하기'}
                 </button>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* 6. GitHub 토큰 설정 모달 (미등록/만료 시) */}
+      <AnimatePresence>
+        {showGitHubTokenModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => !isSavingGitHubToken && setShowGitHubTokenModal(false)}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 10001,
+              background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(6px)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.94 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.94 }}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%', maxWidth: '420px',
+                background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)',
+                borderRadius: '18px', padding: '20px', boxSizing: 'border-box'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
+                  🐙 무료 사진 업로드용 GitHub 토큰
+                </h3>
+                <button type="button" onClick={() => setShowGitHubTokenModal(false)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+                  <X size={18} />
+                </button>
+              </div>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.55, margin: '0 0 12px' }}>
+                설교 PDF 업로드와 동일한 GitHub 토큰(repo 권한)을 한 번만 저장하면 PC·모바일 어디서나 무료로 대용량 활동 사진을 올릴 수 있습니다.
+              </p>
+              <form onSubmit={handleSaveGitHubToken} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <input
+                  type="password"
+                  value={githubTokenInput}
+                  onChange={(e) => setGithubTokenInput(e.target.value)}
+                  placeholder="ghp_... 또는 github_pat_..."
+                  required
+                  style={{
+                    width: '100%', padding: '10px 12px', borderRadius: '10px',
+                    border: '1px solid var(--glass-border)', background: 'var(--bg-primary)',
+                    color: 'var(--text-primary)', fontSize: '0.88rem', boxSizing: 'border-box'
+                  }}
+                />
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                  <button type="button" onClick={() => setShowGitHubTokenModal(false)} style={{ padding: '8px 14px', borderRadius: '10px', border: '1px solid var(--glass-border)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.84rem' }}>
+                    취소
+                  </button>
+                  <button type="submit" disabled={isSavingGitHubToken} style={{ padding: '8px 16px', borderRadius: '10px', border: 'none', background: 'var(--accent-gold)', color: '#111', fontWeight: 800, cursor: 'pointer', fontSize: '0.84rem' }}>
+                    {isSavingGitHubToken ? '저장 중...' : '저장하기'}
+                  </button>
+                </div>
               </form>
             </motion.div>
           </motion.div>
