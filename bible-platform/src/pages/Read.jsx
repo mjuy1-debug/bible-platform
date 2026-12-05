@@ -2,15 +2,19 @@ import React, { useState, useEffect, useContext, useCallback, useRef } from 'rea
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Search, X,
-  AlertTriangle, RefreshCw, PlayCircle, Share2, Heart, Eraser, Edit3, Image, Brain, Map as MapIcon,
-  Globe, Volume2, VolumeX, BookMarked, Sparkles, HelpCircle, FileText
+  AlertTriangle, RefreshCw, PlayCircle, Share2, Heart, Eraser, Edit3, Image, Brain,
+  Globe, Volume2, VolumeX, BookMarked, Sparkles, HelpCircle, FileText, Video, Play, ExternalLink
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { UserContext } from '../context/UserContext';
 import { BIBLE_BOOKS } from '../data/bibleData';
+import { SERMONS } from '../data/sermonData';
+import { db } from '../services/firebase';
+import { collection, onSnapshot, query } from 'firebase/firestore';
 import { fetchChapter, fetchEnglishChapter, ENGLISH_TRANSLATIONS } from '../services/bibleService';
 import { lookupBibleWord, lookupWordSmart } from '../data/bibleDictionary';
 import { getYouTubeUrl, PRS_CHANNEL } from '../data/youtubeLinks';
+import { findRelatedSermons } from '../utils/worshipHelpers';
 import BiblePlayer from '../components/BiblePlayer';
 
 const HIGHLIGHT_COLORS = [
@@ -116,6 +120,21 @@ const Read = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [playingVideo, setPlayingVideo] = useState(null);
+  const [showRelatedModal, setShowRelatedModal] = useState(false);
+  const [allSermons, setAllSermons] = useState(SERMONS);
+
+  // Firestore 설교 목록 병합 로드 (관련 말씀 영상 추천용)
+  useEffect(() => {
+    const q = query(collection(db, 'sermons'));
+    const unsub = onSnapshot(q, (snapshot) => {
+      const remote = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      const map = new Map();
+      SERMONS.forEach(s => map.set(String(s.id), s));
+      remote.forEach(s => map.set(String(s.id), { ...map.get(String(s.id)), ...s }));
+      setAllSermons(Array.from(map.values()));
+    }, () => {});
+    return () => unsub();
+  }, []);
 
   // 🌐 영어 성경 학습 모드 상태
   // 'korean' (한글만), 'parallel' (한/영 나란히 대조), 'english' (영어만)
@@ -238,24 +257,6 @@ const Read = () => {
     });
   };
 
-  const handleSearchMap = () => {
-    const textStr = Object.values(selectedVerses).map(v => v.text).join(' ');
-    const knownLocations = ["예루salem", "예루살렘", "베들레헴", "가버나움", "나사렛", "갈릴리", "요단", "여리고", "사마리아", "안디옥", "에베소", "고린도", "로마", "애굽", "다메섹", "시내"];
-    let foundLoc = "";
-    for (const loc of knownLocations) {
-      if (textStr.includes(loc)) {
-        foundLoc = loc;
-        break;
-      }
-    }
-    const firstV = Object.values(selectedVerses)[0];
-    if (firstV) {
-      sessionStorage.setItem('last_read_selected_verses', JSON.stringify(selectedVerses));
-      sessionStorage.setItem('last_read_target_verse', String(firstV.verse));
-    }
-    navigate('/bible-map', { state: { searchLoc: foundLoc, fromRead: true } });
-  };
-
   const handleFavoriteSelected = () => {
     const sortedVerses = Object.values(selectedVerses).sort((a, b) => a.verse - b.verse);
     if (sortedVerses.length === 0) return;
@@ -348,6 +349,7 @@ const Read = () => {
 
 
   const [isReadingChapter, setIsReadingChapter] = useState(false);
+  const [ttsMode, setTtsMode] = useState(null); // 'chapter' | 'selected' | null
   const [readingVerseNum, setReadingVerseNum] = useState(null);
   const isSpeakingRef = useRef(false);
 
@@ -394,31 +396,32 @@ const Read = () => {
     }
   }, [readingVerseNum]);
 
-  // 📖 장 전체 연속 음성 낭독 (한글 / 영어) - 절 번호 제외하고 순수 본문만 매끄럽게 낭독
-  const startChapterTTS = (lang = 'ko') => {
+  // 📖 공통 연속 음성 낭독 (장 전체 / 선택 구절 공용 - 절 번호 제외하고 순수 본문만 매끄럽게 낭독)
+  const speakVerseSequence = (targetList, lang = 'ko', mode = 'chapter') => {
     if (!window.speechSynthesis) {
       if (showToast) showToast('이 브라우저는 음성 낭독을 지원하지 않습니다.');
       return;
     }
 
-    if (isReadingChapter) {
+    if (isReadingChapter && ttsMode === mode) {
       stopChapterTTS();
       return;
+    }
+
+    if (isReadingChapter) {
+      stopChapterTTS();
     }
 
     setPlayingVideo(null);
     stopSpeaking();
 
-    const targetList = lang === 'en'
-      ? englishVerses.map(v => ({ verse: v.verse, text: v.text }))
-      : verses.map(v => ({ verse: v.verse, text: v.text }));
-
-    if (targetList.length === 0) {
+    if (!targetList || targetList.length === 0) {
       if (showToast) showToast('낭독할 말씀 구절이 없습니다.');
       return;
     }
 
     setIsReadingChapter(true);
+    setTtsMode(mode);
     isSpeakingRef.current = true;
 
     let index = 0;
@@ -426,6 +429,7 @@ const Read = () => {
     const speakNext = () => {
       if (!isSpeakingRef.current || index >= targetList.length) {
         setIsReadingChapter(false);
+        setTtsMode(null);
         setReadingVerseNum(null);
         isSpeakingRef.current = false;
         return;
@@ -463,12 +467,38 @@ const Read = () => {
     speakNext();
   };
 
+  const startChapterTTS = (lang = 'ko') => {
+    const targetList = lang === 'en'
+      ? englishVerses.map(v => ({ verse: v.verse, text: v.text }))
+      : verses.map(v => ({ verse: v.verse, text: v.text }));
+    speakVerseSequence(targetList, lang, 'chapter');
+  };
+
+  const handleSpeakSelected = () => {
+    const sorted = Object.values(selectedVerses).sort((a, b) => a.verse - b.verse);
+    if (sorted.length === 0) return;
+
+    const lang = languageMode === 'english' ? 'en' : 'ko';
+    const targetList = sorted
+      .map(v => {
+        if (lang === 'en') {
+          const engItem = englishVerses.find(ev => Number(ev.verse) === Number(v.verse));
+          return { verse: v.verse, text: engItem?.text || v.text };
+        }
+        return { verse: v.verse, text: v.text };
+      })
+      .filter(item => item.text);
+
+    speakVerseSequence(targetList, lang, 'selected');
+  };
+
   const stopChapterTTS = () => {
     isSpeakingRef.current = false;
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
     setIsReadingChapter(false);
+    setTtsMode(null);
     setReadingVerseNum(null);
   };
 
@@ -1286,24 +1316,51 @@ const Read = () => {
                 암송 훈련
               </button>
               <button
-                onClick={handleSearchMap}
+                onClick={handleSpeakSelected}
                 style={{
                   padding: '6px 10px',
                   borderRadius: '8px',
-                  background: 'rgba(255,255,255,0.08)',
-                  color: 'var(--text-primary)',
+                  background: isReadingChapter && ttsMode === 'selected'
+                    ? 'rgba(239, 68, 68, 0.22)'
+                    : 'rgba(16, 185, 129, 0.16)',
+                  color: isReadingChapter && ttsMode === 'selected' ? '#f87171' : '#34d399',
                   fontSize: '0.78rem',
                   fontWeight: 700,
-                  border: '1px solid var(--glass-border)',
-                  cursor: 'pointer'
+                  border: `1px solid ${isReadingChapter && ttsMode === 'selected' ? 'rgba(239, 68, 68, 0.45)' : 'rgba(16, 185, 129, 0.38)'}`,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
                 }}
               >
-                지도 보기
+                {isReadingChapter && ttsMode === 'selected' ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                {isReadingChapter && ttsMode === 'selected' ? '낭독 중지' : '말씀 듣기'}
+              </button>
+              <button
+                onClick={() => setShowRelatedModal(true)}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: '8px',
+                  background: 'rgba(59, 130, 246, 0.16)',
+                  color: '#60a5fa',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  border: '1px solid rgba(59, 130, 246, 0.38)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <Video size={13} /> 관련 말씀
               </button>
             </div>
 
             <button
-              onClick={() => setSelectedVerses({})}
+              onClick={() => {
+                if (isReadingChapter && ttsMode === 'selected') stopChapterTTS();
+                setSelectedVerses({});
+              }}
               style={{
                 background: 'none',
                 border: 'none',
@@ -1318,7 +1375,209 @@ const Read = () => {
         )}
       </AnimatePresence>
 
-      {/* ── YouTube Player (PRS) ── */}
+      {/* ── 관련 말씀 영상 모달 ── */}
+      <AnimatePresence>
+        {showRelatedModal && (() => {
+          const selectedNums = Object.values(selectedVerses).map(v => Number(v.verse)).sort((a, b) => a - b);
+          const relatedList = findRelatedSermons(allSermons, selectedBook, selectedChapter, selectedNums, BIBLE_BOOKS);
+          const prsYt = getYouTubeUrl(selectedBook.id, selectedBook.name, selectedChapter);
+          const prsEmbeddable = prsYt.type === 'video' || prsYt.type === 'playlist';
+          const verseLabel = selectedNums.length > 0
+            ? (selectedNums.length === 1 ? `${selectedNums[0]}절` : `${selectedNums[0]}~${selectedNums[selectedNums.length - 1]}절`)
+            : '';
+
+          return (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowRelatedModal(false)}
+              style={{
+                position: 'fixed', inset: 0, zIndex: 10000,
+                background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px'
+              }}
+            >
+              <motion.div
+                initial={{ scale: 0.95, y: 18 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.95, y: 18 }}
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  width: '100%', maxWidth: '520px', maxHeight: '85vh',
+                  background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)',
+                  borderRadius: '20px', display: 'flex', flexDirection: 'column', overflow: 'hidden',
+                  boxShadow: '0 24px 48px rgba(0,0,0,0.5)'
+                }}
+              >
+                <div style={{
+                  padding: '16px 20px', borderBottom: '1px solid var(--glass-border)',
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px'
+                }}>
+                  <div>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
+                      📺 관련 말씀 영상
+                    </span>
+                    <h3 style={{ margin: '2px 0 0', fontSize: '1.08rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      {selectedBook.name} {selectedChapter}장 {verseLabel}
+                    </h3>
+                  </div>
+                  <button
+                    onClick={() => setShowRelatedModal(false)}
+                    style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '6px' }}
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <div style={{ padding: '16px 18px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  {/* 1. 화도벧엘교회 관련 설교 */}
+                  <div>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--accent-gold)', marginBottom: '8px' }}>
+                      ⛪ 화도벧엘교회 관련 설교
+                    </div>
+                    {relatedList.length > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        {relatedList.map(({ sermon, matchBadge, videoInfo }) => (
+                          <div
+                            key={sermon.id}
+                            style={{
+                              padding: '12px 14px',
+                              borderRadius: '14px',
+                              background: 'rgba(255,255,255,0.03)',
+                              border: '1px solid var(--glass-border)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '6px'
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap' }}>
+                              <span style={{
+                                fontSize: '0.7rem', fontWeight: 800, padding: '2px 7px', borderRadius: '8px',
+                                background: videoInfo ? 'rgba(239, 68, 68, 0.16)' : 'rgba(212, 175, 55, 0.14)',
+                                color: videoInfo ? '#f87171' : 'var(--accent-gold)'
+                              }}>
+                                {matchBadge}
+                              </span>
+                              {sermon.date && (
+                                <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{sermon.date}</span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                              {sermon.title}
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                              {sermon.scripture}{sermon.preacher ? ` · ${sermon.preacher}` : ''}
+                            </div>
+                            <div style={{ display: 'flex', gap: '8px', marginTop: '4px', flexWrap: 'wrap' }}>
+                              {videoInfo ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    stopChapterTTS();
+                                    setPlayingVideo({
+                                      embedId: videoInfo.embedId,
+                                      embedUrl: videoInfo.embedUrl,
+                                      label: `🎬 ${sermon.title} (${sermon.scripture})`,
+                                    });
+                                    setShowRelatedModal(false);
+                                  }}
+                                  style={{
+                                    display: 'inline-flex', alignItems: 'center', gap: '5px',
+                                    padding: '6px 12px', borderRadius: '10px', border: 'none',
+                                    background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                                    color: '#fff', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer'
+                                  }}
+                                >
+                                  <Play size={13} fill="#fff" /> 설교 영상 시청
+                                </button>
+                              ) : null}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowRelatedModal(false);
+                                  navigate(`/sermons?id=${sermon.id}`);
+                                }}
+                                style={{
+                                  display: 'inline-flex', alignItems: 'center', gap: '4px',
+                                  padding: '6px 12px', borderRadius: '10px',
+                                  background: 'rgba(255,255,255,0.07)',
+                                  border: '1px solid var(--glass-border)',
+                                  color: 'var(--text-primary)', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer'
+                                }}
+                              >
+                                <FileText size={13} /> 설교 요약 보기
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{
+                        padding: '12px 14px', borderRadius: '12px',
+                        background: 'rgba(255,255,255,0.02)', border: '1px dashed var(--glass-border)',
+                        fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.55
+                      }}>
+                        이 말씀과 직접 연결된 교회 등록 설교가 아직 없습니다. 아래 말씀 영상이나 유튜브 설교 검색으로 바로 시청하실 수 있습니다.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 2. 해당 장 말씀 영상 (PRS) 및 유튜브 설교 검색 */}
+                  <div>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#60a5fa', marginBottom: '8px' }}>
+                      🎬 말씀 영상 바로 보기
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {prsEmbeddable ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopChapterTTS();
+                            setPlayingVideo(prsYt);
+                            setShowRelatedModal(false);
+                          }}
+                          style={{
+                            width: '100%', padding: '11px 14px', borderRadius: '12px',
+                            background: 'rgba(239, 68, 68, 0.12)',
+                            border: '1px solid rgba(239, 68, 68, 0.35)',
+                            color: '#f87171', fontSize: '0.85rem', fontWeight: 800,
+                            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between'
+                          }}
+                        >
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <PlayCircle size={16} /> {selectedBook.name} {selectedChapter}장 공동체성경읽기 (PRS) 영상 시청
+                          </span>
+                          <Play size={14} />
+                        </button>
+                      ) : null}
+
+                      <a
+                        href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selectedBook.name} ${selectedChapter}장 설교`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          width: '100%', padding: '10px 14px', borderRadius: '12px',
+                          background: 'rgba(59, 130, 246, 0.1)',
+                          border: '1px solid rgba(59, 130, 246, 0.3)',
+                          color: '#60a5fa', fontSize: '0.84rem', fontWeight: 700,
+                          textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                          boxSizing: 'border-box'
+                        }}
+                      >
+                        <span>🔍 유튜브에서 &lsquo;{selectedBook.name} {selectedChapter}장&rsquo; 설교 영상 찾기</span>
+                        <ExternalLink size={14} />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
+
+      {/* ── YouTube Player (PRS & 관련 말씀 영상) ── */}
       {playingVideo && (
         <BiblePlayer
           video={playingVideo}

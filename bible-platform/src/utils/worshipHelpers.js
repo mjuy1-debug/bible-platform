@@ -190,3 +190,108 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
 
   return null;
 }
+
+/**
+ * 유튜브 URL에서 videoId 및 임베드 URL 추출
+ */
+export function toYouTubeEmbedUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  const patterns = [
+    /[?&]v=([a-zA-Z0-9_-]{11})/,
+    /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/live\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+  ];
+
+  for (const re of patterns) {
+    const m = trimmed.match(re);
+    if (m && m[1]) {
+      return {
+        videoId: m[1],
+        embedId: `sermon-${m[1]}`,
+        embedUrl: `https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0&modestbranding=1`,
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * 현재 읽고 있는 성경(책/장/선택 절)과 관련된 설교 목록 우선순위 매칭
+ */
+export function findRelatedSermons(sermonsList = [], book, chapter, selectedVerseNums = [], books = []) {
+  if (!book || !Array.isArray(sermonsList)) return [];
+  const selectedSet = new Set((selectedVerseNums || []).map(Number));
+  const candidates = [];
+
+  for (const sermon of sermonsList) {
+    const scriptureText = String(sermon?.scripture || '').trim();
+    if (!scriptureText) continue;
+
+    // 쉼표나 슬래시로 여러 본문이 적힌 경우 각각 파싱 시도
+    const parts = scriptureText.split(/[,/]+/).map(s => s.trim()).filter(Boolean);
+    const parsedTargets = [];
+    const wholeTarget = matchWorshipOrderTarget({ type: '성경 봉독', content: scriptureText }, { books });
+    if (wholeTarget?.kind === 'bible') parsedTargets.push(wholeTarget);
+    parts.forEach(p => {
+      const t = matchWorshipOrderTarget({ type: '성경 봉독', content: p }, { books });
+      if (t?.kind === 'bible') parsedTargets.push(t);
+    });
+
+    const bookMatchedTargets = parsedTargets.filter(t => t.book?.id === book.id);
+    if (bookMatchedTargets.length === 0) continue;
+
+    const rawVideoUrl = sermon.videoUrl || (sermon.externalLink && /youtu/.test(sermon.externalLink) ? sermon.externalLink : '');
+    const videoInfo = toYouTubeEmbedUrl(rawVideoUrl);
+
+    const sameChapterTargets = bookMatchedTargets.filter(t => Number(t.chapter) === Number(chapter));
+    let score = 0;
+    let matchBadge = '';
+
+    if (sameChapterTargets.length > 0) {
+      const overlapsSelected = selectedSet.size > 0 && sameChapterTargets.some(t => {
+        if (Array.isArray(t.targetVerses) && t.targetVerses.length > 0) {
+          return t.targetVerses.some(v => selectedSet.has(Number(v)));
+        }
+        return true;
+      });
+
+      if (overlapsSelected && videoInfo) {
+        score = 5;
+        matchBadge = '선택 구절 설교 영상';
+      } else if (overlapsSelected) {
+        score = 4;
+        matchBadge = '선택 구절 설교';
+      } else if (videoInfo) {
+        score = 3;
+        matchBadge = `${chapter}장 설교 영상`;
+      } else {
+        score = 2;
+        matchBadge = `${chapter}장 설교`;
+      }
+    } else if (videoInfo) {
+      score = 1;
+      matchBadge = `${book.name} 관련 설교`;
+    }
+
+    if (score > 0) {
+      candidates.push({
+        sermon,
+        score,
+        matchBadge,
+        videoInfo,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return String(b.sermon?.date || '').localeCompare(String(a.sermon?.date || ''));
+  });
+
+  return candidates.slice(0, 8);
+}
