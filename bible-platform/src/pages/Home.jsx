@@ -648,47 +648,81 @@ const Home = () => {
         className="glass-card"
         style={{ maxWidth: '960px', margin: '0 auto 2rem', padding: '1.1rem 1.25rem' }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: recentGallery.length > 0 ? '0.85rem' : 0, gap: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Camera size={18} color="#38bdf8" />
-            <h2 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: recentGallery.length > 0 ? '0.9rem' : 0 }}>
+          {/* 1행: 전체 폭 타이틀 (모바일/태블릿/PC 모두 줄바꿈 없이 깔끔하게 표시) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+            <Camera size={18} color="#38bdf8" style={{ flexShrink: 0 }} />
+            <h2 style={{
+              fontSize: 'clamp(0.95rem, 3.8vw, 1.08rem)',
+              fontWeight: 800,
+              color: 'var(--text-primary)',
+              margin: 0,
+              lineHeight: 1.35,
+              wordBreak: 'keep-all',
+            }}>
               교회 활동 영상 · 사진 앨범
             </h2>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            {recentGallery.length > 1 && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
-                <button
-                  type="button"
-                  onClick={() => scrollGallery(-1)}
-                  aria-label="이전 활동 보기"
-                  style={{
-                    width: '26px', height: '26px', borderRadius: '50%',
-                    background: 'rgba(255,255,255,0.06)', border: '1px solid var(--glass-border)',
-                    color: 'var(--text-secondary)', cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0
-                  }}
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollGallery(1)}
-                  aria-label="다음 활동 보기"
-                  style={{
-                    width: '26px', height: '26px', borderRadius: '50%',
-                    background: 'rgba(255,255,255,0.06)', border: '1px solid var(--glass-border)',
-                    color: 'var(--text-secondary)', cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0
-                  }}
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            )}
-            <Link to="/gallery" style={{ fontSize: '0.8rem', color: 'var(--accent-gold)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>
-              전체 보기 <ArrowRight size={14} />
+          {/* 2행: 좌측 슬라이드 화살표 + 우측 전체 보기 버튼 분리 배치 */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              {recentGallery.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => scrollGallery(-1)}
+                    aria-label="이전 활동 보기"
+                    style={{
+                      width: '28px', height: '28px', borderRadius: '50%',
+                      background: 'rgba(255,255,255,0.06)', border: '1px solid var(--glass-border)',
+                      color: 'var(--text-secondary)', cursor: 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0
+                    }}
+                  >
+                    <ChevronLeft size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollGallery(1)}
+                    aria-label="다음 활동 보기"
+                    style={{
+                      width: '28px', height: '28px', borderRadius: '50%',
+                      background: 'rgba(255,255,255,0.06)', border: '1px solid var(--glass-border)',
+                      color: 'var(--text-secondary)', cursor: 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0
+                    }}
+                  >
+                    <ChevronRight size={15} />
+                  </button>
+                </>
+              )}
+              {recentGallery.length > 0 && (
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                  최신 {recentGallery.length}개 {recentGallery.length > 1 ? '· 좌우로 넘겨보기' : ''}
+                </span>
+              )}
+            </div>
+
+            <Link
+              to="/gallery"
+              style={{
+                fontSize: '0.78rem',
+                color: 'var(--accent-gold)',
+                background: 'rgba(212,175,55,0.12)',
+                border: '1px solid rgba(212,175,55,0.32)',
+                padding: '4px 11px',
+                borderRadius: '999px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.25rem',
+                fontWeight: 700,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+                marginLeft: 'auto',
+              }}
+            >
+              전체 보기 <ArrowRight size={13} />
             </Link>
           </div>
         </div>
@@ -715,7 +749,7 @@ const Home = () => {
                   to="/gallery"
                   state={{ openItemId: item.id }}
                   style={{
-                    flex: '0 0 clamp(210px, 72%, 250px)',
+                    flex: '0 0 clamp(205px, 68vw, 250px)',
                     scrollSnapAlign: 'start',
                     textDecoration: 'none',
                     borderRadius: '14px',
