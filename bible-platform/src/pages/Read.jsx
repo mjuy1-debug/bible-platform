@@ -109,6 +109,7 @@ const Read = () => {
   const [selectedBook, setSelectedBook] = useState(initBook);
   const [selectedChapter, setSelectedChapter] = useState(initChapter);
   const [selectedVerses, setSelectedVerses] = useState(initSelectedVerses);
+  const [isSelectionMenuHidden, setIsSelectionMenuHidden] = useState(false);
   const [fontSize, setFontSize] = useState(1.15);
   const [showBookSelector, setShowBookSelector] = useState(false);
   const [bookSearch, setBookSearch] = useState('');
@@ -581,6 +582,7 @@ const Read = () => {
       return;
     }
 
+    const wasEmpty = Object.keys(selectedVerses).length === 0;
     const ref = `${selectedBook.shortName} ${selectedChapter}:${v.verse}`;
     setSelectedVerses(prev => {
       const next = { ...prev };
@@ -596,6 +598,17 @@ const Read = () => {
       }
       return next;
     });
+    if (wasEmpty) {
+      setIsSelectionMenuHidden(false);
+    }
+  };
+
+  const clearSelectedVerses = () => {
+    if (isReadingChapter && ttsMode === 'selected') stopChapterTTS();
+    setSelectedVerses({});
+    setIsSelectionMenuHidden(false);
+    sessionStorage.removeItem('last_read_selected_verses');
+    sessionStorage.removeItem('last_read_target_verse');
   };
 
   const goChapter = (dir) => {
@@ -1183,193 +1196,340 @@ const Read = () => {
         )}
       </AnimatePresence>
 
-      {/* ── Bottom Action Toolbar (선택된 구절 있을 때) ── */}
+      {/* ── Bottom Action Toolbar (선택된 구절 있을 때: 접기 시 선택은 유지, '선택 해제'로 완전 해제) ── */}
       <AnimatePresence>
-        {selectedCount > 0 && (
+        {selectedCount > 0 && !isSelectionMenuHidden && (
           <motion.div
-            initial={{ opacity: 0, y: 50 }}
+            key="selection-menu-full"
+            initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 50 }}
+            exit={{ opacity: 0, y: 40 }}
             style={{
               position: 'fixed',
               bottom: 'calc(var(--bottomnav-height, 64px) + 12px)',
               left: '50%',
               transform: 'translateX(-50%)',
               zIndex: 1000,
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--glass-border)',
-              borderRadius: '24px',
-              padding: '10px 16px',
-              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.4)',
+              background: 'color-mix(in srgb, var(--bg-secondary) 94%, transparent)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              border: '1px solid rgba(212, 175, 55, 0.32)',
+              borderRadius: '20px',
+              padding: '11px 13px',
+              boxShadow: '0 14px 36px rgba(0, 0, 0, 0.48)',
+              width: 'min(440px, calc(100vw - 24px))',
+              boxSizing: 'border-box',
               display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              maxWidth: '92vw',
-              flexWrap: 'wrap'
+              flexDirection: 'column',
+              gap: '10px',
             }}
           >
-            <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
-              {selectedCount}절 선택됨
-            </span>
-
-            {/* 하이라이트 색상들 */}
-            <div style={{ display: 'flex', gap: '4px' }}>
-              {HIGHLIGHT_COLORS.map(hc => (
-                <button
-                  key={hc.name}
-                  onClick={() => {
-                    Object.keys(selectedVerses).forEach(r => toggleHighlight(r, hc.color));
-                    setSelectedVerses({});
-                  }}
-                  style={{
-                    width: '22px',
-                    height: '22px',
-                    borderRadius: '50%',
-                    background: hc.color,
-                    border: '1px solid var(--glass-border)',
-                    cursor: 'pointer'
-                  }}
-                  title={`${hc.name} 하이라이트`}
-                />
-              ))}
-              <button
-                onClick={() => {
-                  Object.keys(selectedVerses).forEach(r => removeHighlight(r));
-                  setSelectedVerses({});
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  padding: '2px'
-                }}
-                title="하이라이트 지우기"
-              >
-                <Eraser size={16} />
-              </button>
-            </div>
-
-            {/* 묵상 / 즐겨찾기 / 암송 / 카드 만들기 */}
-            <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-              <button
-                onClick={handleFavoriteSelected}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  background: 'rgba(244,63,94,0.16)',
-                  color: '#f43f5e',
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
-                  border: '1px solid rgba(244,63,94,0.35)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}
-              >
-                <Heart size={13} fill="#f43f5e" /> 즐겨찾기
-              </button>
-              <button
-                onClick={handleWriteDevotion}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  background: 'var(--accent-gold)',
-                  color: '#1a1a2e',
+            {/* 1행: 선택 구절 배지 + 형광펜 + 선택 해제 + 메뉴 숨기기(X) */}
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                <span style={{
                   fontSize: '0.78rem',
                   fontWeight: 800,
-                  border: 'none',
-                  cursor: 'pointer'
-                }}
-              >
-                묵상 쓰기
-              </button>
-              <button
-                onClick={handleMakeCard}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  background: 'rgba(255,255,255,0.08)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
+                  color: '#1a1400',
+                  background: 'var(--accent-gold)',
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  whiteSpace: 'nowrap',
+                }}>
+                  {selectedCount}절 선택
+                </span>
+
+                {/* 하이라이트 색상 */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '3px 7px',
+                  borderRadius: '999px',
+                  background: 'rgba(255,255,255,0.05)',
                   border: '1px solid var(--glass-border)',
-                  cursor: 'pointer'
-                }}
-              >
-                말씀 카드
-              </button>
+                }}>
+                  {HIGHLIGHT_COLORS.map(hc => (
+                    <button
+                      key={hc.name}
+                      onClick={() => {
+                        Object.keys(selectedVerses).forEach(r => toggleHighlight(r, hc.color));
+                        clearSelectedVerses();
+                      }}
+                      style={{
+                        width: '18px',
+                        height: '18px',
+                        borderRadius: '50%',
+                        background: hc.color,
+                        border: '1px solid rgba(255,255,255,0.28)',
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                      title={`${hc.name} 하이라이트`}
+                    />
+                  ))}
+                  <button
+                    onClick={() => {
+                      Object.keys(selectedVerses).forEach(r => removeHighlight(r));
+                      clearSelectedVerses();
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--text-secondary)',
+                      cursor: 'pointer',
+                      padding: '1px 2px',
+                      display: 'flex',
+                      alignItems: 'center',
+                    }}
+                    title="하이라이트 지우기"
+                  >
+                    <Eraser size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  onClick={clearSelectedVerses}
+                  style={{
+                    padding: '4px 9px',
+                    borderRadius: '999px',
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid var(--glass-border)',
+                    color: 'var(--text-secondary)',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  선택 해제
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsSelectionMenuHidden(true)}
+                  title="선택은 유지하고 메뉴만 숨기기"
+                  style={{
+                    width: '26px',
+                    height: '26px',
+                    borderRadius: '50%',
+                    background: 'rgba(255,255,255,0.06)',
+                    border: 'none',
+                    color: 'var(--text-secondary)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+
+            {/* 2행: 정돈된 3x2 기능 버튼 그리드 */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: '6px',
+            }}>
               <button
-                onClick={handleMemorize}
+                type="button"
+                onClick={handleFavoriteSelected}
                 style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  background: 'rgba(255,255,255,0.08)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.78rem',
+                  padding: '8px 6px',
+                  borderRadius: '11px',
+                  background: 'rgba(244,63,94,0.14)',
+                  color: '#fb7185',
+                  fontSize: '0.76rem',
                   fontWeight: 700,
-                  border: '1px solid var(--glass-border)',
-                  cursor: 'pointer'
-                }}
-              >
-                암송 훈련
-              </button>
-              <button
-                onClick={handleSpeakSelected}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  background: isReadingChapter && ttsMode === 'selected'
-                    ? 'rgba(239, 68, 68, 0.22)'
-                    : 'rgba(16, 185, 129, 0.16)',
-                  color: isReadingChapter && ttsMode === 'selected' ? '#f87171' : '#34d399',
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
-                  border: `1px solid ${isReadingChapter && ttsMode === 'selected' ? 'rgba(239, 68, 68, 0.45)' : 'rgba(16, 185, 129, 0.38)'}`,
+                  border: '1px solid rgba(244,63,94,0.3)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '4px'
+                  justifyContent: 'center',
+                  gap: '5px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Heart size={13} fill="#fb7185" /> 즐겨찾기
+              </button>
+              <button
+                type="button"
+                onClick={handleWriteDevotion}
+                style={{
+                  padding: '8px 6px',
+                  borderRadius: '11px',
+                  background: 'linear-gradient(135deg, var(--accent-gold), #c99a1e)',
+                  color: '#1a1400',
+                  fontSize: '0.76rem',
+                  fontWeight: 800,
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Edit3 size={13} /> 묵상 쓰기
+              </button>
+              <button
+                type="button"
+                onClick={handleMakeCard}
+                style={{
+                  padding: '8px 6px',
+                  borderRadius: '11px',
+                  background: 'rgba(255,255,255,0.07)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  border: '1px solid var(--glass-border)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Image size={13} /> 말씀 카드
+              </button>
+              <button
+                type="button"
+                onClick={handleMemorize}
+                style={{
+                  padding: '8px 6px',
+                  borderRadius: '11px',
+                  background: 'rgba(255,255,255,0.07)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  border: '1px solid var(--glass-border)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Brain size={13} /> 암송 훈련
+              </button>
+              <button
+                type="button"
+                onClick={handleSpeakSelected}
+                style={{
+                  padding: '8px 6px',
+                  borderRadius: '11px',
+                  background: isReadingChapter && ttsMode === 'selected'
+                    ? 'rgba(239, 68, 68, 0.2)'
+                    : 'rgba(16, 185, 129, 0.14)',
+                  color: isReadingChapter && ttsMode === 'selected' ? '#f87171' : '#34d399',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  border: `1px solid ${isReadingChapter && ttsMode === 'selected' ? 'rgba(239, 68, 68, 0.42)' : 'rgba(16, 185, 129, 0.34)'}`,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {isReadingChapter && ttsMode === 'selected' ? <VolumeX size={13} /> : <Volume2 size={13} />}
                 {isReadingChapter && ttsMode === 'selected' ? '낭독 중지' : '말씀 듣기'}
               </button>
               <button
+                type="button"
                 onClick={() => setShowRelatedModal(true)}
                 style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  background: 'rgba(59, 130, 246, 0.16)',
+                  padding: '8px 6px',
+                  borderRadius: '11px',
+                  background: 'rgba(59, 130, 246, 0.14)',
                   color: '#60a5fa',
-                  fontSize: '0.78rem',
+                  fontSize: '0.76rem',
                   fontWeight: 700,
-                  border: '1px solid rgba(59, 130, 246, 0.38)',
+                  border: '1px solid rgba(59, 130, 246, 0.34)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '4px'
+                  justifyContent: 'center',
+                  gap: '5px',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 <Video size={13} /> 관련 말씀
               </button>
             </div>
+          </motion.div>
+        )}
 
+        {/* ── 메뉴만 숨긴 상태일 때: 우측 하단 초소형 미니 칩 (구절 선택 유지 + 메뉴 재열기/해제) ── */}
+        {selectedCount > 0 && isSelectionMenuHidden && (
+          <motion.div
+            key="selection-menu-mini"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            style={{
+              position: 'fixed',
+              bottom: 'calc(var(--bottomnav-height, 64px) + 14px)',
+              right: '14px',
+              zIndex: 1000,
+              display: 'flex',
+              alignItems: 'center',
+              background: 'color-mix(in srgb, var(--bg-secondary) 94%, transparent)',
+              backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+              border: '1px solid rgba(212, 175, 55, 0.45)',
+              borderRadius: '999px',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.42)',
+              overflow: 'hidden',
+            }}
+          >
             <button
-              onClick={() => {
-                if (isReadingChapter && ttsMode === 'selected') stopChapterTTS();
-                setSelectedVerses({});
-              }}
+              type="button"
+              onClick={() => setIsSelectionMenuHidden(false)}
               style={{
+                padding: '7px 12px',
                 background: 'none',
                 border: 'none',
-                color: 'var(--text-secondary)',
+                color: 'var(--accent-gold)',
+                fontSize: '0.78rem',
+                fontWeight: 800,
                 cursor: 'pointer',
-                padding: '4px'
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
               }}
             >
-              <X size={16} />
+              <Sparkles size={13} /> {selectedCount}절 선택됨 · 메뉴
+            </button>
+            <button
+              type="button"
+              onClick={clearSelectedVerses}
+              title="선택 구절 모두 해제"
+              style={{
+                padding: '7px 10px 7px 6px',
+                background: 'rgba(255,255,255,0.05)',
+                border: 'none',
+                borderLeft: '1px solid var(--glass-border)',
+                color: 'var(--text-secondary)',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              해제
             </button>
           </motion.div>
         )}
