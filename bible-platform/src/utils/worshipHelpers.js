@@ -1,3 +1,5 @@
+import { resolveCcmSongs } from '../data/ccmLyricsData.js';
+
 /**
  * 찬송가 가사 표시 리스트 구성 (절, 후렴, chorusByVerse, startsWithChorus, 도입부, 아멘 정리)
  * Hymns.jsx와 LivePlayerTabs.jsx에서 공용으로 사용
@@ -40,16 +42,83 @@ export function getHymnDisplayList(hymn) {
 }
 
 /**
- * 주보 예배 순서 한 행을 분석해 찬송가/교독문/신앙고백/성경 본문 대상을 반환
+ * 주보 예배 순서 한 행을 분석해 찬송가/CCM/교독문/신앙고백/성경 본문 대상을 반환
  */
-export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creeds = [], books = [] }) {
+export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creeds = [], books = [], ccmList = [] }) {
   const typeStr = String(item?.type || '').trim();
   const contentStr = String(item?.content || '').trim();
   const combined = `${typeStr} ${contentStr}`;
 
-  // 1. 찬송가 / 송영
-  if (/찬송|송영|창송/.test(typeStr) && contentStr) {
-    const nums = contentStr.match(/\d+/g);
+  // 1. 교독문 (성경 말씀으로 잘못 빠지지 않도록 최우선 분기)
+  if (typeStr.includes('교독') || contentStr.includes('교독문')) {
+    const numMatch = contentStr.match(/(\d+)/);
+    const requestedNum = numMatch ? Number(numMatch[1]) : null;
+    const byNum = requestedNum ? readings.find(r => Number(r.num) === requestedNum) : null;
+
+    const norm = (s) => String(s || '').replace(/[\s()[\].,·:;-]/g, '');
+    const normContent = norm(contentStr);
+
+    // contentStr 에 '시편 100편' 같은 장 표기가 명시된 경우 확인
+    const explicitBookMatch = [...books]
+      .sort((a, b) => b.name.length - a.name.length)
+      .find(b => contentStr.includes(b.name));
+    let explicitRefToken = null;
+    if (explicitBookMatch) {
+      const chMatch = contentStr.split(explicitBookMatch.name)[1]?.match(/(\d+)/);
+      if (chMatch) {
+        explicitRefToken = `${explicitBookMatch.name}${chMatch[1]}`;
+      }
+    }
+
+    const byScriptureOrTitle = readings.find(r => {
+      const normSc = norm(r.scripture);
+      const normTitle = norm(r.title);
+      if (explicitRefToken && normSc.includes(norm(explicitRefToken))) return true;
+      return (normSc && normContent.includes(normSc)) || (normTitle && normContent.includes(normTitle));
+    }) || null;
+
+    let reading = null;
+    if (byNum && explicitRefToken && !norm(byNum.scripture).includes(norm(explicitRefToken)) && byScriptureOrTitle) {
+      // 구 통일찬송가 번호(예: 24. 시편 100편) 등으로 번호와 본문이 어긋난 경우 본문 일치 교독문 우선
+      reading = byScriptureOrTitle;
+    } else {
+      reading = byNum || byScriptureOrTitle || null;
+    }
+
+    if (reading) {
+      return {
+        kind: 'reading',
+        reading,
+        label: `📖 교독문 ${reading.num}번`,
+        color: '#d8b4fe',
+        bg: 'rgba(168, 85, 247, 0.18)',
+        border: 'rgba(168, 85, 247, 0.45)',
+      };
+    }
+
+    // 교독문 목록에 없는 경우에도 절대 성경 말씀(kind: 'bible')으로 떨어지지 않고 교독문 안내로 반환
+    return {
+      kind: 'reading',
+      isFallback: true,
+      reading: {
+        num: requestedNum || '',
+        title: contentStr || '성시교독',
+        scripture: contentStr || '교독문',
+        parts: [],
+        isFallback: true,
+      },
+      label: requestedNum ? `📖 교독문 ${requestedNum}번` : '📖 교독문 보기',
+      color: '#d8b4fe',
+      bg: 'rgba(168, 85, 247, 0.18)',
+      border: 'rgba(168, 85, 247, 0.45)',
+    };
+  }
+
+  // 2. 찬송가 / 송영 (1~645장 번호가 있는 경우 우선; CCM/준비찬양 행 제외)
+  const isPrepOrCcmRow = /준비찬양|CCM|복음성가/i.test(typeStr) || /\bCCM\b|복음성가/i.test(contentStr);
+  if (!isPrepOrCcmRow && /찬송|송영|창송/.test(typeStr) && contentStr) {
+    const explicitJang = contentStr.match(/(\d+)\s*장/);
+    const nums = explicitJang ? [explicitJang[1]] : (!/^\s*\d+\s*\.\s*[^\d]/.test(contentStr) ? contentStr.match(/\d+/g) : null);
     if (nums && nums.length > 0) {
       const hymnNum = parseInt(nums[0], 10);
       const altNum = nums[1] ? parseInt(nums[1], 10) : null;
@@ -73,29 +142,33 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
     }
   }
 
-  // 2. 교독문
-  if (typeStr.includes('교독')) {
-    const numMatch = contentStr.match(/(\d+)/);
-    const reading =
-      (numMatch && readings.find(r => Number(r.num) === Number(numMatch[1]))) ||
-      readings.find(r =>
-        contentStr.replace(/\s+/g, '').includes(r.scripture.replace(/\s+/g, '')) ||
-        contentStr.replace(/\s+/g, '').includes(r.title.replace(/\s+/g, ''))
-      ) ||
-      null;
-    if (reading) {
+  // 3. CCM / 파송의 노래 / 준비찬양 / 찬양 / 결단찬양 / 봉헌송 / 특송
+  const isPraiseRow = /찬양|찬송|송영|특송|봉헌|헌금송|결단|파송|경배|준비/.test(typeStr) || combined.includes('파송의 노래');
+  if (isPraiseRow && contentStr) {
+    const songs = resolveCcmSongs(contentStr, ccmList);
+    const choirOnlyRe = /^(?:성가대|찬양대|찬양팀|중창단|합창단|솔리스트|특송|임마누엘|호산나|시온|할렐루야|갈릴리|샤론|글로리아|여호수아|청년부|학생부|유초등부|유치부|여선교회|남선교회|다같이)\s*(?:찬양대|성가대|찬양팀|중창단|합창단)?$/;
+    const hasMatched = songs.some(s => s.isMatched);
+    const hasSongTitleCandidate = songs.some(s => !choirOnlyRe.test(s.displayTitle));
+    const explicitlySongType = /준비찬양|파송|결단|복음성가|CCM/i.test(typeStr) || combined.includes('파송');
+
+    if (songs.length > 0 && (hasMatched || explicitlySongType || hasSongTitleCandidate)) {
       return {
-        kind: 'reading',
-        reading,
-        label: `📖 교독문 ${reading.num}번`,
-        color: '#d8b4fe',
-        bg: 'rgba(168, 85, 247, 0.18)',
-        border: 'rgba(168, 85, 247, 0.45)',
+        kind: 'ccm',
+        songs,
+        primarySong: songs[0],
+        hasLyrics: hasMatched,
+        title: typeStr.replace(/^※\s*/, '') || '찬양 가사',
+        label: hasMatched
+          ? (songs.length > 1 ? `🎤 가사 (${songs.length}곡)` : '🎤 가사 보기')
+          : (songs.length > 1 ? `🎤 찬양 (${songs.length}곡)` : '🎤 가사 보기'),
+        color: '#f9a8d4',
+        bg: 'rgba(236, 72, 153, 0.16)',
+        border: 'rgba(236, 72, 153, 0.42)',
       };
     }
   }
 
-  // 3. 신앙고백 / 주기도문 / 십계명
+  // 4. 신앙고백 / 주기도문 / 십계명
   const creedMatch =
     (combined.includes('사도신경') || combined.includes('신앙고백') || combined.includes('신앙 고백'))
       ? creeds.find(c => c.id === 'apostles_creed')
@@ -116,7 +189,7 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
     };
   }
 
-  // 4. 성경 봉독 / 말씀 본문 (장 및 절/범위/복수 절까지 정교하게 추출)
+  // 5. 성경 봉독 / 말씀 본문 (장 및 절/범위/복수 절까지 정교하게 추출)
   if ((/성경|봉독|말씀/.test(typeStr) || /[가-힣]+\s*\d+\s*[:장편]/.test(contentStr)) && contentStr) {
     const candidates = [...books].sort((a, b) => b.name.length - a.name.length);
     let matchedBook = candidates.find(b => contentStr.includes(b.name));

@@ -13,9 +13,23 @@ function resolveInitialNavigation(st) {
   }
   if (st.tab === 'worship') {
     let worshipTarget = null;
-    if (st.readingNum) {
-      const foundReading = RESPONSIVE_READINGS.find(r => Number(r.num) === Number(st.readingNum));
-      if (foundReading) worshipTarget = { kind: 'reading', data: foundReading };
+    if (st.readingNum || st.readingTitle) {
+      const foundReading = st.readingNum
+        ? RESPONSIVE_READINGS.find(r => Number(r.num) === Number(st.readingNum))
+        : null;
+      if (foundReading) {
+        worshipTarget = { kind: 'reading', data: foundReading };
+      } else {
+        worshipTarget = {
+          kind: 'reading',
+          data: {
+            num: st.readingNum || '-',
+            title: st.readingTitle || '성시교독',
+            scripture: st.readingScripture || st.readingTitle || '교독문',
+            parts: [],
+          },
+        };
+      }
     } else if (st.creedId) {
       const foundCreed = WORSHIP_CREEDS.find(c => c.id === st.creedId);
       if (foundCreed) worshipTarget = { kind: 'creed', data: foundCreed };
@@ -1051,7 +1065,7 @@ export default function Hymns() {
                       </p>
                     ))}
                   </div>
-                ) : (
+                ) : selectedWorshipText.data.parts?.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                     {selectedWorshipText.data.parts.map((part, i) => {
                       const isCongregation = part.role === '회중';
@@ -1089,6 +1103,10 @@ export default function Hymns() {
                         </div>
                       );
                     })}
+                  </div>
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '28px 12px', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+                    해당 번호의 교독문 본문이 기본 목록(1~137번)에 없습니다. 창을 닫고 교독문 전체 목록에서 찾아보실 수 있습니다.
                   </div>
                 )}
               </div>
