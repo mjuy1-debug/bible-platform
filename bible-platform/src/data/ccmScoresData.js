@@ -712,12 +712,12 @@ export const CCM_SCORES = [
   },
   {
     "code": "37-1",
-    "title": "사랑하셔서 오시였네",
+    "title": "사랑은 주께 속한 것",
     "scoreImage": "ccm-scores/37-1.webp"
   },
   {
     "code": "37-2",
-    "title": "사랑은 주께 속한 것",
+    "title": "사랑하셔서 오시였네",
     "scoreImage": "ccm-scores/37-2.webp"
   },
   {
