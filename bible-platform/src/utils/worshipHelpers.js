@@ -53,7 +53,7 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
   if (typeStr.includes('교독') || contentStr.includes('교독문')) {
     const numMatch =
       contentStr.match(/(?:교독문?|제)\s*(\d+)\s*(?:번|문)?/) ||
-      contentStr.match(/^\s*(\d+)\s*(?:번|문|\.(?!1절)|[-.\s]|$)/) ||
+      contentStr.match(/^\s*(\d+)(?!\.\s*1절)\s*(?:번|문|\.|[-\s]|$)/) ||
       contentStr.match(/(\d+)\s*(?:번|문)/);
     const requestedNum = numMatch ? Number(numMatch[1]) : null;
     const byNum = requestedNum ? readings.find(r => Number(r.num) === requestedNum) : null;
