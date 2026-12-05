@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { FileImage, Upload, Calendar, ZoomIn, X, ChevronLeft, Edit, Plus, Trash2, Save, FileText, Image as ImageIcon, ExternalLink } from 'lucide-react';
 import { db, storage } from '../services/firebase';
 import { collection, addDoc, onSnapshot, orderBy, query, serverTimestamp, deleteDoc, doc, updateDoc } from 'firebase/firestore';
@@ -89,7 +89,14 @@ const DEFAULT_AFTERNOON_ORDER = [
 export default function Bulletin() {
   const { currentUser, isAdmin, showToast } = useContext(UserContext);
   const navigate = useNavigate();
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const [bulletins, setBulletins] = useState([]);
+  const bulletinModalRef = useRef(null);
+  const pendingReopenIdRef = useRef(
+    location.state?.reopenBulletinId ||
+    (navigationType === 'POP' ? sessionStorage.getItem('active_bulletin_id') : null)
+  );
   
   // UI State
   const [isUploadMode, setIsUploadMode] = useState(false);
@@ -152,9 +159,74 @@ export default function Bulletin() {
       });
 
       setBulletins(list);
+
+      if (pendingReopenIdRef.current) {
+        const target = list.find(b => b.id === pendingReopenIdRef.current && b.isDigital);
+        if (target) {
+          pendingReopenIdRef.current = null;
+          setSelectedBulletin(target);
+          sessionStorage.setItem('active_bulletin_id', target.id);
+          const savedScroll = parseInt(sessionStorage.getItem('active_bulletin_scroll') || '0', 10);
+          if (savedScroll > 0) {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                if (bulletinModalRef.current) {
+                  bulletinModalRef.current.scrollTop = savedScroll;
+                }
+              });
+            });
+          }
+        }
+      }
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const reopenId = location.state?.reopenBulletinId;
+    if (!reopenId) {
+      if (navigationType === 'PUSH') {
+        sessionStorage.removeItem('active_bulletin_id');
+        sessionStorage.removeItem('active_bulletin_scroll');
+      }
+      return;
+    }
+    const target = bulletins.find(b => b.id === reopenId && b.isDigital);
+    if (target) {
+      pendingReopenIdRef.current = null;
+      setSelectedBulletin(target);
+      sessionStorage.setItem('active_bulletin_id', target.id);
+      const savedScroll = parseInt(sessionStorage.getItem('active_bulletin_scroll') || '0', 10);
+      if (savedScroll > 0) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (bulletinModalRef.current) {
+              bulletinModalRef.current.scrollTop = savedScroll;
+            }
+          });
+        });
+      }
+    } else {
+      pendingReopenIdRef.current = reopenId;
+    }
+  }, [location.state, navigationType, bulletins]);
+
+  const handleOpenBulletin = (bulletin) => {
+    if (bulletin.isDigital) {
+      sessionStorage.setItem('active_bulletin_id', bulletin.id);
+      sessionStorage.removeItem('active_bulletin_scroll');
+      setSelectedBulletin(bulletin);
+    } else {
+      setSelectedImage(bulletin.imageUrl);
+    }
+  };
+
+  const handleCloseBulletin = () => {
+    pendingReopenIdRef.current = null;
+    sessionStorage.removeItem('active_bulletin_id');
+    sessionStorage.removeItem('active_bulletin_scroll');
+    setSelectedBulletin(null);
+  };
 
   const handleCreateDigital = async (e) => {
     e.preventDefault();
@@ -279,7 +351,22 @@ export default function Bulletin() {
   };
 
   // --- 예배 순서 원터치 연동 헬퍼 (찬송가 / 교독문 / 신앙고백 / 성경 본문) ---
-  const resolveWorshipAction = (item) => {
+  const navigateFromBulletin = (path, state, bulletin) => {
+    if (bulletin?.id) {
+      sessionStorage.setItem('active_bulletin_id', bulletin.id);
+      sessionStorage.setItem('active_bulletin_scroll', String(bulletinModalRef.current?.scrollTop || 0));
+    }
+    navigate(path, {
+      state: {
+        ...state,
+        fromBulletin: true,
+        bulletinId: bulletin?.id,
+        bulletinTitle: bulletin?.title,
+      }
+    });
+  };
+
+  const resolveWorshipAction = (item, bulletin) => {
     const typeStr = String(item?.type || '').trim();
     const contentStr = String(item?.content || '').trim();
     const combined = `${typeStr} ${contentStr}`;
@@ -295,7 +382,7 @@ export default function Bulletin() {
             label: '🎵 찬송가 열기',
             color: '#b45309',
             bg: '#fef3c7',
-            onClick: () => navigate('/hymns', { state: { hymnNum, altNum } }),
+            onClick: () => navigateFromBulletin('/hymns', { hymnNum, altNum }, bulletin),
           };
         }
       }
@@ -314,7 +401,7 @@ export default function Bulletin() {
         label: '📖 교독문 보기',
         color: '#6b21a8',
         bg: '#f3e8ff',
-        onClick: () => navigate('/hymns', { state: { tab: 'worship', readingNum: matched?.num } }),
+        onClick: () => navigateFromBulletin('/hymns', { tab: 'worship', readingNum: matched?.num }, bulletin),
       };
     }
 
@@ -324,7 +411,7 @@ export default function Bulletin() {
         label: '🙏 사도신경',
         color: '#4a148c',
         bg: '#f3e8ff',
-        onClick: () => navigate('/hymns', { state: { tab: 'worship', creedId: 'apostles_creed' } }),
+        onClick: () => navigateFromBulletin('/hymns', { tab: 'worship', creedId: 'apostles_creed' }, bulletin),
       };
     }
     if (combined.includes('주기도문')) {
@@ -332,7 +419,7 @@ export default function Bulletin() {
         label: '🙏 주기도문',
         color: '#4a148c',
         bg: '#f3e8ff',
-        onClick: () => navigate('/hymns', { state: { tab: 'worship', creedId: 'lords_prayer' } }),
+        onClick: () => navigateFromBulletin('/hymns', { tab: 'worship', creedId: 'lords_prayer' }, bulletin),
       };
     }
     if (combined.includes('십계명')) {
@@ -340,7 +427,7 @@ export default function Bulletin() {
         label: '📜 십계명',
         color: '#4a148c',
         bg: '#f3e8ff',
-        onClick: () => navigate('/hymns', { state: { tab: 'worship', creedId: 'ten_commandments' } }),
+        onClick: () => navigateFromBulletin('/hymns', { tab: 'worship', creedId: 'ten_commandments' }, bulletin),
       };
     }
 
@@ -364,7 +451,7 @@ export default function Bulletin() {
           label: `📖 ${matchedBook.shortName || matchedBook.name} ${chapter}장`,
           color: '#1d4ed8',
           bg: '#dbeafe',
-          onClick: () => navigate('/read', { state: { bookName: matchedBook.name, chapter } }),
+          onClick: () => navigateFromBulletin('/read', { bookName: matchedBook.name, chapter }, bulletin),
         };
       }
     }
@@ -413,7 +500,7 @@ export default function Bulletin() {
                 <table style={{ width: '100%', fontSize: 'clamp(0.84rem, 2.3vw, 0.94rem)', borderCollapse: 'collapse' }}>
                   <tbody>
                     {bulletin.worshipOrder?.map((item, idx) => {
-                      const action = resolveWorshipAction(item);
+                      const action = resolveWorshipAction(item, bulletin);
                       return (
                         <tr key={idx} style={{ borderBottom: '1px dashed #eee' }}>
                           <td style={{ padding: '8px 4px', width: '28%', fontWeight: item.type.includes('※') ? 'bold' : 'normal', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.type}</td>
@@ -463,7 +550,7 @@ export default function Bulletin() {
                   <table style={{ width: '100%', fontSize: 'clamp(0.84rem, 2.3vw, 0.94rem)', borderCollapse: 'collapse' }}>
                     <tbody>
                       {bulletin.afternoonOrder.map((item, idx) => {
-                        const action = resolveWorshipAction(item);
+                        const action = resolveWorshipAction(item, bulletin);
                         return (
                           <tr key={idx} style={{ borderBottom: '1px dashed #eee' }}>
                             <td style={{ padding: '8px 4px', width: '28%', fontWeight: item.type.includes('※') ? 'bold' : 'normal', verticalAlign: 'top', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.45 }}>{item.type}</td>
@@ -765,7 +852,7 @@ export default function Bulletin() {
               animate={{ opacity: 1, scale: 1 }}
               whileHover={{ y: -5 }}
               style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', borderRadius: '16px', overflow: 'hidden', cursor: 'pointer', display: 'flex', flexDirection: 'column' }}
-              onClick={() => bulletin.isDigital ? setSelectedBulletin(bulletin) : setSelectedImage(bulletin.imageUrl)}
+              onClick={() => handleOpenBulletin(bulletin)}
             >
               {bulletin.isDigital ? (
                 <div style={{
@@ -874,13 +961,14 @@ export default function Bulletin() {
       <AnimatePresence>
         {selectedBulletin && (
           <motion.div 
+            ref={bulletinModalRef}
             initial={{ opacity: 0 }} 
             animate={{ opacity: 1 }} 
             exit={{ opacity: 0 }}
             style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'var(--bg-primary)', zIndex: 2000, overflowY: 'auto' }}
           >
             <div style={{ position: 'sticky', top: 0, background: 'var(--glass-bg)', backdropFilter: 'blur(10px)', padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--glass-border)', zIndex: 10 }}>
-              <button onClick={() => setSelectedBulletin(null)} style={{ background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold' }}>
+              <button onClick={handleCloseBulletin} style={{ background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold' }}>
                 <ChevronLeft /> 뒤로 가기
               </button>
             </div>

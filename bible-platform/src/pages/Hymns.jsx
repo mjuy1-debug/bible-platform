@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useLocation } from 'react-router-dom';
-import { Music, Search, Heart, Share2, Copy, X, BookOpen } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Music, Search, Heart, Share2, Copy, X, BookOpen, ChevronLeft, FileText } from 'lucide-react';
 import { TONGL_HYMNS, HYMN_CATEGORIES } from '../data/hymnsData';
 import { WORSHIP_CREEDS, RESPONSIVE_READINGS } from '../data/worshipTextsData';
 import { UserContext } from '../context/UserContext';
@@ -42,7 +42,13 @@ function resolveInitialNavigation(st) {
 export default function Hymns() {
   const { showToast } = useContext(UserContext);
   const location = useLocation();
+  const navigate = useNavigate();
   const [handledLocationKey, setHandledLocationKey] = useState(location.key);
+  const [bulletinContext, setBulletinContext] = useState(() =>
+    location.state?.fromBulletin
+      ? { bulletinId: location.state.bulletinId || null, bulletinTitle: location.state.bulletinTitle || '주일 주보' }
+      : null
+  );
   const [activeVersion, setActiveVersion] = useState(() => resolveInitialNavigation(location.state).activeVersion); // 'old' (통일찬송가) | 'new' (새찬송가) | 'worship' (교독문·신앙고백)
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('전체');
@@ -68,6 +74,11 @@ export default function Hymns() {
       setActiveVersion(next.activeVersion);
       setSelectedWorshipText(next.selectedWorshipText);
       setSelectedHymn(next.selectedHymn);
+      setBulletinContext(
+        location.state.fromBulletin
+          ? { bulletinId: location.state.bulletinId || null, bulletinTitle: location.state.bulletinTitle || '주일 주보' }
+          : null
+      );
       if (next.selectedHymn) {
         setViewMode('lyrics');
         setScoreZoom(false);
@@ -75,6 +86,30 @@ export default function Hymns() {
       }
     }
   }
+
+  const handleReturnToBulletin = () => {
+    navigate('/bulletin', {
+      state: {
+        reopenBulletinId: bulletinContext?.bulletinId || null,
+      }
+    });
+  };
+
+  const handleCloseHymnModal = () => {
+    if (bulletinContext) {
+      handleReturnToBulletin();
+    } else {
+      setSelectedHymn(null);
+    }
+  };
+
+  const handleCloseWorshipModal = () => {
+    if (bulletinContext) {
+      handleReturnToBulletin();
+    } else {
+      setSelectedWorshipText(null);
+    }
+  };
 
   // 즐겨찾기 토글
   const toggleFavorite = (hymnNum, e) => {
@@ -204,6 +239,39 @@ export default function Hymns() {
 
   return (
     <div style={{ paddingBottom: '3rem', maxWidth: '880px', margin: '0 auto' }}>
+      {/* 주보에서 진입한 경우 상단 원클릭 복귀 배너 */}
+      {bulletinContext && (
+        <button
+          type="button"
+          onClick={handleReturnToBulletin}
+          style={{
+            width: '100%',
+            marginBottom: '1rem',
+            padding: '10px 14px',
+            borderRadius: '14px',
+            border: '1px solid rgba(212,175,55,0.45)',
+            background: 'linear-gradient(135deg, rgba(212,175,55,0.16), rgba(212,175,55,0.06))',
+            color: 'var(--accent-gold)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+            cursor: 'pointer',
+            fontWeight: 700,
+            fontSize: '0.88rem',
+            textAlign: 'left',
+          }}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <ChevronLeft size={18} />
+            <span>방금 보던 주보로 돌아가기</span>
+          </span>
+          <span style={{ fontSize: '0.75rem', opacity: 0.85, display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <FileText size={13} /> 다음 예배 순서 보기
+          </span>
+        </button>
+      )}
+
       {/* 1. 상단 타이틀 & 소개 문구 */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div style={{ flex: '1 1 280px', minWidth: 0 }}>
@@ -499,7 +567,7 @@ export default function Hymns() {
               display: 'flex', justifyContent: 'center', alignItems: 'center',
               padding: '16px', backdropFilter: 'blur(6px)'
             }}
-            onClick={() => setSelectedHymn(null)}
+            onClick={handleCloseHymnModal}
           >
             <motion.div
               initial={{ scale: 0.95, y: 20 }}
@@ -546,12 +614,36 @@ export default function Hymns() {
                   </p>
                 </div>
 
-                <button
-                  onClick={() => setSelectedHymn(null)}
-                  style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '6px' }}
-                >
-                  <X size={22} />
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {bulletinContext && (
+                    <button
+                      type="button"
+                      onClick={handleReturnToBulletin}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '5px 10px',
+                        borderRadius: '14px',
+                        background: 'var(--accent-gold)',
+                        color: '#111',
+                        border: 'none',
+                        fontSize: '12px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <ChevronLeft size={14} /> 주보로
+                    </button>
+                  )}
+                  <button
+                    onClick={handleCloseHymnModal}
+                    style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '6px' }}
+                  >
+                    <X size={22} />
+                  </button>
+                </div>
               </div>
 
               {/* 모달 툴바 (가사/악보 전환 & 폰트 조절 & 기능 버튼) */}
@@ -821,12 +913,33 @@ export default function Hymns() {
                   <Heart size={16} fill={favoriteHymns.includes(selectedHymn.num) ? '#ef4444' : 'none'} />
                   {favoriteHymns.includes(selectedHymn.num) ? '즐겨찾기 됨' : '즐겨찾기 추가'}
                 </button>
-                <button
-                  onClick={() => setSelectedHymn(null)}
-                  style={{ padding: '6px 18px', borderRadius: '16px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'var(--text-primary)', fontSize: '13px', cursor: 'pointer', fontWeight: 600 }}
-                >
-                  닫기
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {bulletinContext ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedHymn(null)}
+                        style={{ padding: '6px 12px', borderRadius: '16px', background: 'rgba(255,255,255,0.08)', border: 'none', color: 'var(--text-secondary)', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}
+                      >
+                        전체 목록
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleReturnToBulletin}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '7px 16px', borderRadius: '16px', background: 'var(--accent-gold)', border: 'none', color: '#111', fontSize: '13px', cursor: 'pointer', fontWeight: 800 }}
+                      >
+                        <ChevronLeft size={15} /> 주보로 돌아가기
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => setSelectedHymn(null)}
+                      style={{ padding: '6px 18px', borderRadius: '16px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'var(--text-primary)', fontSize: '13px', cursor: 'pointer', fontWeight: 600 }}
+                    >
+                      닫기
+                    </button>
+                  )}
+                </div>
               </div>
             </motion.div>
           </motion.div>
@@ -846,7 +959,7 @@ export default function Hymns() {
               display: 'flex', justifyContent: 'center', alignItems: 'center',
               padding: '16px', backdropFilter: 'blur(6px)'
             }}
-            onClick={() => setSelectedWorshipText(null)}
+            onClick={handleCloseWorshipModal}
           >
             <motion.div
               initial={{ scale: 0.95, y: 20 }}
@@ -889,12 +1002,36 @@ export default function Hymns() {
                       : selectedWorshipText.data.scripture}
                   </p>
                 </div>
-                <button
-                  onClick={() => setSelectedWorshipText(null)}
-                  style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '6px' }}
-                >
-                  <X size={22} />
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {bulletinContext && (
+                    <button
+                      type="button"
+                      onClick={handleReturnToBulletin}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '5px 10px',
+                        borderRadius: '14px',
+                        background: 'var(--accent-gold)',
+                        color: '#111',
+                        border: 'none',
+                        fontSize: '12px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <ChevronLeft size={14} /> 주보로
+                    </button>
+                  )}
+                  <button
+                    onClick={handleCloseWorshipModal}
+                    style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '6px' }}
+                  >
+                    <X size={22} />
+                  </button>
+                </div>
               </div>
 
               {/* 폰트 조절 + 복사 툴바 */}
@@ -993,13 +1130,32 @@ export default function Hymns() {
                 )}
               </div>
 
-              <div style={{ padding: '12px 20px', borderTop: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'flex-end' }}>
-                <button
-                  onClick={() => setSelectedWorshipText(null)}
-                  style={{ padding: '6px 18px', borderRadius: '16px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'var(--text-primary)', fontSize: '13px', cursor: 'pointer', fontWeight: 600 }}
-                >
-                  닫기
-                </button>
+              <div style={{ padding: '12px 20px', borderTop: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                {bulletinContext ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedWorshipText(null)}
+                      style={{ padding: '6px 12px', borderRadius: '16px', background: 'rgba(255,255,255,0.08)', border: 'none', color: 'var(--text-secondary)', fontSize: '12px', cursor: 'pointer', fontWeight: 600 }}
+                    >
+                      전체 목록
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleReturnToBulletin}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '7px 16px', borderRadius: '16px', background: 'var(--accent-gold)', border: 'none', color: '#111', fontSize: '13px', cursor: 'pointer', fontWeight: 800 }}
+                    >
+                      <ChevronLeft size={15} /> 주보로 돌아가기
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => setSelectedWorshipText(null)}
+                    style={{ padding: '6px 18px', borderRadius: '16px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'var(--text-primary)', fontSize: '13px', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    닫기
+                  </button>
+                )}
               </div>
             </motion.div>
           </motion.div>

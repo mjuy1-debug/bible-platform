@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Search, X,
   AlertTriangle, RefreshCw, PlayCircle, Share2, Heart, Eraser, Edit3, Image, Brain, Map as MapIcon,
-  Globe, Volume2, VolumeX, BookMarked, Sparkles, HelpCircle
+  Globe, Volume2, VolumeX, BookMarked, Sparkles, HelpCircle, FileText
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { UserContext } from '../context/UserContext';
@@ -602,8 +602,45 @@ const Read = () => {
     );
   };
 
+  const bulletinContext = location.state?.fromBulletin
+    ? { bulletinId: location.state.bulletinId || null, bulletinTitle: location.state.bulletinTitle || '주일 주보' }
+    : null;
+
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ maxWidth: '1040px', margin: '0 auto', paddingBottom: '3rem' }}>
+
+      {/* 주보 예배 순서에서 본문 보기로 진입한 경우 원클릭 복귀 배너 */}
+      {bulletinContext && (
+        <button
+          type="button"
+          onClick={() => navigate('/bulletin', { state: { reopenBulletinId: bulletinContext.bulletinId } })}
+          style={{
+            width: '100%',
+            marginBottom: '0.9rem',
+            padding: '10px 14px',
+            borderRadius: '14px',
+            border: '1px solid rgba(212,175,55,0.45)',
+            background: 'linear-gradient(135deg, rgba(212,175,55,0.16), rgba(212,175,55,0.06))',
+            color: 'var(--accent-gold)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+            cursor: 'pointer',
+            fontWeight: 700,
+            fontSize: '0.88rem',
+            textAlign: 'left',
+          }}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <ChevronLeft size={18} />
+            <span>방금 보던 주보로 돌아가기</span>
+          </span>
+          <span style={{ fontSize: '0.75rem', opacity: 0.85, display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <FileText size={13} /> 다음 예배 순서 보기
+          </span>
+        </button>
+      )}
 
       {/* ── Top Nav Bar ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
