@@ -116,8 +116,8 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
     };
   }
 
-  // 4. 성경 봉독 / 말씀 본문 (장 및 선택적 절 범위까지 추출)
-  if ((/성경|봉독|말씀/.test(typeStr) || /[가-힣]+\s*\d+\s*[:장]/.test(contentStr)) && contentStr) {
+  // 4. 성경 봉독 / 말씀 본문 (장 및 절/범위/복수 절까지 정교하게 추출)
+  if ((/성경|봉독|말씀/.test(typeStr) || /[가-힣]+\s*\d+\s*[:장편]/.test(contentStr)) && contentStr) {
     const candidates = [...books].sort((a, b) => b.name.length - a.name.length);
     let matchedBook = candidates.find(b => contentStr.includes(b.name));
     if (!matchedBook) {
@@ -129,15 +129,49 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
       });
     }
     if (matchedBook) {
-      const afterBook = contentStr.split(matchedBook.name)[1] || contentStr.split(matchedBook.shortName)[1] || contentStr;
-      const refMatch = afterBook.match(/(\d+)\s*(?:[:장]\s*(\d+)(?:\s*[-~]\s*(\d+))?)?/);
-      const rawCh = refMatch ? parseInt(refMatch[1], 10) : 1;
+      const bookToken = contentStr.includes(matchedBook.name) ? matchedBook.name : matchedBook.shortName;
+      const afterBook = contentStr.split(bookToken)[1] || contentStr;
+      const refHeader = afterBook.match(/(\d+)\s*(?:([:장편])\s*(.+))?/);
+      const rawCh = refHeader ? parseInt(refHeader[1], 10) : 1;
       const chapter = Math.min(Math.max(1, rawCh), matchedBook.chapters);
-      const startVerse = refMatch && refMatch[2] ? parseInt(refMatch[2], 10) : null;
-      const endVerse = refMatch && refMatch[3] ? parseInt(refMatch[3], 10) : startVerse;
-      const verseBadge = startVerse
-        ? (endVerse && endVerse > startVerse ? `:${startVerse}-${endVerse}` : `:${startVerse}`)
-        : '장';
+
+      let targetVerses = null;
+      let startVerse = null;
+      let endVerse = null;
+      let verseBadge = '장';
+
+      if (refHeader && refHeader[3]) {
+        // 괄호/부연설명 및 다른 장(:) 표기 이전의 절 문자열만 추출
+        let verseSpec = refHeader[3].split(/[()]/)[0].trim();
+        verseSpec = verseSpec.replace(/[-~]\s*\d+\s*[:장편].*$/, '').trim();
+        // 숫자와 구분자만 남기기 (예: "16절~21절, 25절" -> ["16-21", "25"])
+        const rangeMatches = [...verseSpec.matchAll(/(\d+)\s*(?:절)?(?:\s*[-~]\s*(\d+)\s*(?:절)?)?/g)];
+        // 한글 안내문구 숫자가 아닌 절 패턴인지 확인 (쉼표/물결/하이픈/절 구분)
+        const collected = [];
+        for (const rm of rangeMatches) {
+          const s = parseInt(rm[1], 10);
+          const e = rm[2] ? parseInt(rm[2], 10) : s;
+          if (!isNaN(s) && s >= 1 && s <= 176) {
+            const limitEnd = Math.min(Math.max(s, e), 176);
+            for (let v = s; v <= limitEnd; v++) {
+              if (!collected.includes(v)) collected.push(v);
+            }
+          }
+          // 다음 토큰에 쉼표(,)가 없으면 절 표현 종료 (뒤에 오는 일반 문장 숫자 무시)
+          const tail = verseSpec.slice(rm.index + rm[0].length).trim();
+          if (!tail.startsWith(',')) break;
+        }
+        if (collected.length > 0) {
+          targetVerses = collected;
+          startVerse = collected[0];
+          endVerse = collected[collected.length - 1];
+          verseBadge = collected.length === 1
+            ? `:${startVerse}`
+            : (endVerse - startVerse + 1 === collected.length)
+              ? `:${startVerse}-${endVerse}`
+              : `:${collected.join(',')}`;
+        }
+      }
 
       return {
         kind: 'bible',
@@ -145,6 +179,7 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
         chapter,
         startVerse,
         endVerse,
+        targetVerses,
         label: `📖 ${matchedBook.shortName || matchedBook.name} ${chapter}${verseBadge}`,
         color: '#93c5fd',
         bg: 'rgba(59, 130, 246, 0.18)',

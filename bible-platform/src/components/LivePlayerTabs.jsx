@@ -737,7 +737,11 @@ function InlineWorshipViewer({ target, nextTarget, onBack, onSelectTarget }) {
   if (!target) return null;
 
   const isHighlightedVerse = (vNum) => {
-    if (target.kind !== 'bible' || !target.startVerse || bibleChapter !== target.chapter) return false;
+    if (target.kind !== 'bible' || bibleChapter !== target.chapter) return false;
+    if (Array.isArray(target.targetVerses) && target.targetVerses.length > 0) {
+      return target.targetVerses.includes(Number(vNum));
+    }
+    if (!target.startVerse) return false;
     const end = target.endVerse || target.startVerse;
     return vNum >= target.startVerse && vNum <= end;
   };

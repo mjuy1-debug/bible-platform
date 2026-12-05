@@ -28,10 +28,11 @@ const Read = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // 1. Plan/Map/Search 페이지 등에서 location.state로 넘어온 경우
+  // 1. Plan/Map/Search/Bulletin 페이지 등에서 location.state로 넘어온 경우
   let initBook = null;
   let initChapter = 1;
   let initSelectedVerses = {};
+  let initTargetVerses = null;
 
   if (location.state?.bookId || location.state?.bookName) {
     initBook = BIBLE_BOOKS.find(b => 
@@ -39,14 +40,27 @@ const Read = () => {
       (location.state.bookName && (b.name === location.state.bookName || b.shortName === location.state.bookName))
     );
     initChapter = location.state?.chapter || 1;
+    if (Array.isArray(location.state?.targetVerses) && location.state.targetVerses.length > 0) {
+      initTargetVerses = location.state.targetVerses.map(Number);
+    } else if (location.state?.startVerse) {
+      const s = Number(location.state.startVerse);
+      const e = Number(location.state.endVerse || location.state.startVerse);
+      initTargetVerses = [];
+      for (let v = s; v <= e; v++) initTargetVerses.push(v);
+    } else if (location.state?.verse) {
+      initTargetVerses = [Number(location.state.verse)];
+    }
   } else if (location.state?.verseRef) {
     const match = location.state.verseRef.match(/(.+)\s(\d+):(\d+)/);
     if (match) {
       const bName = match[1].trim();
       initChapter = parseInt(match[2], 10);
+      initTargetVerses = [parseInt(match[3], 10)];
       initBook = BIBLE_BOOKS.find(b => b.name === bName || b.shortName === bName);
     }
   }
+
+  const hasExplicitNavigation = Boolean(location.state?.bookId || location.state?.bookName || location.state?.verseRef);
 
   // 2. location.state가 없으면 sessionStorage / localStorage에서 이전에 읽던 책/장 복원
   if (!initBook) {
@@ -66,19 +80,27 @@ const Read = () => {
     initChapter = 1;
   }
 
-  // 저장된 선택 구절 복원
-  try {
-    const savedVersesStr = sessionStorage.getItem('last_read_selected_verses');
-    if (savedVersesStr) {
-      const parsed = JSON.parse(savedVersesStr);
-      if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
-        const firstVal = Object.values(parsed)[0];
-        if (firstVal && (firstVal.bookId === initBook.id || firstVal.book === initBook.name) && Number(firstVal.chapter) === Number(initChapter)) {
-          initSelectedVerses = parsed;
+  // 저장된 선택 구절 복원 (외부에서 특정 장/절로 직접 이동한 경우에는 덮어쓰지 않음)
+  if (!hasExplicitNavigation) {
+    try {
+      const savedVersesStr = sessionStorage.getItem('last_read_selected_verses');
+      if (savedVersesStr) {
+        const parsed = JSON.parse(savedVersesStr);
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+          const firstVal = Object.values(parsed)[0];
+          if (firstVal && (firstVal.bookId === initBook.id || firstVal.book === initBook.name) && Number(firstVal.chapter) === Number(initChapter)) {
+            initSelectedVerses = parsed;
+          }
         }
       }
-    }
-  } catch (e) {}
+    } catch (e) {}
+  }
+
+  const pendingAutoSelectRef = useRef(
+    initTargetVerses && initBook
+      ? { bookId: initBook.id, chapter: initChapter, verses: initTargetVerses }
+      : null
+  );
 
   const [selectedBook, setSelectedBook] = useState(initBook);
   const [selectedChapter, setSelectedChapter] = useState(initChapter);
@@ -266,6 +288,40 @@ const Read = () => {
       ]);
       setVerses(korData || []);
       setEnglishVerses(engData || []);
+
+      // 주보/검색 등에서 특정 절 범위가 지정되어 진입한 경우 자동 선택 및 중앙 스크롤
+      const pending = pendingAutoSelectRef.current;
+      if (pending && pending.bookId === bookId && Number(pending.chapter) === Number(chapter) && Array.isArray(pending.verses) && pending.verses.length > 0 && korData?.length > 0) {
+        const bookObj = BIBLE_BOOKS.find(b => b.id === bookId);
+        const verseSet = new Set(pending.verses.map(Number));
+        const autoSelected = {};
+        let firstMatchedVerse = null;
+        korData.forEach(v => {
+          if (verseSet.has(Number(v.verse))) {
+            if (firstMatchedVerse === null) firstMatchedVerse = Number(v.verse);
+            const ref = `${bookObj?.shortName || bookObj?.name || bookId} ${chapter}:${v.verse}`;
+            autoSelected[ref] = {
+              ...v,
+              ref,
+              bookId,
+              book: bookObj?.name || bookId,
+              chapter,
+            };
+          }
+        });
+        pendingAutoSelectRef.current = null;
+        if (Object.keys(autoSelected).length > 0) {
+          setSelectedVerses(autoSelected);
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              const el = document.getElementById(`verse-${firstMatchedVerse}`);
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            });
+          });
+        }
+      }
     } catch (err) {
       setError(err.message || '성경 데이터를 불러올 수 없습니다.');
     } finally {

@@ -7,7 +7,9 @@ import { collection, addDoc, onSnapshot, orderBy, query, serverTimestamp, delete
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { UserContext } from '../context/UserContext';
 import { BIBLE_BOOKS } from '../data/bibleData';
-import { RESPONSIVE_READINGS } from '../data/worshipTextsData';
+import { TONGL_HYMNS } from '../data/hymnsData';
+import { WORSHIP_CREEDS, RESPONSIVE_READINGS } from '../data/worshipTextsData';
+import { matchWorshipOrderTarget } from '../utils/worshipHelpers';
 
 const STATIC_INFO = {
   basicLife: [
@@ -367,93 +369,67 @@ export default function Bulletin() {
   };
 
   const resolveWorshipAction = (item, bulletin) => {
-    const typeStr = String(item?.type || '').trim();
-    const contentStr = String(item?.content || '').trim();
-    const combined = `${typeStr} ${contentStr}`;
+    const target = matchWorshipOrderTarget(item, {
+      hymns: TONGL_HYMNS,
+      readings: RESPONSIVE_READINGS,
+      creeds: WORSHIP_CREEDS,
+      books: BIBLE_BOOKS,
+    });
 
-    // 1. 찬송가 / 송영
-    if (/찬송|송영|창송/.test(typeStr) && contentStr) {
-      const nums = contentStr.match(/\d+/g);
-      if (nums && nums.length > 0) {
-        const hymnNum = parseInt(nums[0], 10);
-        const altNum = nums[1] ? parseInt(nums[1], 10) : null;
-        if (hymnNum >= 1 && hymnNum <= 645) {
-          return {
-            label: '🎵 찬송가 열기',
-            color: '#b45309',
-            bg: '#fef3c7',
-            onClick: () => navigateFromBulletin('/hymns', { hymnNum, altNum }, bulletin),
-          };
-        }
+    if (!target) {
+      // 교독문 번호가 목록 외일 경우 교독문 전체 탭으로 이동
+      if (String(item?.type || '').includes('교독')) {
+        return {
+          label: '📖 교독문 보기',
+          color: '#6b21a8',
+          bg: '#f3e8ff',
+          onClick: () => navigateFromBulletin('/hymns', { tab: 'worship' }, bulletin),
+        };
       }
+      return null;
     }
 
-    // 2. 교독문
-    if (typeStr.includes('교독')) {
-      const numMatch = contentStr.match(/(\d+)/);
-      const matched =
-        (numMatch && RESPONSIVE_READINGS.find(r => Number(r.num) === Number(numMatch[1]))) ||
-        RESPONSIVE_READINGS.find(r =>
-          contentStr.replace(/\s+/g, '').includes(r.scripture.replace(/\s+/g, '')) ||
-          contentStr.replace(/\s+/g, '').includes(r.title.replace(/\s+/g, ''))
-        );
+    if (target.kind === 'hymn') {
+      return {
+        label: '🎵 찬송가 열기',
+        color: '#b45309',
+        bg: '#fef3c7',
+        onClick: () => navigateFromBulletin('/hymns', { hymnNum: target.hymnNum, altNum: target.altNum }, bulletin),
+      };
+    }
+
+    if (target.kind === 'reading') {
       return {
         label: '📖 교독문 보기',
         color: '#6b21a8',
         bg: '#f3e8ff',
-        onClick: () => navigateFromBulletin('/hymns', { tab: 'worship', readingNum: matched?.num }, bulletin),
+        onClick: () => navigateFromBulletin('/hymns', { tab: 'worship', readingNum: target.reading?.num }, bulletin),
       };
     }
 
-    // 3. 신앙고백 / 주기도문 / 십계명
-    if (combined.includes('사도신경') || combined.includes('신앙고백') || combined.includes('신앙 고백')) {
+    if (target.kind === 'creed') {
       return {
-        label: '🙏 사도신경',
+        label: target.creed.id === 'ten_commandments' ? '📜 십계명' : `🙏 ${target.creed.title}`,
         color: '#4a148c',
         bg: '#f3e8ff',
-        onClick: () => navigateFromBulletin('/hymns', { tab: 'worship', creedId: 'apostles_creed' }, bulletin),
-      };
-    }
-    if (combined.includes('주기도문')) {
-      return {
-        label: '🙏 주기도문',
-        color: '#4a148c',
-        bg: '#f3e8ff',
-        onClick: () => navigateFromBulletin('/hymns', { tab: 'worship', creedId: 'lords_prayer' }, bulletin),
-      };
-    }
-    if (combined.includes('십계명')) {
-      return {
-        label: '📜 십계명',
-        color: '#4a148c',
-        bg: '#f3e8ff',
-        onClick: () => navigateFromBulletin('/hymns', { tab: 'worship', creedId: 'ten_commandments' }, bulletin),
+        onClick: () => navigateFromBulletin('/hymns', { tab: 'worship', creedId: target.creed.id }, bulletin),
       };
     }
 
-    // 4. 성경 봉독 / 말씀 본문
-    if ((/성경|봉독|말씀/.test(typeStr) || /[가-힣]+\s*\d+\s*[:장]/.test(contentStr)) && contentStr) {
-      const candidates = [...BIBLE_BOOKS].sort((a, b) => b.name.length - a.name.length);
-      let matchedBook = candidates.find(b => contentStr.includes(b.name));
-      if (!matchedBook) {
-        const shortCandidates = [...BIBLE_BOOKS].sort((a, b) => (b.shortName || '').length - (a.shortName || '').length);
-        matchedBook = shortCandidates.find(b => {
-          if (!b.shortName) return false;
-          const re = new RegExp(`(?:^|\\s|\\()${b.shortName}\\s*\\d+`);
-          return re.test(contentStr);
-        });
-      }
-      if (matchedBook) {
-        const afterBook = contentStr.split(matchedBook.name)[1] || contentStr.split(matchedBook.shortName)[1] || contentStr;
-        const chMatch = afterBook.match(/(\d+)/);
-        const chapter = chMatch ? Math.min(Math.max(1, parseInt(chMatch[1], 10)), matchedBook.chapters) : 1;
-        return {
-          label: `📖 ${matchedBook.shortName || matchedBook.name} ${chapter}장`,
-          color: '#1d4ed8',
-          bg: '#dbeafe',
-          onClick: () => navigateFromBulletin('/read', { bookName: matchedBook.name, chapter }, bulletin),
-        };
-      }
+    if (target.kind === 'bible') {
+      return {
+        label: target.label,
+        color: '#1d4ed8',
+        bg: '#dbeafe',
+        onClick: () => navigateFromBulletin('/read', {
+          bookId: target.book.id,
+          bookName: target.book.name,
+          chapter: target.chapter,
+          startVerse: target.startVerse,
+          endVerse: target.endVerse,
+          targetVerses: target.targetVerses,
+        }, bulletin),
+      };
     }
 
     return null;
