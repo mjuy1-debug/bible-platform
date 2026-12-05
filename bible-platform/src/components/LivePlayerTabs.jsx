@@ -7,6 +7,8 @@ import {
 import { BIBLE_BOOKS } from '../data/bibleData';
 import { fetchChapter } from '../services/bibleService';
 import { TONGL_HYMNS } from '../data/hymnsData';
+import { WORSHIP_CREEDS, RESPONSIVE_READINGS } from '../data/worshipTextsData';
+import { getHymnDisplayList, matchWorshipOrderTarget } from '../utils/worshipHelpers';
 
 export const DEFAULT_CCM_TRACKS = [
   // ─── 🏆 인기 찬양팀 베스트 모음 ───
@@ -545,16 +547,44 @@ function HymnsTab() {
         {/* 가사 보기 */}
         {viewMode === 'lyrics' && (
           <div style={{ padding: '4px 0 20px' }}>
-            {(selected.lyrics || []).map((verse, i) =>
-              verse.startsWith('[') ? (
-                <p key={i} style={{ margin: '6px 0 2px', fontSize: '11.5px', fontWeight: 800, color: '#d4af37' }}>
-                  {verse}
-                </p>
-              ) : (
-                <div key={i} style={{ marginBottom: '14px', background: 'rgba(255,255,255,0.03)', padding: '10px 12px', borderRadius: '10px', borderLeft: '3px solid rgba(212,175,55,0.4)' }}>
-                  <span style={{ fontSize: '10px', color: 'rgba(212,175,55,0.7)', display: 'block', marginBottom: '3px', fontWeight: 800 }}>
-                    {i + 1}절
-                  </span>
+            {getHymnDisplayList(selected).map((item, i) => {
+              if (item.type === 'chorus') {
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      marginBottom: '12px',
+                      background: 'rgba(212,175,55,0.1)',
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      borderLeft: '3px solid #d4af37',
+                    }}
+                  >
+                    <span style={{ fontSize: '10px', color: '#d4af37', display: 'block', marginBottom: '3px', fontWeight: 800 }}>
+                      후렴
+                    </span>
+                    <p style={{ margin: 0, fontSize: `${fontSize}px`, color: '#fff', lineHeight: 1.75, fontWeight: 600, wordBreak: 'keep-all' }}>
+                      {item.text}
+                    </p>
+                  </div>
+                );
+              }
+              return (
+                <div
+                  key={i}
+                  style={{
+                    marginBottom: '12px',
+                    background: 'rgba(255,255,255,0.03)',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    borderLeft: '3px solid rgba(212,175,55,0.4)',
+                  }}
+                >
+                  {item.type === 'intro' && (
+                    <span style={{ fontSize: '10px', color: 'rgba(212,175,55,0.8)', display: 'block', marginBottom: '3px', fontWeight: 800 }}>
+                      도입
+                    </span>
+                  )}
                   <p
                     style={{
                       margin: 0,
@@ -562,14 +592,14 @@ function HymnsTab() {
                       color: 'rgba(255,255,255,0.92)',
                       lineHeight: 1.8,
                       whiteSpace: 'pre-wrap',
-                      wordBreak: 'keep-all'
+                      wordBreak: 'keep-all',
                     }}
                   >
-                    {verse}
+                    {item.text}
                   </p>
                 </div>
-              )
-            )}
+              );
+            })}
           </div>
         )}
 
@@ -654,11 +684,380 @@ function HymnsTab() {
   );
 }
 
-/* ─── 탭3: 주보 (전체 예배순서, 오후예배, 교회소식, 기도제목 완벽 표시) ─── */
+/* ─── 주보 탭 인라인 예배 순서 뷰어 (영상 시청 유지 + 하단 바로 보기) ─── */
+function InlineWorshipViewer({ target, nextTarget, onBack, onSelectTarget }) {
+  const [fontSize, setFontSize] = useState(14);
+  const [hymnMode, setHymnMode] = useState('lyrics'); // 'lyrics' | 'score'
+  const [scoreZoom, setScoreZoom] = useState(false);
+  const [scoreLoading, setScoreLoading] = useState(false);
+
+  const [bibleChapter, setBibleChapter] = useState(target?.chapter || 1);
+  const [bibleState, setBibleState] = useState({ key: '', verses: [], error: false });
+  const targetVerseRef = useRef(null);
+  const viewerTopRef = useRef(null);
+
+  const currentBibleKey = target?.kind === 'bible' && target?.book?.id ? `${target.book.id}-${bibleChapter}` : '';
+  const bibleLoading = Boolean(currentBibleKey && bibleState.key !== currentBibleKey);
+  const bibleError = bibleState.key === currentBibleKey ? bibleState.error : false;
+  const verses = bibleState.key === currentBibleKey ? bibleState.verses : [];
+
+  useEffect(() => {
+    if (viewerTopRef.current) {
+      viewerTopRef.current.scrollTop = 0;
+    }
+  }, [target]);
+
+  useEffect(() => {
+    if (target?.kind !== 'bible' || !target?.book?.id) return;
+    let cancelled = false;
+    const reqKey = `${target.book.id}-${bibleChapter}`;
+    fetchChapter(target.book.id, bibleChapter)
+      .then((data) => {
+        if (!cancelled) {
+          setBibleState({ key: reqKey, verses: data || [], error: false });
+          if (target.startVerse && bibleChapter === target.chapter) {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                targetVerseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              });
+            });
+          }
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBibleState({ key: reqKey, verses: [], error: true });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [target, bibleChapter]);
+
+  if (!target) return null;
+
+  const isHighlightedVerse = (vNum) => {
+    if (target.kind !== 'bible' || !target.startVerse || bibleChapter !== target.chapter) return false;
+    const end = target.endVerse || target.startVerse;
+    return vNum >= target.startVerse && vNum <= end;
+  };
+
+  return (
+    <div ref={viewerTopRef} style={{ ...S.panel, display: 'flex', flexDirection: 'column', paddingBottom: '60px' }}>
+      {/* 상단 고정 툴바 */}
+      <div style={{
+        position: 'sticky',
+        top: '-12px',
+        zIndex: 5,
+        background: '#161618',
+        margin: '-12px -14px 12px',
+        padding: '10px 14px',
+        borderBottom: '1px solid rgba(255,255,255,0.12)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" onClick={onBack} style={{ ...S.btn, padding: '6px 11px' }}>
+            <ChevronLeft size={14} /> 주보 순서로
+          </button>
+
+          <div style={{ flex: '1 1 140px', minWidth: 0, textAlign: 'center' }}>
+            <span style={{ fontSize: '13px', fontWeight: 800, color: '#fff', wordBreak: 'keep-all' }}>
+              {target.kind === 'hymn' && `${target.hymn ? `${target.hymn.num}장 ${target.hymn.title}` : `찬송가 ${target.hymnNum}장`}`}
+              {target.kind === 'reading' && `교독문 ${target.reading.num}번 · ${target.reading.title}`}
+              {target.kind === 'creed' && target.creed.title}
+              {target.kind === 'bible' && `${target.book.name} ${bibleChapter}장`}
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            {!(target.kind === 'hymn' && hymnMode === 'score') && (
+              <>
+                <button type="button" onClick={() => setFontSize(f => Math.max(12, f - 1))} style={{ ...S.btn, padding: '4px 8px', fontSize: '11px' }}>A-</button>
+                <button type="button" onClick={() => setFontSize(f => Math.min(24, f + 1))} style={{ ...S.btn, padding: '4px 8px', fontSize: '11px' }}>A+</button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* 찬송가 전용 가사/악보 전환 또는 성경 장 이동 컨트롤 */}
+        {target.kind === 'hymn' && target.hymn && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <div style={{ display: 'flex', background: '#1c1c1e', padding: '2px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.14)' }}>
+              <button
+                type="button"
+                onClick={() => setHymnMode('lyrics')}
+                style={{
+                  padding: '4px 10px', borderRadius: '12px', border: 'none', cursor: 'pointer',
+                  background: hymnMode === 'lyrics' ? '#d4af37' : 'transparent',
+                  color: hymnMode === 'lyrics' ? '#111' : 'rgba(255,255,255,0.7)',
+                  fontWeight: 700, fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '3px',
+                }}
+              >
+                <AlignLeft size={11} /> 가사
+              </button>
+              <button
+                type="button"
+                onClick={() => { setHymnMode('score'); setScoreLoading(true); }}
+                style={{
+                  padding: '4px 10px', borderRadius: '12px', border: 'none', cursor: 'pointer',
+                  background: hymnMode === 'score' ? '#d4af37' : 'transparent',
+                  color: hymnMode === 'score' ? '#111' : 'rgba(255,255,255,0.7)',
+                  fontWeight: 700, fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '3px',
+                }}
+              >
+                <ImageIcon size={11} /> 악보
+              </button>
+            </div>
+
+            {hymnMode === 'score' && (
+              <button
+                type="button"
+                onClick={() => setScoreZoom(z => !z)}
+                style={{ ...S.btn, padding: '4px 9px', fontSize: '11px' }}
+              >
+                {scoreZoom ? <ZoomOut size={12} /> : <ZoomIn size={12} />}
+                {scoreZoom ? '축소' : '악보 확대'}
+              </button>
+            )}
+          </div>
+        )}
+
+        {target.kind === 'bible' && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+            <button
+              type="button"
+              disabled={bibleChapter <= 1}
+              onClick={() => bibleChapter > 1 && setBibleChapter(c => c - 1)}
+              style={{ ...S.btn, padding: '5px 9px', fontSize: '11px', opacity: bibleChapter <= 1 ? 0.35 : 1 }}
+            >
+              <ChevronLeft size={12} /> 이전장
+            </button>
+            <span style={{ fontSize: '11.5px', color: 'rgba(255,255,255,0.65)', fontWeight: 600 }}>
+              {target.startVerse && bibleChapter === target.chapter
+                ? `봉독 구절: ${target.startVerse}${target.endVerse && target.endVerse > target.startVerse ? `~${target.endVerse}` : ''}절`
+                : `${target.book.name} ${bibleChapter}장`}
+            </span>
+            <button
+              type="button"
+              disabled={bibleChapter >= target.book.chapters}
+              onClick={() => bibleChapter < target.book.chapters && setBibleChapter(c => c + 1)}
+              style={{ ...S.btn, padding: '5px 9px', fontSize: '11px', opacity: bibleChapter >= target.book.chapters ? 0.35 : 1 }}
+            >
+              다음장 <ChevronRight size={12} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* 본문 영역 */}
+      {target.kind === 'hymn' && (
+        target.hymn ? (
+          hymnMode === 'lyrics' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {getHymnDisplayList(target.hymn).map((line, i) => (
+                <div
+                  key={i}
+                  style={{
+                    background: line.type === 'chorus' ? 'rgba(212,175,55,0.1)' : 'rgba(255,255,255,0.03)',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    borderLeft: `3px solid ${line.type === 'chorus' ? '#d4af37' : 'rgba(212,175,55,0.4)'}`,
+                  }}
+                >
+                  {(line.type === 'chorus' || line.type === 'intro') && (
+                    <span style={{ fontSize: '10px', color: '#d4af37', display: 'block', marginBottom: '3px', fontWeight: 800 }}>
+                      {line.type === 'chorus' ? '후렴' : '도입'}
+                    </span>
+                  )}
+                  <p style={{ margin: 0, fontSize: `${fontSize}px`, color: line.type === 'chorus' ? '#fff' : 'rgba(255,255,255,0.92)', fontWeight: line.type === 'chorus' ? 600 : 400, lineHeight: 1.8, wordBreak: 'keep-all' }}>
+                    {line.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ overflowX: scoreZoom ? 'auto' : 'hidden', textAlign: 'center', padding: '6px 0 12px' }}>
+              {scoreLoading && (
+                <div style={{ textAlign: 'center', padding: '24px 0', color: 'rgba(255,255,255,0.45)' }}>
+                  <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} />
+                  <p style={{ margin: '6px 0 0', fontSize: '11.5px' }}>악보를 불러오는 중...</p>
+                </div>
+              )}
+              <img
+                src={`https://wsrv.nl/?url=http%3A%2F%2Fwww.holybible.or.kr%2FHYMN%2FHYMN_SCR%2F${String(target.hymn.num).padStart(3, '0')}.jpg&output=jpg&n=-1`}
+                alt={`통일찬송가 ${target.hymn.num}장 악보`}
+                onLoad={() => setScoreLoading(false)}
+                onError={() => setScoreLoading(false)}
+                style={{
+                  display: scoreLoading ? 'none' : 'block',
+                  width: scoreZoom ? '150%' : '100%',
+                  maxWidth: scoreZoom ? 'none' : '100%',
+                  borderRadius: '8px',
+                  background: '#fff',
+                  margin: '0 auto',
+                }}
+              />
+            </div>
+          )
+        ) : (
+          <div style={{ textAlign: 'center', padding: '24px 12px', color: 'rgba(255,255,255,0.6)', fontSize: '13px' }}>
+            {target.hymnNum}장 가사 데이터를 찾지 못했습니다.
+          </div>
+        )
+      )}
+
+      {target.kind === 'reading' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ fontSize: '11.5px', color: 'rgba(255,255,255,0.55)', textAlign: 'center', marginBottom: '2px' }}>
+            성경 본문: {target.reading.scripture}
+          </div>
+          {target.reading.parts.map((part, idx) => {
+            const isCongregation = part.role === '회중';
+            const isAll = part.role === '다같이';
+            return (
+              <div
+                key={idx}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  background: isAll ? 'rgba(212,175,55,0.12)' : isCongregation ? 'rgba(168,85,247,0.1)' : 'rgba(255,255,255,0.03)',
+                  borderLeft: `3px solid ${isAll ? '#d4af37' : isCongregation ? '#c084fc' : 'rgba(255,255,255,0.28)'}`,
+                }}
+              >
+                <span style={{
+                  display: 'inline-block',
+                  fontSize: '10.5px',
+                  fontWeight: 800,
+                  padding: '1px 7px',
+                  borderRadius: '6px',
+                  marginBottom: '4px',
+                  background: isAll ? 'rgba(212,175,55,0.22)' : isCongregation ? 'rgba(168,85,247,0.22)' : 'rgba(255,255,255,0.1)',
+                  color: isAll ? '#d4af37' : isCongregation ? '#d8b4fe' : 'rgba(255,255,255,0.7)',
+                }}>
+                  {part.role}
+                </span>
+                <p style={{ margin: 0, fontSize: `${fontSize}px`, lineHeight: 1.75, fontWeight: isCongregation || isAll ? 600 : 400, color: 'rgba(255,255,255,0.92)', wordBreak: 'keep-all' }}>
+                  {part.text}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {target.kind === 'creed' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ fontSize: '11.5px', color: 'rgba(255,255,255,0.55)', textAlign: 'center', marginBottom: '4px' }}>
+            {target.creed.subtitle}
+          </div>
+          {target.creed.lines.map((line, idx) => (
+            <p
+              key={idx}
+              style={{
+                margin: 0,
+                padding: '9px 12px',
+                borderRadius: '10px',
+                background: 'rgba(255,255,255,0.035)',
+                borderLeft: '3px solid #d4af37',
+                fontSize: `${fontSize}px`,
+                lineHeight: 1.75,
+                color: 'rgba(255,255,255,0.93)',
+                wordBreak: 'keep-all',
+              }}
+            >
+              {line}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {target.kind === 'bible' && (
+        <div>
+          {bibleLoading ? (
+            <div style={{ textAlign: 'center', padding: '28px 0', color: 'rgba(255,255,255,0.45)' }}>
+              <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} />
+              <p style={{ margin: '6px 0 0', fontSize: '11.5px' }}>말씀을 불러오는 중...</p>
+            </div>
+          ) : bibleError ? (
+            <div style={{ textAlign: 'center', padding: '24px 0', color: 'rgba(255,255,255,0.6)', fontSize: '12.5px' }}>
+              성경 본문을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.
+            </div>
+          ) : (
+            verses.map((v) => {
+              const highlighted = isHighlightedVerse(v.verse);
+              const isFirstHighlighted = highlighted && v.verse === target.startVerse;
+              return (
+                <div
+                  key={v.verse}
+                  ref={isFirstHighlighted ? targetVerseRef : null}
+                  style={{
+                    display: 'flex',
+                    gap: '8px',
+                    padding: highlighted ? '8px 10px' : '6px 4px',
+                    marginBottom: highlighted ? '4px' : 0,
+                    borderRadius: highlighted ? '8px' : 0,
+                    background: highlighted ? 'rgba(212,175,55,0.16)' : 'transparent',
+                    borderLeft: highlighted ? '3px solid #d4af37' : 'none',
+                    borderBottom: highlighted ? 'none' : '1px solid rgba(255,255,255,0.055)',
+                    alignItems: 'flex-start',
+                    lineHeight: 1.7,
+                  }}
+                >
+                  <span style={{ minWidth: '20px', fontSize: '10.5px', fontWeight: 800, color: '#d4af37', paddingTop: '3px', flexShrink: 0 }}>
+                    {v.verse}
+                  </span>
+                  <span style={{ fontSize: `${fontSize}px`, color: highlighted ? '#fff' : 'rgba(255,255,255,0.9)', fontWeight: highlighted ? 600 : 400, wordBreak: 'keep-all' }}>
+                    {v.text}
+                  </span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* 하단 복귀 / 다음 순서 바 */}
+      <div style={{ marginTop: '18px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <button type="button" onClick={onBack} style={{ ...S.btn, padding: '8px 14px', fontSize: '12.5px' }}>
+          <ChevronLeft size={14} /> 주보 예배 순서로
+        </button>
+
+        {nextTarget && (
+          <button
+            type="button"
+            onClick={() => onSelectTarget(nextTarget)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '8px 14px',
+              borderRadius: '20px',
+              background: '#d4af37',
+              border: 'none',
+              color: '#111',
+              fontSize: '12.5px',
+              fontWeight: 800,
+              cursor: 'pointer',
+            }}
+          >
+            다음: {nextTarget.action.label.replace(/^[^\s]+\s/, '')} <ChevronRight size={14} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─── 탭3: 주보 (전체 예배순서, 오후예배, 교회소식, 기도제목 + 인라인 원클릭 보기) ─── */
 function BulletinTab({ db }) {
   const [bulletins, setBulletins] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeOrderView, setActiveOrderView] = useState(null); // { listKey, index, target }
+  const panelRef = useRef(null);
+  const savedScrollRef = useRef(0);
 
   // 실제 주보 날짜 파싱 헬퍼 (Bulletin.jsx와 동일한 정렬 규칙)
   const parseBulletinDate = (bulletin) => {
@@ -718,6 +1117,32 @@ function BulletinTab({ db }) {
   const currentBulletin = (selectedId && bulletins.find(b => b.id === selectedId)) || bulletins[0];
   const latest = currentBulletin;
 
+  const worshipCatalog = {
+    hymns: TONGL_HYMNS,
+    readings: RESPONSIVE_READINGS,
+    creeds: WORSHIP_CREEDS,
+    books: BIBLE_BOOKS,
+  };
+
+  const openOrderTarget = (entry) => {
+    if (panelRef.current) {
+      savedScrollRef.current = panelRef.current.scrollTop;
+    }
+    setActiveOrderView(entry);
+  };
+
+  const closeOrderTarget = () => {
+    setActiveOrderView(null);
+    const prevTop = savedScrollRef.current || 0;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (panelRef.current) {
+          panelRef.current.scrollTop = prevTop;
+        }
+      });
+    });
+  };
+
   if (loading) {
     return (
       <div style={{ ...S.panel, textAlign: 'center', paddingTop: '40px' }}>
@@ -743,8 +1168,36 @@ function BulletinTab({ db }) {
     { type: '※ 축도', content: '', leader: '김석주 목사' }
   ];
 
+  if (activeOrderView) {
+    const activeOrders =
+      activeOrderView.listKey === 'afternoon'
+        ? (latest?.afternoonOrder || [])
+        : activeOrderView.listKey === 'fallback'
+          ? FALLBACK_ORDER
+          : (latest?.worshipOrder?.length > 0 ? latest.worshipOrder : FALLBACK_ORDER);
+
+    let nextTarget = null;
+    for (let idx = activeOrderView.index + 1; idx < activeOrders.length; idx++) {
+      const candidateAction = matchWorshipOrderTarget(activeOrders[idx], worshipCatalog);
+      if (candidateAction) {
+        nextTarget = { listKey: activeOrderView.listKey, index: idx, target: candidateAction, action: candidateAction };
+        break;
+      }
+    }
+
+    return (
+      <InlineWorshipViewer
+        key={`${activeOrderView.listKey}-${activeOrderView.index}-${activeOrderView.target?.kind || 'item'}`}
+        target={activeOrderView.target}
+        nextTarget={nextTarget}
+        onBack={closeOrderTarget}
+        onSelectTarget={(nextEntry) => setActiveOrderView(nextEntry)}
+      />
+    );
+  }
+
   return (
-    <div style={{ ...S.panel, paddingBottom: '80px' }}>
+    <div ref={panelRef} style={{ ...S.panel, paddingBottom: '80px' }}>
       {latest ? (
         <div>
           {/* 주보 날짜 선택 드롭다운 (주보가 여러 개 있을 때 지난 주보 선택 가능) */}
@@ -833,6 +1286,7 @@ function BulletinTab({ db }) {
               <tbody>
                 {(latest.worshipOrder?.length > 0 ? latest.worshipOrder : FALLBACK_ORDER).map((item, i) => {
                   const isStand = item.type?.includes('※');
+                  const action = matchWorshipOrderTarget(item, worshipCatalog);
                   return (
                     <tr key={i} style={{ borderBottom: '1px dashed rgba(255,255,255,0.08)' }}>
                       <td style={{
@@ -853,7 +1307,29 @@ function BulletinTab({ db }) {
                         verticalAlign: 'middle',
                         wordBreak: 'keep-all'
                       }}>
-                        {item.content || '-'}
+                        <div>{item.content || '-'}</div>
+                        {action && (
+                          <button
+                            type="button"
+                            onClick={() => openOrderTarget({ listKey: 'morning', index: i, target: action })}
+                            style={{
+                              marginTop: '4px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '3px',
+                              padding: '3px 9px',
+                              borderRadius: '12px',
+                              background: action.bg,
+                              border: `1px solid ${action.border}`,
+                              color: action.color,
+                              fontSize: '11px',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {action.label}
+                          </button>
+                        )}
                       </td>
                       <td style={{
                         padding: '8px 4px',
@@ -906,6 +1382,7 @@ function BulletinTab({ db }) {
                 <tbody>
                   {latest.afternoonOrder.map((item, i) => {
                     const isStand = item.type?.includes('※');
+                    const action = matchWorshipOrderTarget(item, worshipCatalog);
                     return (
                       <tr key={i} style={{ borderBottom: '1px dashed rgba(255,255,255,0.08)' }}>
                         <td style={{
@@ -926,7 +1403,29 @@ function BulletinTab({ db }) {
                           verticalAlign: 'middle',
                           wordBreak: 'keep-all'
                         }}>
-                          {item.content || '-'}
+                          <div>{item.content || '-'}</div>
+                          {action && (
+                            <button
+                              type="button"
+                              onClick={() => openOrderTarget({ listKey: 'afternoon', index: i, target: action })}
+                              style={{
+                                marginTop: '4px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '3px',
+                                padding: '3px 9px',
+                                borderRadius: '12px',
+                                background: action.bg,
+                                border: `1px solid ${action.border}`,
+                                color: action.color,
+                                fontSize: '11px',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {action.label}
+                            </button>
+                          )}
                         </td>
                         <td style={{
                           padding: '8px 4px',
@@ -1115,19 +1614,44 @@ function BulletinTab({ db }) {
               <col style={{ width: '28%' }} />
             </colgroup>
             <tbody>
-              {FALLBACK_ORDER.map((item, i) => (
-                <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                  <td style={{ padding: '8px 4px', color: item.type.includes('※') ? 'var(--accent-gold, #d4af37)' : 'rgba(255,255,255,0.7)', fontWeight: item.type.includes('※') ? 800 : 500 }}>
-                    {item.type}
-                  </td>
-                  <td style={{ padding: '8px 4px', textAlign: 'center', color: '#fff' }}>
-                    {item.content || '-'}
-                  </td>
-                  <td style={{ padding: '8px 4px', textAlign: 'right', color: 'rgba(255,255,255,0.45)' }}>
-                    {item.leader}
-                  </td>
-                </tr>
-              ))}
+              {FALLBACK_ORDER.map((item, i) => {
+                const action = matchWorshipOrderTarget(item, worshipCatalog);
+                return (
+                  <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                    <td style={{ padding: '8px 4px', color: item.type.includes('※') ? 'var(--accent-gold, #d4af37)' : 'rgba(255,255,255,0.7)', fontWeight: item.type.includes('※') ? 800 : 500 }}>
+                      {item.type}
+                    </td>
+                    <td style={{ padding: '8px 4px', textAlign: 'center', color: '#fff' }}>
+                      <div>{item.content || '-'}</div>
+                      {action && (
+                        <button
+                          type="button"
+                          onClick={() => openOrderTarget({ listKey: 'fallback', index: i, target: action })}
+                          style={{
+                            marginTop: '4px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '3px',
+                            padding: '3px 9px',
+                            borderRadius: '12px',
+                            background: action.bg,
+                            border: `1px solid ${action.border}`,
+                            color: action.color,
+                            fontSize: '11px',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {action.label}
+                        </button>
+                      )}
+                    </td>
+                    <td style={{ padding: '8px 4px', textAlign: 'right', color: 'rgba(255,255,255,0.45)' }}>
+                      {item.leader}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

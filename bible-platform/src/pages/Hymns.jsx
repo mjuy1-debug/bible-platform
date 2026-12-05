@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Music, Search, Heart, Share2, Copy, X, BookOpen, ChevronLeft, FileText } from 'lucide-react';
 import { TONGL_HYMNS, HYMN_CATEGORIES } from '../data/hymnsData';
 import { WORSHIP_CREEDS, RESPONSIVE_READINGS } from '../data/worshipTextsData';
+import { getHymnDisplayList } from '../utils/worshipHelpers';
 import { UserContext } from '../context/UserContext';
 
 function resolveInitialNavigation(st) {
@@ -124,44 +125,6 @@ export default function Hymns() {
     }
     setFavoriteHymns(updated);
     localStorage.setItem('favorite_hymns', JSON.stringify(updated));
-  };
-
-  // 찬송가 가사 표시 리스트 구성 (각 절과 분리된 후렴을 정확하고 깔끔하게 매핑)
-  const getHymnDisplayList = (hymn) => {
-    if (!hymn || !hymn.lyrics) return [];
-    const list = [];
-    const baseChorus = hymn.chorus ? hymn.chorus.trim() : null;
-
-    // 420장 등 후렴으로 시작하는 찬송가
-    if (hymn.startsWithChorus && baseChorus) {
-      list.push({ type: 'chorus', text: baseChorus.replace(/\s*아멘\.?$/, '').trim() });
-    }
-
-    hymn.lyrics.forEach((verse, idx) => {
-      const verseMatch = verse.match(/^\s*(\d+)\.\s*/);
-      const isLast = idx === hymn.lyrics.length - 1;
-
-      if (!verseMatch && hymn.lyrics.length > 1) {
-        // 160장 등 번호 없는 도입 구절
-        list.push({ type: 'intro', text: verse });
-        return;
-      }
-
-      list.push({ type: 'verse', text: verse });
-
-      const verseNum = verseMatch ? verseMatch[1] : String(idx + 1);
-      const rawChorus = (hymn.chorusByVerse && hymn.chorusByVerse[verseNum])
-        ? hymn.chorusByVerse[verseNum].trim()
-        : baseChorus;
-
-      if (rawChorus) {
-        // 마지막 절이 아닐 때는 후렴 끝의 '아멘'을 반복 표기하지 않음
-        const formattedChorus = isLast ? rawChorus : rawChorus.replace(/\s*아멘\.?$/, '').trim();
-        list.push({ type: 'chorus', text: formattedChorus });
-      }
-    });
-
-    return list;
   };
 
   // 교독문 검색 필터

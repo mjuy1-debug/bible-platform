@@ -98,7 +98,7 @@ const Read = () => {
   // 🌐 영어 성경 학습 모드 상태
   // 'korean' (한글만), 'parallel' (한/영 나란히 대조), 'english' (영어만)
   const [languageMode, setLanguageMode] = useState('korean');
-  const [englishTranslation, setEnglishTranslation] = useState('NIV');
+  const [englishTranslation, setEnglishTranslation] = useState('BSB');
   const [activeWordData, setActiveWordData] = useState(null);
   const [speakingVerse, setSpeakingVerse] = useState(null);
 

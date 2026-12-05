@@ -100,11 +100,12 @@ export const fetchChapter = async (bookId, chapter) => {
   return verses;
 };
 
-// 영어 성경 번역본 옵션
+// 영어 성경 번역본 옵션 (저작권 차단된 NIV 대신 공개 라이선스 표준 번역 BSB 및 작동 검증된 번역본 제공)
 export const ENGLISH_TRANSLATIONS = [
-  { id: 'NIV', name: 'NIV (표준 영어)', desc: '가장 널리 읽히는 현대 표준 번역본' },
+  { id: 'BSB', name: 'BSB (표준 영어)', desc: '현대 표준 영어 성경 (Berean Standard Bible)' },
   { id: 'NLT', name: 'NLT (쉬운 현대 영어)', desc: '자연스럽고 쉬운 일상 구어체' },
   { id: 'ESV', name: 'ESV (정밀 직역)', desc: '원어에 가까운 정밀하고 품격 있는 문체' },
+  { id: 'NKJV', name: 'NKJV (신흠정역)', desc: '전통 문체를 현대어로 다듬은 번역본' },
   { id: 'KJV', name: 'KJV (고전 흠정역)', desc: '역사적인 고전 영어 성경' }
 ];
 
@@ -126,111 +127,114 @@ const ENGLISH_BOOK_NAMES = {
   jud: 'jude', rev: 'revelation',
 };
 
+const cleanEnglishVerseText = (rawText) => {
+  let cleanText = (rawText || '')
+    .replace(/<S>\s*\d+\s*<\/S>/gi, '') // 스트롱 코드 원어 번호 태그 및 숫자 완전 제거 (<S>7225</S>)
+    .replace(/<s:[^>]+>.*?<\/s:[^>]+>/gi, '') // 네임스페이스 스트롱 태그 제거
+    .replace(/<sup[^>]*>.*?<\/sup>/gi, '') // 각주/절번호 상첨자 제거
+    .replace(/<h\d?[^>]*>.*?<\/h\d?>/gi, ' ') // 소제목 헤딩 태그 제거
+    .replace(/<[^>]+>/g, ' ') // 모든 HTML 태그 공백 치환
+    .replace(/\{[^}]*\}/g, '') // 중괄호 각주 제거
+    .replace(/\[\d+\]/g, '') // 대괄호 숫자 각주 제거
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // 첫 부분 소제목 중복 정제
+  cleanText = cleanText
+    .replace(/^The\s+Beginning\s+(In\s+the\s+beginning)/i, '$1')
+    .replace(/^The\s+Beginning\s+/i, '')
+    .replace(/^The\s+Creation\s+/i, '')
+    .trim();
+
+  return cleanText;
+};
+
+const isBlockedOrDuplicateChapter = (verses) => {
+  if (!Array.isArray(verses) || verses.length === 0) return true;
+  const sample = verses[0]?.text || '';
+  if (/Biblica,\s*Inc\.|prohibited me from using|choose truly free translations|Sola Scriptura/i.test(sample)) {
+    return true;
+  }
+  if (verses.length >= 3) {
+    const uniqueTexts = new Set(verses.map(v => v.text).filter(Boolean));
+    if (uniqueTexts.size <= 1) return true;
+  }
+  return false;
+};
+
 /**
  * 특정 책/장의 영어 성경 구절 배열을 반환 (다단계 글로벌 API 폴백 지원)
- * 1차: bolls.life (NIV, ESV, KJV, NLT)
- * 2차: bible-api.com (KJV, WEB)
+ * 1차: bolls.life (BSB, NLT, ESV, NKJV, KJV)
+ * 2차: bible-api.com (WEB, KJV)
  * @param {string} bookId - 책 코드 (예: 'joh', 'gen')
  * @param {number} chapter - 장 번호
- * @param {string} translation - 'NIV' | 'NLT' | 'ESV' | 'KJV'
+ * @param {string} translation - 'BSB' | 'NLT' | 'ESV' | 'NKJV' | 'KJV'
  * @returns {Promise<Array<{verse: number, text: string}>>}
  */
-export const fetchEnglishChapter = async (bookId, chapter, translation = 'NIV') => {
-  const cacheKey = `eng-${translation}-${bookId}-${chapter}`;
+export const fetchEnglishChapter = async (bookId, chapter, translation = 'BSB') => {
+  // 구버전/레거시 NIV 요청은 저작권 차단 회피를 위해 BSB 표준 영어로 자동 매핑
+  const effectiveTrans = translation === 'NIV' ? 'BSB' : translation;
+  const cacheKey = `eng-${effectiveTrans}-${bookId}-${chapter}`;
   if (cache[cacheKey] && cache[cacheKey].length > 0) return cache[cacheKey];
 
   const bookNum = BOOK_NUMBER_MAP[bookId];
   if (!bookNum) return [];
 
-  // 1차: bolls.life 시도
-  try {
-    const url = `${BASE_URL}/get-chapter/${translation}/${bookNum}/${chapter}/`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  const candidateTranslations = Array.from(new Set([effectiveTrans, 'BSB', 'ESV', 'KJV']));
 
-    if (res.ok) {
-      const raw = await res.json();
-      if (Array.isArray(raw) && raw.length > 0) {
-        const verses = raw.map((v) => {
-          let cleanText = (v.text || '')
-            .replace(/<S>\s*\d+\s*<\/S>/gi, '') // 스트롱 코드 원어 번호 태그 및 숫자 완전 제거 (<S>7225</S>)
-            .replace(/<s:[^>]+>.*?<\/s:[^>]+>/gi, '') // 네임스페이스 스트롱 태그 제거
-            .replace(/<sup[^>]*>.*?<\/sup>/gi, '') // 각주/절번호 상첨자 제거
-            .replace(/<h\d?[^>]*>.*?<\/h\d?>/gi, ' ') // 소제목 헤딩 태그 제거
-            .replace(/<[^>]+>/g, ' ') // 모든 HTML 태그 공백 치환
-            .replace(/\{[^\}]*\}/g, '') // 중괄호 각주 제거
-            .replace(/\[\d+\]/g, '') // 대괄호 숫자 각주 제거
-            .replace(/&nbsp;/g, ' ')
-            .replace(/&amp;/g, '&')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .replace(/&#39;/g, "'")
-            .replace(/&quot;/g, '"')
-            .replace(/\s+/g, ' ')
-            .trim();
-
-          // 첫 부분 소제목 중복 정제
-          cleanText = cleanText
-            .replace(/^The\s+Beginning\s+(In\s+the\s+beginning)/i, '$1')
-            .replace(/^The\s+Beginning\s+/i, '')
-            .replace(/^The\s+Creation\s+/i, '')
-            .trim();
-
-          return {
-            verse: v.verse,
-            text: cleanText,
-          };
-        });
-
-        if (verses.length > 0) {
-          cache[cacheKey] = verses;
-          return verses;
-        }
-      }
-    }
-  } catch (err) {
-    console.warn(`bolls.life (${translation}) 호출 실패, 폴백 시도:`, err.message);
-  }
-
-  // 2차: bolls.life 내 KJV / ESV 시도
-  if (translation !== 'KJV') {
+  for (const trans of candidateTranslations) {
     try {
-      const altTrans = translation === 'NIV' ? 'ESV' : 'KJV';
-      const altUrl = `${BASE_URL}/get-chapter/${altTrans}/${bookNum}/${chapter}/`;
-      const res = await fetch(altUrl, { headers: { Accept: 'application/json' } });
+      const url = `${BASE_URL}/get-chapter/${trans}/${bookNum}/${chapter}/`;
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+
       if (res.ok) {
         const raw = await res.json();
         if (Array.isArray(raw) && raw.length > 0) {
-          const verses = raw.map(v => ({
+          const verses = raw.map((v) => ({
             verse: v.verse,
-            text: (v.text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+            text: cleanEnglishVerseText(v.text),
           }));
-          cache[cacheKey] = verses;
-          return verses;
+
+          if (!isBlockedOrDuplicateChapter(verses)) {
+            cache[cacheKey] = verses;
+            return verses;
+          }
+          console.warn(`bolls.life (${trans}) 응답이 차단/중복 문구여서 다음 번역본으로 폴백합니다.`);
         }
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn(`bolls.life (${trans}) 호출 실패, 폴백 시도:`, err.message);
     }
   }
 
-  // 3차: bible-api.com 공개 고속 API 폴백
-  try {
-    const engBook = ENGLISH_BOOK_NAMES[bookId] || bookId;
-    const bibleApiUrl = `https://bible-api.com/${engBook}+${chapter}?translation=kjv`;
-    const res = await fetch(bibleApiUrl);
-    if (res.ok) {
-      const data = await res.json();
-      if (data.verses && data.verses.length > 0) {
-        const verses = data.verses.map(v => ({
-          verse: v.verse,
-          text: (v.text || '').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim()
-        }));
-        cache[cacheKey] = verses;
-        return verses;
+  // 2차: bible-api.com 공개 고속 API 폴백 (WEB -> KJV)
+  for (const fallbackApiTrans of ['web', 'kjv']) {
+    try {
+      const engBook = ENGLISH_BOOK_NAMES[bookId] || bookId;
+      const bibleApiUrl = `https://bible-api.com/${engBook}+${chapter}?translation=${fallbackApiTrans}`;
+      const res = await fetch(bibleApiUrl);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.verses && data.verses.length > 0) {
+          const verses = data.verses.map(v => ({
+            verse: v.verse,
+            text: (v.text || '').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim()
+          }));
+          if (!isBlockedOrDuplicateChapter(verses)) {
+            cache[cacheKey] = verses;
+            return verses;
+          }
+        }
       }
+    } catch (err) {
+      console.warn(`bible-api.com (${fallbackApiTrans}) 폴백 실패:`, err.message);
     }
-  } catch (err) {
-    console.warn(`bible-api.com 폴백 실패:`, err.message);
   }
 
   return [];
@@ -239,7 +243,7 @@ export const fetchEnglishChapter = async (bookId, chapter, translation = 'NIV') 
 /**
  * 한글(개역한글)과 영어 성경을 1:1 절 단위로 결합하여 반환
  */
-export const fetchParallelChapter = async (bookId, chapter, engTranslation = 'NIV') => {
+export const fetchParallelChapter = async (bookId, chapter, engTranslation = 'BSB') => {
   const [koreanVerses, englishVerses] = await Promise.all([
     fetchChapter(bookId, chapter),
     fetchEnglishChapter(bookId, chapter, engTranslation)
