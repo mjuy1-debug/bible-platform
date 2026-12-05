@@ -49,41 +49,33 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
   const contentStr = String(item?.content || '').trim();
   const combined = `${typeStr} ${contentStr}`;
 
-  // 1. 교독문 (성경 말씀으로 잘못 빠지지 않도록 최우선 분기)
+  // 1. 교독문 (성경 말씀으로 잘못 빠지지 않도록 최우선 분기 · 구 통일찬송가 체계 우선)
   if (typeStr.includes('교독') || contentStr.includes('교독문')) {
-    const numMatch = contentStr.match(/(\d+)/);
+    const numMatch =
+      contentStr.match(/(?:교독문?|제)\s*(\d+)\s*(?:번|문)?/) ||
+      contentStr.match(/^\s*(\d+)\s*(?:번|문|\.(?!1절)|[-.\s]|$)/) ||
+      contentStr.match(/(\d+)\s*(?:번|문)/);
     const requestedNum = numMatch ? Number(numMatch[1]) : null;
     const byNum = requestedNum ? readings.find(r => Number(r.num) === requestedNum) : null;
 
-    const norm = (s) => String(s || '').replace(/[\s()[\].,·:;-]/g, '');
+    const norm = (s) => String(s || '').replace(/[\s()[\].,·:;-]/g, '').toLowerCase();
     const normContent = norm(contentStr);
-
-    // contentStr 에 '시편 100편' 같은 장 표기가 명시된 경우 확인
-    const explicitBookMatch = [...books]
-      .sort((a, b) => b.name.length - a.name.length)
-      .find(b => contentStr.includes(b.name));
-    let explicitRefToken = null;
-    if (explicitBookMatch) {
-      const chMatch = contentStr.split(explicitBookMatch.name)[1]?.match(/(\d+)/);
-      if (chMatch) {
-        explicitRefToken = `${explicitBookMatch.name}${chMatch[1]}`;
-      }
-    }
 
     const byScriptureOrTitle = readings.find(r => {
       const normSc = norm(r.scripture);
       const normTitle = norm(r.title);
-      if (explicitRefToken && normSc.includes(norm(explicitRefToken))) return true;
-      return (normSc && normContent.includes(normSc)) || (normTitle && normContent.includes(normTitle));
+      return (normSc && (normContent.includes(normSc) || normSc.includes(normContent))) ||
+        (normTitle && (normContent.includes(normTitle) || normTitle.includes(normContent)));
+    }) || readings.find(r => {
+      // '시편 100편' vs '마태 16장' 처럼 책+장 포함 매칭
+      const book = [...books].sort((a, b) => b.name.length - a.name.length).find(b => contentStr.includes(b.name));
+      if (!book) return false;
+      const ch = contentStr.split(book.name)[1]?.match(/(\d+)/)?.[1];
+      if (!ch) return false;
+      return norm(r.scripture).includes(norm(`${book.name}${ch}`));
     }) || null;
 
-    let reading = null;
-    if (byNum && explicitRefToken && !norm(byNum.scripture).includes(norm(explicitRefToken)) && byScriptureOrTitle) {
-      // 구 통일찬송가 번호(예: 24. 시편 100편) 등으로 번호와 본문이 어긋난 경우 본문 일치 교독문 우선
-      reading = byScriptureOrTitle;
-    } else {
-      reading = byNum || byScriptureOrTitle || null;
-    }
+    const reading = byNum || byScriptureOrTitle || null;
 
     if (reading) {
       return {

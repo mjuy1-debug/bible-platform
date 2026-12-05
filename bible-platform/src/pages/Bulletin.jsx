@@ -52,7 +52,7 @@ const DEFAULT_WORSHIP_ORDER = [
   { type: "경시 묵상", content: "", leader: "사회자" },
   { type: "기원", content: "", leader: "사회자" },
   { type: "※ 찬송", content: "27(27)", leader: "다같이" },
-  { type: "※ 교독문", content: "44. 시편 100편", leader: "사회와 회중" },
+  { type: "※ 교독문", content: "24. 시편 100편", leader: "사회와 회중" },
   { type: "※ 신앙 고백", content: "사도신경", leader: "다같이" },
   { type: "찬송", content: "319(129)", leader: "다같이" },
   { type: "기도", content: "", leader: "다같이" },

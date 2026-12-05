@@ -1106,7 +1106,7 @@ export default function Hymns() {
                   </div>
                 ) : (
                   <div style={{ textAlign: 'center', padding: '28px 12px', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-                    해당 번호의 교독문 본문이 기본 목록(1~137번)에 없습니다. 창을 닫고 교독문 전체 목록에서 찾아보실 수 있습니다.
+                    해당 번호의 교독문 본문이 기본 목록에 없습니다. 창을 닫고 교독문 전체 목록에서 찾아보실 수 있습니다.
                   </div>
                 )}
               </div>

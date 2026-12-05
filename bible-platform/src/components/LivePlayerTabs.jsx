@@ -1035,7 +1035,7 @@ function InlineWorshipViewer({ target, nextTarget, onBack, onSelectTarget }) {
             );
           }) : (
             <p style={{ textAlign: 'center', padding: '18px 8px', fontSize: '12.5px', color: 'rgba(255,255,255,0.55)' }}>
-              해당 교독문 본문이 기본 목록(1~137번)에 없습니다. 찬송가 탭 &gt; 교독문 메뉴에서 전체 목록을 확인해 주세요.
+              해당 교독문 본문이 목록에 없습니다. 찬송가 탭 &gt; 교독문 메뉴에서 전체 목록을 확인해 주세요.
             </p>
           )}
         </div>
@@ -1265,7 +1265,7 @@ function BulletinTab({ db }) {
     { type: '경시 묵상', content: '', leader: '사회자' },
     { type: '기원', content: '', leader: '사회자' },
     { type: '※ 찬송', content: '27(27)', leader: '다같이' },
-    { type: '※ 교독문', content: '44. 시편 100편', leader: '사회와 회중' },
+    { type: '※ 교독문', content: '24. 시편 100편', leader: '사회와 회중' },
     { type: '※ 신앙 고백', content: '사도신경', leader: '다같이' },
     { type: '기도', content: '', leader: '장로' },
     { type: '성경 봉독', content: '', leader: '사회자' },
