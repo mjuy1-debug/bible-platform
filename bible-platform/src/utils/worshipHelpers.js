@@ -106,11 +106,16 @@ export function matchWorshipOrderTarget(item, { hymns = [], readings = [], creed
     };
   }
 
-  // 2. 찬송가 / 송영 (1~645장 번호가 있는 경우 우선; CCM/준비찬양 행 제외)
+  // 2. 찬송가 / 송영 / 헌금(봉헌) 찬송 (1~645장 번호가 있는 경우 우선; CCM/준비찬양 행 제외)
   const isPrepOrCcmRow = /준비찬양|CCM|복음성가/i.test(typeStr) || /\bCCM\b|복음성가/i.test(contentStr);
-  if (!isPrepOrCcmRow && /찬송|송영|창송/.test(typeStr) && contentStr) {
-    const explicitJang = contentStr.match(/(\d+)\s*장/);
-    const nums = explicitJang ? [explicitJang[1]] : (!/^\s*\d+\s*\.\s*[^\d]/.test(contentStr) ? contentStr.match(/\d+/g) : null);
+  const isHymnOrOfferingRow = /찬송|송영|창송|헌금|봉헌/.test(typeStr) && !/기도/.test(typeStr);
+  if (!isPrepOrCcmRow && isHymnOrOfferingRow && contentStr) {
+    const cleanedHymnContent = contentStr.replace(/\d+\s*(?:부|일|월|년|시|분|명|원|층|호)/g, '');
+    const explicitJang = cleanedHymnContent.match(/(\d+)\s*장/);
+    const allNums = cleanedHymnContent.match(/\d+/g);
+    const nums = explicitJang
+      ? [explicitJang[1], ...(allNums || []).filter(n => n !== explicitJang[1])]
+      : (!/^\s*\d+\s*\.\s*[^\d]/.test(cleanedHymnContent) ? allNums : null);
     if (nums && nums.length > 0) {
       const hymnNum = parseInt(nums[0], 10);
       const altNum = nums[1] ? parseInt(nums[1], 10) : null;
