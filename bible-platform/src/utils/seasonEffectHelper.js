@@ -1,4 +1,12 @@
 export const SEASON_STORAGE_KEY = 'home_season_effect_v1';
+export const SEASON_SPEED_STORAGE_KEY = 'home_season_speed_v1';
+
+export const SEASON_SPEED_MODES = [
+  { id: 'very_slow', label: '아주 천천히', icon: '🐢', multiplier: 0.45 },
+  { id: 'slow',      label: '천천히',      icon: '🕊️', multiplier: 0.75 },
+  { id: 'normal',    label: '보통',        icon: '🍃', multiplier: 1.05 },
+  { id: 'fast',      label: '빠르게',      icon: '💨', multiplier: 1.45 },
+];
 
 export const SEASON_MODES = [
   { id: 'auto',   label: '자동',   icon: '🗓️', desc: '계절 자동' },
@@ -38,9 +46,29 @@ export const SEASON_META = {
 };
 
 const VALID_MODES = new Set(SEASON_MODES.map((m) => m.id));
+const VALID_SPEEDS = new Set(['auto', ...SEASON_SPEED_MODES.map((s) => s.id)]);
 
 export function isValidSeasonMode(mode) {
   return VALID_MODES.has(mode);
+}
+
+export function isValidSeasonSpeed(speedId) {
+  return VALID_SPEEDS.has(speedId);
+}
+
+export function resolveSeasonSpeedId(localSpeed = 'auto', churchDefaultSpeed = 'slow') {
+  const cleanLocal = isValidSeasonSpeed(localSpeed) ? localSpeed : 'auto';
+  if (cleanLocal !== 'auto') return cleanLocal;
+  const cleanChurch =
+    churchDefaultSpeed && churchDefaultSpeed !== 'auto' && isValidSeasonSpeed(churchDefaultSpeed)
+      ? churchDefaultSpeed
+      : 'slow';
+  return cleanChurch;
+}
+
+export function getSeasonSpeedMultiplier(speedId = 'slow') {
+  const found = SEASON_SPEED_MODES.find((s) => s.id === speedId);
+  return found ? found.multiplier : 0.75;
 }
 
 /**

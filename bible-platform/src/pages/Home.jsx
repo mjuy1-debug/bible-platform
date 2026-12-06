@@ -15,10 +15,15 @@ import LiveBanner from '../components/LiveBanner';
 import HeroSeasonEffect from '../components/HeroSeasonEffect';
 import {
   SEASON_STORAGE_KEY,
+  SEASON_SPEED_STORAGE_KEY,
   SEASON_MODES,
+  SEASON_SPEED_MODES,
   SEASON_META,
   isValidSeasonMode,
+  isValidSeasonSpeed,
   resolveSeasonEffect,
+  resolveSeasonSpeedId,
+  getSeasonSpeedMultiplier,
 } from '../utils/seasonEffectHelper';
 
 // 홈화면 퀵 링크 - 주요 기능
@@ -62,7 +67,16 @@ const Home = () => {
       return 'auto';
     }
   });
+  const [seasonSpeedPref, setSeasonSpeedPref] = useState(() => {
+    try {
+      const saved = localStorage.getItem(SEASON_SPEED_STORAGE_KEY);
+      return isValidSeasonSpeed(saved) ? saved : 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
   const [churchSeasonDefault, setChurchSeasonDefault] = useState('auto');
+  const [churchSpeedDefault, setChurchSpeedDefault] = useState('slow');
   const [showSeasonPicker, setShowSeasonPicker] = useState(false);
 
   useEffect(() => {
@@ -70,9 +84,12 @@ const Home = () => {
       doc(db, 'churchConfig', 'homeAtmosphere'),
       (snap) => {
         if (snap.exists()) {
-          const mode = snap.data()?.defaultMode;
-          if (isValidSeasonMode(mode)) {
-            setChurchSeasonDefault(mode);
+          const data = snap.data();
+          if (isValidSeasonMode(data?.defaultMode)) {
+            setChurchSeasonDefault(data.defaultMode);
+          }
+          if (isValidSeasonSpeed(data?.defaultSpeed)) {
+            setChurchSpeedDefault(data.defaultSpeed);
           }
         }
       },
@@ -83,6 +100,9 @@ const Home = () => {
 
   const activeSeasonEffect = resolveSeasonEffect(seasonMode, churchSeasonDefault);
   const activeSeasonMeta = SEASON_META[activeSeasonEffect] || SEASON_META.off;
+  const activeSpeedId = resolveSeasonSpeedId(seasonSpeedPref, churchSpeedDefault);
+  const activeSeasonSpeed = getSeasonSpeedMultiplier(activeSpeedId);
+  const activeSpeedLabel = SEASON_SPEED_MODES.find((s) => s.id === activeSpeedId)?.label || '천천히';
 
   const handleSelectSeasonMode = (modeId) => {
     if (!isValidSeasonMode(modeId)) return;
@@ -94,14 +114,29 @@ const Home = () => {
     }
   };
 
-  const handleSaveChurchSeasonDefault = async (modeId) => {
+  const handleSelectSeasonSpeed = (speedId) => {
+    if (!isValidSeasonSpeed(speedId)) return;
+    setSeasonSpeedPref(speedId);
     try {
+      localStorage.setItem(SEASON_SPEED_STORAGE_KEY, speedId);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleSaveChurchSeasonDefault = async (modeId, speedId) => {
+    try {
+      const savedSpeed = speedId === 'auto' ? activeSpeedId : speedId;
       await setDoc(
         doc(db, 'churchConfig', 'homeAtmosphere'),
-        { defaultMode: modeId, updatedAt: new Date().toISOString() },
+        {
+          defaultMode: modeId,
+          defaultSpeed: savedSpeed,
+          updatedAt: new Date().toISOString(),
+        },
         { merge: true }
       );
-      if (showToast) showToast(`✅ 교회 기본 홈 분위기 효과를 [${SEASON_MODES.find((m) => m.id === modeId)?.label || modeId}]로 저장했습니다!`);
+      if (showToast) showToast(`✅ 교회 기본 분위기(${SEASON_MODES.find((m) => m.id === modeId)?.label || modeId} · ${SEASON_SPEED_MODES.find((s) => s.id === savedSpeed)?.label || savedSpeed})를 저장했습니다!`);
     } catch (err) {
       if (showToast) showToast('교회 기본 설정 저장에 실패했습니다: ' + (err?.message || err));
     }
@@ -272,7 +307,7 @@ const Home = () => {
 
       {/* Hero */}
       <div style={{ textAlign: 'center', padding: 'clamp(2rem, 5vw, 4rem) 1rem clamp(2rem, 4vw, 3.5rem)', position: 'relative' }}>
-        <HeroSeasonEffect effect={activeSeasonEffect} theme={theme} />
+        <HeroSeasonEffect effect={activeSeasonEffect} theme={theme} speed={activeSeasonSpeed} />
 
         <div style={{ position: 'relative', zIndex: 1 }}>
           <motion.span
@@ -326,60 +361,106 @@ const Home = () => {
               <span>
                 {activeSeasonMeta.label}
                 {seasonMode === 'auto' ? ' (자동)' : ''}
+                {activeSeasonEffect !== 'off' ? ` · ${activeSpeedLabel}` : ''}
               </span>
-              <span style={{ color: 'var(--accent-gold)' }}>· 분위기 변경</span>
+              <span style={{ color: 'var(--accent-gold)' }}>· 분위기/속도</span>
             </button>
 
             {showSeasonPicker && (
               <div style={{
                 display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'center',
+                flexDirection: 'column',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '8px 12px',
+                gap: '8px',
+                padding: '10px 14px',
                 borderRadius: '16px',
                 background: 'var(--glass-bg)',
                 backdropFilter: 'blur(14px)',
                 WebkitBackdropFilter: 'blur(14px)',
                 border: '1px solid var(--glass-border)',
                 boxShadow: 'var(--shadow-sm)',
-                maxWidth: '520px',
+                maxWidth: '540px',
               }}>
-                {SEASON_MODES.map((m) => {
-                  const selected = seasonMode === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => handleSelectSeasonMode(m.id)}
-                      title={m.desc}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        padding: '4px 10px',
-                        borderRadius: '999px',
-                        border: selected ? '1px solid var(--accent-gold)' : '1px solid transparent',
-                        background: selected ? 'rgba(212, 175, 55, 0.2)' : 'rgba(255, 255, 255, 0.04)',
-                        color: selected ? 'var(--accent-gold)' : 'var(--text-secondary)',
-                        fontSize: '0.75rem',
-                        fontWeight: selected ? 800 : 500,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <span>{m.icon}</span>
-                      <span>{m.label}</span>
-                    </button>
-                  );
-                })}
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '6px' }}>
+                  {SEASON_MODES.map((m) => {
+                    const selected = seasonMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => handleSelectSeasonMode(m.id)}
+                        title={m.desc}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          border: selected ? '1px solid var(--accent-gold)' : '1px solid transparent',
+                          background: selected ? 'rgba(212, 175, 55, 0.2)' : 'rgba(255, 255, 255, 0.04)',
+                          color: selected ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                          fontSize: '0.75rem',
+                          fontWeight: selected ? 800 : 500,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span>{m.icon}</span>
+                        <span>{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeSeasonEffect !== 'off' && (
+                  <div style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    gap: '6px',
+                    paddingTop: '6px',
+                    borderTop: '1px dashed var(--glass-border)',
+                    width: '100%',
+                  }}>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700, marginRight: '2px' }}>
+                      속도:
+                    </span>
+                    {SEASON_SPEED_MODES.map((s) => {
+                      const selected = activeSpeedId === s.id;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => handleSelectSeasonSpeed(s.id)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '3px 9px',
+                            borderRadius: '999px',
+                            border: selected ? '1px solid var(--accent-gold)' : '1px solid transparent',
+                            background: selected ? 'rgba(212, 175, 55, 0.18)' : 'rgba(255, 255, 255, 0.04)',
+                            color: selected ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                            fontSize: '0.72rem',
+                            fontWeight: selected ? 800 : 500,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span>{s.icon}</span>
+                          <span>{s.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {isAdmin && (
                   <button
                     type="button"
-                    onClick={() => handleSaveChurchSeasonDefault(seasonMode)}
-                    title="현재 선택한 모드를 모든 성도의 기본값으로 저장"
+                    onClick={() => handleSaveChurchSeasonDefault(seasonMode, seasonSpeedPref)}
+                    title="현재 선택한 분위기와 속도를 모든 성도의 기본값으로 저장"
                     style={{
-                      padding: '4px 10px',
+                      padding: '4px 12px',
                       borderRadius: '999px',
                       border: '1px solid rgba(16, 185, 129, 0.45)',
                       background: 'rgba(16, 185, 129, 0.14)',
@@ -389,7 +470,7 @@ const Home = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    전체 기본값 적용
+                    전체 기본값 적용 (분위기+속도)
                   </button>
                 )}
               </div>

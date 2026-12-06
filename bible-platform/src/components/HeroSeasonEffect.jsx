@@ -16,14 +16,14 @@ function createParticle(effect, width, height, randomY = true) {
       x: Math.random() * width,
       y,
       r: 1.4 + depth * 2.6,
-      vy: 0.45 + depth * 0.85,
-      vx: (Math.random() - 0.5) * 0.35,
+      vy: 0.28 + depth * 0.5,
+      vx: (Math.random() - 0.5) * 0.24,
       phase: Math.random() * Math.PI * 2,
-      sway: 0.25 + Math.random() * 0.45,
+      sway: 0.2 + Math.random() * 0.35,
       alpha: 0.38 + Math.random() * 0.5,
       crystal: Math.random() < 0.22,
       rot: Math.random() * Math.PI,
-      vRot: (Math.random() - 0.5) * 0.015,
+      vRot: (Math.random() - 0.5) * 0.012,
     };
   }
   if (effect === 'spring') {
@@ -32,13 +32,13 @@ function createParticle(effect, width, height, randomY = true) {
       x: Math.random() * width,
       y,
       size: 4 + Math.random() * 4.5,
-      vy: 0.55 + Math.random() * 0.65,
-      vx: 0.2 + Math.random() * 0.45,
+      vy: 0.38 + Math.random() * 0.45,
+      vx: 0.14 + Math.random() * 0.32,
       phase: Math.random() * Math.PI * 2,
-      sway: 0.6 + Math.random() * 0.6,
+      sway: 0.45 + Math.random() * 0.45,
       alpha: 0.55 + Math.random() * 0.35,
       rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.03,
+      vRot: (Math.random() - 0.5) * 0.022,
       color: colors[Math.floor(Math.random() * colors.length)],
     };
   }
@@ -124,8 +124,12 @@ function drawLeaf(ctx, p) {
   ctx.restore();
 }
 
-export default function HeroSeasonEffect({ effect = 'winter', theme = 'dark' }) {
+export default function HeroSeasonEffect({ effect = 'winter', theme = 'dark', speed = 0.75 }) {
   const canvasRef = useRef(null);
+  const speedRef = useRef(speed);
+  useEffect(() => {
+    speedRef.current = typeof speed === 'number' && speed > 0 ? speed : 0.75;
+  }, [speed]);
   const meta = SEASON_META[effect] || SEASON_META.off;
 
   useEffect(() => {
@@ -185,10 +189,15 @@ export default function HeroSeasonEffect({ effect = 'winter', theme = 'dark' }) 
     document.addEventListener('visibilitychange', onVisChange);
 
     const isLight = theme === 'light';
-    const speedScale = reducedMotion ? 0.4 : 1;
+    const baseScale = reducedMotion ? 0.45 : 1;
+    let lastTime = performance.now();
 
-    const tick = () => {
+    const tick = (now) => {
+      const dtFrames = Math.min(3, Math.max(0.2, (now - lastTime) / 16.667));
+      lastTime = now;
+
       if (!isHidden && width > 0 && height > 0) {
+        const speedScale = baseScale * speedRef.current * dtFrames;
         ctx.clearRect(0, 0, width, height);
 
         for (let i = 0; i < particles.length; i++) {
