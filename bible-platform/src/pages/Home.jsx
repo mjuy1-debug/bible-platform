@@ -10,7 +10,7 @@ import { db } from '../services/firebase';
 import { collection, doc, onSnapshot, query, setDoc } from 'firebase/firestore';
 import { CATEGORY_COLORS, CATEGORY_LABELS, getUpcomingEvents } from '../data/scheduleData';
 import { getTodayVerse } from '../data/dailyVerses';
-import { getTodayBiblePattern, getPatternForVerse } from '../data/dailyBiblePatterns';
+import { getPatternForVerse } from '../data/dailyBiblePatterns';
 import LiveBanner from '../components/LiveBanner';
 import HeroSeasonEffect from '../components/HeroSeasonEffect';
 import {
@@ -25,6 +25,29 @@ import {
   resolveSeasonSpeedId,
   getSeasonSpeedMultiplier,
 } from '../utils/seasonEffectHelper';
+
+const formatLocalYMD = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const parseLocalYMD = (ymd) => {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
+};
+
+const shiftLocalYMD = (ymd, deltaDays) => {
+  const dt = parseLocalYMD(ymd);
+  dt.setDate(dt.getDate() + deltaDays);
+  return formatLocalYMD(dt);
+};
+
+const diffDaysFromToday = (targetYmd, todayYmd) => {
+  const ms = parseLocalYMD(todayYmd).getTime() - parseLocalYMD(targetYmd).getTime();
+  return Math.round(ms / 86400000);
+};
 
 // 홈화면 퀵 링크 - 주요 기능 (4가지 조화 팔레트: 블루 · 골드 · 세이지 · 로즈)
 const MAIN_LINKS = [
@@ -136,17 +159,75 @@ const Home = () => {
     }
   };
 
-  const todayVerse = getTodayVerse();
-  // 영어 탭 패턴: 오늘의 말씀 구절에 매칭된 패턴, 없으면 자동 추출
-  const todayPattern = getPatternForVerse(todayVerse.ref, todayVerse.engText || '');
+  const todayYMD = formatLocalYMD(new Date());
+  const minArchiveYMD = shiftLocalYMD(todayYMD, -364);
+  const [selectedVerseYMD, setSelectedVerseYMD] = useState(todayYMD);
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [archiveRangeDays, setArchiveRangeDays] = useState(30);
+  const [archiveSearch, setArchiveSearch] = useState('');
+
+  const selectedDateObj = useMemo(() => parseLocalYMD(selectedVerseYMD), [selectedVerseYMD]);
+  const isTodaySelected = selectedVerseYMD === todayYMD;
+  const daysAgoSelected = useMemo(
+    () => diffDaysFromToday(selectedVerseYMD, todayYMD),
+    [selectedVerseYMD, todayYMD]
+  );
+
+  const selectedVerseLabel = useMemo(() => {
+    const dt = selectedDateObj;
+    const base = dt.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
+    if (daysAgoSelected === 0) return `${base} · 오늘`;
+    if (daysAgoSelected === 1) return `${base} · 어제`;
+    return `${base} · ${daysAgoSelected}일 전`;
+  }, [selectedDateObj, daysAgoSelected]);
+
+  const todayVerse = useMemo(() => getTodayVerse(selectedDateObj), [selectedDateObj]);
+  // 영어 탭 패턴: 선택된 날짜 말씀 구절에 1:1 매칭된 패턴·예문·핵심 표현
+  const todayPattern = useMemo(
+    () => getPatternForVerse(todayVerse.ref, todayVerse.engText || ''),
+    [todayVerse.ref, todayVerse.engText]
+  );
+
+  const archiveEntries = useMemo(() => {
+    const total = archiveRangeDays;
+    const q = archiveSearch.trim().toLowerCase();
+    const list = [];
+    for (let i = 0; i < total; i++) {
+      const ymd = shiftLocalYMD(todayYMD, -i);
+      const dt = parseLocalYMD(ymd);
+      const verse = getTodayVerse(dt);
+      if (q) {
+        const hay = `${verse.ref} ${verse.text} ${verse.engText || ''}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+      }
+      list.push({
+        ymd,
+        daysAgo: i,
+        dateLabel: dt.toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }),
+        verse,
+      });
+    }
+    return list;
+  }, [todayYMD, archiveRangeDays, archiveSearch]);
 
   const [verseTab, setVerseTab] = useState('korean'); // 'korean' | 'english_pattern'
   const [isDevotionExpanded, setIsDevotionExpanded] = useState(false);
-  const [isSpeakingEng, setIsSpeakingEng] = useState(false);
+  const [speakingTarget, setSpeakingTarget] = useState(null); // null | 'verse' | 'example'
   const [copied, setCopied] = useState(false);
 
+  const selectVerseDate = (nextYmd) => {
+    const clamped = nextYmd > todayYMD ? todayYMD : (nextYmd < minArchiveYMD ? minArchiveYMD : nextYmd);
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    setSpeakingTarget(null);
+    setSelectedVerseYMD(clamped);
+    setCopied(false);
+  };
+
   const getFullDevotionText = () => {
-    let out = `[☀️ 오늘의 말씀]\n\n`;
+    const headerLabel = isTodaySelected
+      ? '오늘의 말씀'
+      : `${selectedVerseYMD.replace(/-/g, '.')} 말씀`;
+    let out = `[☀️ ${headerLabel}]\n\n`;
     out += `말씀\n${todayVerse.ref}\n\n${todayVerse.text}\n\n`;
     if (todayVerse.engText) {
       out += `(NIV) ${todayVerse.engText}\n\n`;
@@ -168,9 +249,9 @@ const Home = () => {
     try {
       await navigator.clipboard.writeText(getFullDevotionText());
       setCopied(true);
-      if (showToast) showToast('📋 오늘의 말씀과 해설, 기도문이 복사되었습니다!');
+      if (showToast) showToast('📋 말씀과 해설, 기도문이 복사되었습니다!');
       setTimeout(() => setCopied(false), 2500);
-    } catch (e) {
+    } catch {
       if (showToast) showToast('복사에 실패했습니다.');
     }
   };
@@ -180,28 +261,31 @@ const Home = () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `☀️ [화도벧엘교회] 오늘의 말씀 (${todayVerse.ref})`,
+          title: `☀️ [화도벧엘교회] ${isTodaySelected ? '오늘의 말씀' : selectedVerseYMD} (${todayVerse.ref})`,
           text: text,
           url: 'https://mjuy1-debug.github.io/bible-platform'
         });
-      } catch (e) {}
+      } catch {
+        // user cancelled share sheet
+      }
     } else {
       handleCopyDevotion();
     }
   };
 
-  const speakEngVerse = (text) => {
-    if (!window.speechSynthesis) return;
+  const speakEngText = (text, target) => {
+    if (!window.speechSynthesis || !text) return;
+    const isSameRunning = speakingTarget === target;
     window.speechSynthesis.cancel();
-    if (isSpeakingEng) {
-      setIsSpeakingEng(false);
+    if (isSameRunning) {
+      setSpeakingTarget(null);
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
     applySavedTtsToUtterance(utterance, 'en');
-    utterance.onend = () => setIsSpeakingEng(false);
-    utterance.onerror = () => setIsSpeakingEng(false);
-    setIsSpeakingEng(true);
+    utterance.onend = () => setSpeakingTarget(null);
+    utterance.onerror = () => setSpeakingTarget(null);
+    setSpeakingTarget(target);
     window.speechSynthesis.speak(utterance);
   };
 
@@ -518,6 +602,108 @@ const Home = () => {
         style={{ maxWidth: '760px', margin: '0 auto 2.5rem', textAlign: 'center', padding: 'clamp(1.2rem, 4vw, 2.2rem)', position: 'relative', borderRadius: '24px' }}
         initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
         
+        {/* 이전 말씀 날짜 네비게이션 바 (< 어제 · 선택 날짜 · 내일 > + 지난 말씀 모아보기) */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '6px',
+          marginBottom: '0.9rem',
+          paddingBottom: '0.75rem',
+          borderBottom: '1px dashed var(--glass-border)',
+          flexWrap: 'wrap',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flex: '1 1 auto', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => selectVerseDate(shiftLocalYMD(selectedVerseYMD, -1))}
+              disabled={selectedVerseYMD <= minArchiveYMD}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '2px',
+                padding: '5px 9px',
+                borderRadius: '999px',
+                border: '1px solid var(--glass-border)',
+                background: 'var(--bg-secondary)',
+                color: selectedVerseYMD <= minArchiveYMD ? 'var(--text-secondary)' : 'var(--text-primary)',
+                opacity: selectedVerseYMD <= minArchiveYMD ? 0.45 : 1,
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                cursor: selectedVerseYMD <= minArchiveYMD ? 'not-allowed' : 'pointer',
+              }}
+              title="하루 이전 말씀 보기"
+            >
+              <ChevronLeft size={14} /> 이전 날
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsArchiveOpen(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '5px 12px',
+                borderRadius: '999px',
+                border: '1px solid rgba(212,175,55,0.42)',
+                background: isTodaySelected ? 'rgba(212,175,55,0.12)' : 'rgba(212,175,55,0.22)',
+                color: 'var(--accent-gold)',
+                fontSize: '0.77rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+              title="클릭하여 지난 날짜 말씀 모아보기"
+            >
+              <span>📅</span>
+              <span>{selectedVerseLabel}</span>
+              <ChevronDown size={13} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => selectVerseDate(shiftLocalYMD(selectedVerseYMD, 1))}
+              disabled={isTodaySelected}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '2px',
+                padding: '5px 9px',
+                borderRadius: '999px',
+                border: '1px solid var(--glass-border)',
+                background: 'var(--bg-secondary)',
+                color: isTodaySelected ? 'var(--text-secondary)' : 'var(--text-primary)',
+                opacity: isTodaySelected ? 0.4 : 1,
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                cursor: isTodaySelected ? 'not-allowed' : 'pointer',
+              }}
+              title="다음 날 말씀 보기"
+            >
+              다음 날 <ChevronRight size={14} />
+            </button>
+
+            {!isTodaySelected && (
+              <button
+                type="button"
+                onClick={() => selectVerseDate(todayYMD)}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  background: 'var(--accent-gold)',
+                  color: '#1A1400',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                오늘로
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* 상단 탭 전환: [오늘의 말씀] vs [하루 1 영어패턴] */}
         <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginBottom: '1.2rem' }}>
           <button
@@ -759,11 +945,11 @@ const Home = () => {
               </span>
 
               <button
-                onClick={() => speakEngVerse(todayVerse.engText || '')}
+                onClick={() => speakEngText(todayVerse.engText || '', 'verse')}
                 style={{
-                  background: isSpeakingEng ? '#ef4444' : 'var(--accent-gold)',
+                  background: speakingTarget === 'verse' ? '#be123c' : 'var(--accent-gold)',
                   border: 'none',
-                  color: isSpeakingEng ? '#fff' : '#111',
+                  color: speakingTarget === 'verse' ? '#fff' : '#111',
                   borderRadius: '10px',
                   padding: '5px 10px',
                   minWidth: '82px',
@@ -779,7 +965,7 @@ const Home = () => {
                   transition: 'background 0.2s'
                 }}
               >
-                {isSpeakingEng ? '⏹️ 중지' : '🔊 발음 듣기'}
+                {speakingTarget === 'verse' ? '⏹️ 중지' : '🔊 발음 듣기'}
               </button>
             </div>
 
@@ -800,7 +986,7 @@ const Home = () => {
               </div>
             </div>
 
-            {/* 핵심 문법 패턴 박스 (todayPattern 활용) */}
+            {/* 핵심 문법 패턴 + 핵심 표현 + 예문 듣기 (todayPattern 활용) */}
             <div style={{ marginTop: '12px', padding: '12px', background: 'var(--glass-bg)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
               <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--accent-gold)', marginBottom: '4px' }}>
                 💡 오늘의 영어 패턴: <span style={{ color: 'var(--text-primary)' }}>{todayPattern.pattern}</span>
@@ -808,12 +994,65 @@ const Home = () => {
               <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 700, marginBottom: '6px' }}>
                 👉 뜻: {todayPattern.meaning}
               </div>
-              <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', margin: '0 0 8px', lineHeight: 1.5 }}>
+              <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', margin: '0 0 10px', lineHeight: 1.55 }}>
                 {todayPattern.explanation}
               </p>
-              <div style={{ fontSize: '0.76rem', background: 'var(--bg-secondary)', padding: '6px 10px', borderRadius: '8px', borderLeft: '3px solid var(--accent-gold)' }}>
-                <span style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>✨ 예문:</span> {todayPattern.exampleSentence}<br />
-                <span style={{ color: 'var(--text-secondary)', fontSize: '0.73rem' }}>({todayPattern.exampleMeaning})</span>
+
+              {/* 오늘의 핵심 단어 / 표현 */}
+              {Array.isArray(todayPattern.keyWords) && todayPattern.keyWords.length > 0 && (
+                <div style={{ marginBottom: '10px' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--accent-gold)', marginBottom: '5px' }}>
+                    🔑 오늘의 핵심 표현
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {todayPattern.keyWords.map((kw, kIdx) => (
+                      <div
+                        key={kIdx}
+                        style={{
+                          fontSize: '0.73rem',
+                          padding: '4px 9px',
+                          borderRadius: '8px',
+                          background: 'var(--bg-secondary)',
+                          border: '1px solid var(--glass-border)',
+                          color: 'var(--text-primary)',
+                          lineHeight: 1.35,
+                        }}
+                      >
+                        <strong style={{ color: 'var(--accent-gold)' }}>{kw.word}</strong>
+                        <span style={{ color: 'var(--text-secondary)', marginLeft: '5px' }}>{kw.meaning}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ fontSize: '0.76rem', background: 'var(--bg-secondary)', padding: '8px 10px', borderRadius: '8px', borderLeft: '3px solid var(--accent-gold)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>✨ 응용 예문</span>
+                  <button
+                    type="button"
+                    onClick={() => speakEngText(todayPattern.exampleSentence || '', 'example')}
+                    style={{
+                      background: speakingTarget === 'example' ? '#be123c' : 'rgba(212,175,55,0.16)',
+                      color: speakingTarget === 'example' ? '#fff' : 'var(--accent-gold)',
+                      border: '1px solid rgba(212,175,55,0.35)',
+                      borderRadius: '8px',
+                      padding: '2px 8px',
+                      fontSize: '0.7rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {speakingTarget === 'example' ? '⏹️ 중지' : '🔊 예문 듣기'}
+                  </button>
+                </div>
+                <div style={{ color: 'var(--text-primary)', fontWeight: 600, lineHeight: 1.5 }}>
+                  {todayPattern.exampleSentence}
+                </div>
+                <div style={{ color: 'var(--text-secondary)', fontSize: '0.73rem', marginTop: '2px' }}>
+                  ({todayPattern.exampleMeaning})
+                </div>
               </div>
             </div>
 
@@ -1124,6 +1363,186 @@ const Home = () => {
         </div>
       </div>
     </motion.div>
+
+      {/* ─── 지난 오늘의 말씀 모아보기 모달 ─── */}
+      <AnimatePresence>
+        {isArchiveOpen && (
+          <motion.div
+            key="verse-archive-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 3000,
+              background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              padding: '1rem',
+            }}
+            onClick={() => setIsArchiveOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0, y: 16 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              className="glass-card"
+              style={{
+                width: '100%',
+                maxWidth: '540px',
+                maxHeight: '85vh',
+                display: 'flex',
+                flexDirection: 'column',
+                padding: '1.25rem',
+                borderRadius: '20px',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                <div>
+                  <h3 className="serif-font" style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                    📅 지난 오늘의 말씀 모아보기
+                  </h3>
+                  <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>
+                    지나간 날짜를 선택하면 그날의 말씀·해설·기도문과 영어 패턴을 다시 볼 수 있습니다.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsArchiveOpen(false)}
+                  style={{ padding: '5px', background: 'var(--bg-secondary)', borderRadius: '50%', border: '1px solid var(--glass-border)', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex' }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* 날짜 직접 선택 + 키워드 검색 */}
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                <input
+                  type="date"
+                  value={selectedVerseYMD}
+                  min={minArchiveYMD}
+                  max={todayYMD}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      selectVerseDate(e.target.value);
+                      setIsArchiveOpen(false);
+                    }
+                  }}
+                  style={{
+                    padding: '7px 10px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--glass-border)',
+                    background: 'var(--bg-secondary)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                  }}
+                />
+                <div style={{ position: 'relative', flex: '1 1 180px' }}>
+                  <input
+                    type="text"
+                    value={archiveSearch}
+                    onChange={(e) => setArchiveSearch(e.target.value)}
+                    placeholder="장절 또는 말씀 키워드 검색 (예: 시편, 평안)"
+                    style={{
+                      width: '100%',
+                      padding: '7px 12px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--glass-border)',
+                      background: 'var(--bg-secondary)',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.8rem',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* 기간 선택 칩 */}
+              <div style={{ display: 'flex', gap: '6px', marginBottom: '0.75rem', alignItems: 'center' }}>
+                {[
+                  { days: 7, label: '최근 7일' },
+                  { days: 30, label: '최근 30일' },
+                  { days: 90, label: '최근 3개월' },
+                  { days: 365, label: '전체 1년' },
+                ].map((opt) => {
+                  const active = archiveRangeDays === opt.days;
+                  return (
+                    <button
+                      key={opt.days}
+                      type="button"
+                      onClick={() => setArchiveRangeDays(opt.days)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '999px',
+                        border: active ? '1px solid var(--accent-gold)' : '1px solid var(--glass-border)',
+                        background: active ? 'rgba(212,175,55,0.18)' : 'var(--bg-secondary)',
+                        color: active ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                        fontSize: '0.73rem',
+                        fontWeight: active ? 800 : 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 지난 말씀 리스트 */}
+              <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', paddingRight: '2px' }}>
+                {archiveEntries.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                    검색 조건에 맞는 말씀이 없습니다.
+                  </div>
+                ) : (
+                  archiveEntries.map(({ ymd, daysAgo, dateLabel, verse }) => {
+                    const isSel = ymd === selectedVerseYMD;
+                    return (
+                      <button
+                        key={ymd}
+                        type="button"
+                        onClick={() => {
+                          selectVerseDate(ymd);
+                          setIsArchiveOpen(false);
+                        }}
+                        style={{
+                          textAlign: 'left',
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '12px',
+                          border: isSel ? '1px solid var(--accent-gold)' : '1px solid var(--glass-border)',
+                          background: isSel ? 'rgba(212,175,55,0.14)' : 'var(--bg-secondary)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
+                            📖 {verse.ref}
+                          </span>
+                          <span style={{ fontSize: '0.71rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                            {daysAgo === 0 ? `오늘 · ${dateLabel}` : daysAgo === 1 ? `어제 · ${dateLabel}` : `${daysAgo}일 전 · ${dateLabel}`}
+                          </span>
+                        </div>
+                        <div style={{
+                          fontSize: '0.83rem',
+                          color: 'var(--text-primary)',
+                          lineHeight: 1.45,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                          wordBreak: 'keep-all',
+                        }}>
+                          {verse.text.replace(/^\[.*?\]\s*/, '')}
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ─── Event Detail Modal ─── */}
       <AnimatePresence>
