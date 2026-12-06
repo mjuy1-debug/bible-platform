@@ -4,13 +4,22 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpen, Sparkles, CalendarDays, BookHeart, ArrowRight, Heart, Search, CalendarClock, Clock, X, MapPin, AlignLeft, Users, Handshake, Map, FileText, Brain, Music, Trophy, Megaphone, Video, Copy, Share2, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Camera, Play } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
+import { ThemeContext } from '../context/ThemeContext';
 import { applySavedTtsToUtterance } from '../utils/ttsVoiceHelper';
 import { db } from '../services/firebase';
-import { collection, onSnapshot, query } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, setDoc } from 'firebase/firestore';
 import { CATEGORY_COLORS, CATEGORY_LABELS, getUpcomingEvents } from '../data/scheduleData';
 import { getTodayVerse } from '../data/dailyVerses';
 import { getTodayBiblePattern, getPatternForVerse } from '../data/dailyBiblePatterns';
 import LiveBanner from '../components/LiveBanner';
+import HeroSeasonEffect from '../components/HeroSeasonEffect';
+import {
+  SEASON_STORAGE_KEY,
+  SEASON_MODES,
+  SEASON_META,
+  isValidSeasonMode,
+  resolveSeasonEffect,
+} from '../utils/seasonEffectHelper';
 
 // 홈화면 퀵 링크 - 주요 기능
 const MAIN_LINKS = [
@@ -39,9 +48,64 @@ const COMMUNITY_LINKS = [
 ];
 
 const Home = () => {
-  const { planProgress, devotions, favorites, events, openInstallModal, isStandalone, showToast } = useContext(UserContext);
+  const { planProgress, devotions, favorites, events, openInstallModal, isStandalone, isAdmin: contextIsAdmin, showToast } = useContext(UserContext);
+  const { theme } = useContext(ThemeContext);
+  const isAdmin = import.meta.env.DEV || contextIsAdmin;
   const { completedDays, totalDays } = planProgress;
   const pct = ((completedDays.length / totalDays) * 100).toFixed(1);
+
+  const [seasonMode, setSeasonMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem(SEASON_STORAGE_KEY);
+      return isValidSeasonMode(saved) ? saved : 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
+  const [churchSeasonDefault, setChurchSeasonDefault] = useState('auto');
+  const [showSeasonPicker, setShowSeasonPicker] = useState(false);
+
+  useEffect(() => {
+    const unsub = onSnapshot(
+      doc(db, 'churchConfig', 'homeAtmosphere'),
+      (snap) => {
+        if (snap.exists()) {
+          const mode = snap.data()?.defaultMode;
+          if (isValidSeasonMode(mode)) {
+            setChurchSeasonDefault(mode);
+          }
+        }
+      },
+      () => {}
+    );
+    return () => unsub();
+  }, []);
+
+  const activeSeasonEffect = resolveSeasonEffect(seasonMode, churchSeasonDefault);
+  const activeSeasonMeta = SEASON_META[activeSeasonEffect] || SEASON_META.off;
+
+  const handleSelectSeasonMode = (modeId) => {
+    if (!isValidSeasonMode(modeId)) return;
+    setSeasonMode(modeId);
+    try {
+      localStorage.setItem(SEASON_STORAGE_KEY, modeId);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleSaveChurchSeasonDefault = async (modeId) => {
+    try {
+      await setDoc(
+        doc(db, 'churchConfig', 'homeAtmosphere'),
+        { defaultMode: modeId, updatedAt: new Date().toISOString() },
+        { merge: true }
+      );
+      if (showToast) showToast(`✅ 교회 기본 홈 분위기 효과를 [${SEASON_MODES.find((m) => m.id === modeId)?.label || modeId}]로 저장했습니다!`);
+    } catch (err) {
+      if (showToast) showToast('교회 기본 설정 저장에 실패했습니다: ' + (err?.message || err));
+    }
+  };
 
   const todayVerse = getTodayVerse();
   // 영어 탭 패턴: 오늘의 말씀 구절에 매칭된 패턴, 없으면 자동 추출
@@ -207,31 +271,131 @@ const Home = () => {
       )}
 
       {/* Hero */}
-      <div style={{ textAlign: 'center', padding: 'clamp(2rem, 5vw, 4rem) 0 clamp(2rem, 4vw, 3.5rem)', position: 'relative' }}>
-        <motion.span
-          style={{ display: 'inline-block', background: 'var(--bg-secondary)', padding: '0.4rem 1.2rem',
-            borderRadius: '20px', fontSize: '0.82rem', color: 'var(--accent-gold)', marginBottom: '1.2rem',
-            border: '1px solid var(--glass-border)' }}
-          initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          {new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
-        </motion.span>
+      <div style={{ textAlign: 'center', padding: 'clamp(2rem, 5vw, 4rem) 1rem clamp(2rem, 4vw, 3.5rem)', position: 'relative' }}>
+        <HeroSeasonEffect effect={activeSeasonEffect} theme={theme} />
 
-        <motion.p style={{ color: 'var(--text-secondary)', fontSize: 'clamp(0.9rem, 2vw, 1.1rem)', marginBottom: '0.8rem' }}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
-          {greeting}
-        </motion.p>
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <motion.span
+            style={{ display: 'inline-block', background: 'var(--bg-secondary)', padding: '0.4rem 1.2rem',
+              borderRadius: '20px', fontSize: '0.82rem', color: 'var(--accent-gold)', marginBottom: '1.2rem',
+              border: '1px solid var(--glass-border)' }}
+            initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+            {new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
+          </motion.span>
 
-        <motion.h1 className="serif-font"
-          style={{ fontSize: 'clamp(2rem, 6vw, 4rem)', lineHeight: 1.3, marginBottom: '0.5rem',
-            background: 'linear-gradient(135deg, var(--text-primary) 40%, var(--accent-gold))',
-            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-          BethelChurch<br />말씀묵상
-        </motion.h1>
-        <motion.p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
-          말씀을 읽고, 듣고, 묵상하는 하루
-        </motion.p>
+          <motion.p style={{ color: 'var(--text-secondary)', fontSize: 'clamp(0.9rem, 2vw, 1.1rem)', marginBottom: '0.8rem' }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
+            {greeting}
+          </motion.p>
+
+          <motion.h1 className="serif-font"
+            style={{ fontSize: 'clamp(2rem, 6vw, 4rem)', lineHeight: 1.3, marginBottom: '0.5rem',
+              background: 'linear-gradient(135deg, var(--text-primary) 40%, var(--accent-gold))',
+              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+            BethelChurch<br />말씀묵상
+          </motion.h1>
+          <motion.p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: '0.95rem' }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
+            말씀을 읽고, 듣고, 묵상하는 하루
+          </motion.p>
+
+          {/* 계절별 분위기 효과 선택 컨트롤 */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => setShowSeasonPicker((prev) => !prev)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 12px',
+                borderRadius: '999px',
+                background: 'var(--glass-bg)',
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
+                border: '1px solid var(--glass-border)',
+                color: 'var(--text-secondary)',
+                fontSize: '0.74rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+              title="계절 분위기 효과 변경"
+            >
+              <span>{activeSeasonMeta.icon}</span>
+              <span>
+                {activeSeasonMeta.label}
+                {seasonMode === 'auto' ? ' (자동)' : ''}
+              </span>
+              <span style={{ color: 'var(--accent-gold)' }}>· 분위기 변경</span>
+            </button>
+
+            {showSeasonPicker && (
+              <div style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 12px',
+                borderRadius: '16px',
+                background: 'var(--glass-bg)',
+                backdropFilter: 'blur(14px)',
+                WebkitBackdropFilter: 'blur(14px)',
+                border: '1px solid var(--glass-border)',
+                boxShadow: 'var(--shadow-sm)',
+                maxWidth: '520px',
+              }}>
+                {SEASON_MODES.map((m) => {
+                  const selected = seasonMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => handleSelectSeasonMode(m.id)}
+                      title={m.desc}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 10px',
+                        borderRadius: '999px',
+                        border: selected ? '1px solid var(--accent-gold)' : '1px solid transparent',
+                        background: selected ? 'rgba(212, 175, 55, 0.2)' : 'rgba(255, 255, 255, 0.04)',
+                        color: selected ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                        fontSize: '0.75rem',
+                        fontWeight: selected ? 800 : 500,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span>{m.icon}</span>
+                      <span>{m.label}</span>
+                    </button>
+                  );
+                })}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => handleSaveChurchSeasonDefault(seasonMode)}
+                    title="현재 선택한 모드를 모든 성도의 기본값으로 저장"
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      border: '1px solid rgba(16, 185, 129, 0.45)',
+                      background: 'rgba(16, 185, 129, 0.14)',
+                      color: '#34d399',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    전체 기본값 적용
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Today's Verse & Daily Pattern Card */}
