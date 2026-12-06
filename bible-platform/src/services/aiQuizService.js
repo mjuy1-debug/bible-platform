@@ -1,5 +1,6 @@
 import { db } from './firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { sanitizeQuizQuestion, stripAuditMetaForSave } from '../utils/quizSanitizer';
 
 export const GEMINI_STORAGE_KEY = 'joshua_gemini_api_key';
 
@@ -193,7 +194,7 @@ ${summary || '본문 말씀을 중심으로 설교 메시지와 연결하여 출
 1. 총 10문항을 출제하세요.
 2. 성경 본문(${scripture})의 핵심 구절/사건/인물 내용과 설교 요약에 담긴 영적 교훈을 균형 있게 다루세요.
 3. 난이도는 중급(성도들이 설교를 듣고 본문을 읽으면 기쁘게 풀 수 있는 수준)입니다.
-4. 각 문제는 4개의 객관식 보기(options)를 가지며, 정답 인덱스(correct: 0, 1, 2, 3)가 한쪽으로 쏠리지 않고 0, 1, 2, 3번에 골고루 분산되도록 하세요.
+4. 각 문제는 4개의 객관식 보기(options)를 가지며, 정답 인덱스(correct: 0, 1, 2, 3)가 한쪽으로 쏠리지 않고 0, 1, 2, 3번에 골고루 분산되도록 하세요. 특히 options[correct]가 실제 성경 본문 및 hintText의 내용과 100% 일치하는지 반드시 재검수하고, 맞춤법(예: '모래'를 '모레'로 오기하지 않도록)을 정확히 맞추세요.
 5. 각 문제마다 성경 구절 근거(hintRef, hintText)와 따뜻하고 깊이 있는 복음적 해설(explanation)을 포함하세요.
 6. 반드시 다른 설명 없이 오직 순수한 JSON 객체 하나만 출력하세요. 마크다운(\`\`\`json) 기호도 포함하지 마세요.
 
@@ -259,8 +260,19 @@ ${summary || '본문 말씀을 중심으로 설교 메시지와 연결하여 출
         throw new Error('문항 생성 형식이 올바르지 않습니다.');
       }
 
-      // 최종 퀴즈 세트 데이터 포맷 완성
-      return {
+      // 최종 퀴즈 세트 데이터 포맷 완성 (생성 결과 자동 검수·보정 적용)
+      const sanitizedQuestions = parsed.questions.map((q, idx) => {
+        const cleaned = sanitizeQuizQuestion({
+          question: q.question || `문제 ${idx + 1}`,
+          options: Array.isArray(q.options) && q.options.length === 4 ? q.options : ["선택지 1", "선택지 2", "선택지 3", "선택지 4"],
+          correct: typeof q.correct === 'number' && q.correct >= 0 && q.correct <= 3 ? q.correct : 0,
+          hintRef: q.hintRef || scripture,
+          hintText: q.hintText || "성경 본문 말씀을 묵상해 보세요.",
+          explanation: q.explanation || "설교 말씀을 기억하며 바른 신앙으로 승리합시다."
+        });
+        return cleaned;
+      });
+      return stripAuditMetaForSave({
         category: "🎤 주일 설교 퀴즈",
         roundTitle: `🎤 설교 퀴즈 ✦ ${title}`,
         description: `${date || new Date().toISOString().slice(0, 10)} 설교 | 본문: ${scripture} | 설교: ${preacher || '김석주 목사님'}`,
@@ -269,15 +281,8 @@ ${summary || '본문 말씀을 중심으로 설교 메시지와 연결하여 출
         range: scripture,
         title: title,
         date: date || new Date().toISOString().slice(0, 10),
-        questions: parsed.questions.map((q, idx) => ({
-          question: q.question || `문제 ${idx + 1}`,
-          options: Array.isArray(q.options) && q.options.length === 4 ? q.options : ["선택지 1", "선택지 2", "선택지 3", "선택지 4"],
-          correct: typeof q.correct === 'number' && q.correct >= 0 && q.correct <= 3 ? q.correct : 0,
-          hintRef: q.hintRef || scripture,
-          hintText: q.hintText || "성경 본문 말씀을 묵상해 보세요.",
-          explanation: q.explanation || "설교 말씀을 기억하며 바른 신앙으로 승리합시다."
-        }))
-      };
+        questions: sanitizedQuestions
+      });
     } catch (err) {
       lastError = err;
       if (err.message?.startsWith('API_KEY_INVALID') || err.message?.startsWith('CREDITS_DEPLETED')) {

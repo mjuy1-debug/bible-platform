@@ -8,6 +8,7 @@ import { db, storage } from '../services/firebase';
 import { collection, doc, setDoc, addDoc, onSnapshot, query, orderBy, serverTimestamp, deleteDoc, getDoc } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { generateSermonQuiz, getGeminiApiKey, saveGeminiApiKey, getAvailableGenerateModels, sanitizeGeminiKey } from '../services/aiQuizService';
+import { sanitizeQuiz, stripAuditMetaForSave } from '../utils/quizSanitizer';
 import { uploadPdfToGitHub, getGitHubToken, saveGitHubToken } from '../services/githubUploadService';
 import SermonNotesPanel from '../components/SermonNotesPanel';
 import YouTubeSyncPlayer from '../components/YouTubeSyncPlayer';
@@ -683,17 +684,19 @@ export default function Sermons() {
       setSaveProgressText('클라우드 DB에 설교 저장 중...');
       await setDoc(doc(db, 'sermons', String(sermonId)), sermonPayload, { merge: true });
 
-      // 퀴즈도 함께 등록할 경우 quizzes 컬렉션에 동시 저장
+      // 퀴즈도 함께 등록할 경우 quizzes 컬렉션에 동시 저장 (정답 정합성 검수 후 저장)
       if (includeQuiz && quizDraft) {
         setSaveProgressText('클라우드 DB에 10문항 설교 퀴즈 동시 등록 중...');
+        const cleanQuiz = stripAuditMetaForSave(sanitizeQuiz(quizDraft));
         const quizPayload = {
-          ...quizDraft,
+          ...cleanQuiz,
           id: `sermon_${sermonId}`,
           sermonId: sermonId,
           title: sermonPayload.title,
           date: sermonPayload.date,
           range: sermonPayload.scripture,
-          bookName: quizDraft.bookName || sermonPayload.scripture?.split(' ')[0] || '성경',
+          bookName: cleanQuiz.bookName || sermonPayload.scripture?.split(' ')[0] || '성경',
+          editedByAdmin: true,
           updatedAt: serverTimestamp(),
           createdAt: serverTimestamp(),
         };

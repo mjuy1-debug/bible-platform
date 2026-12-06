@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Award, CheckCircle2, XCircle, Sparkles, Trophy, RotateCcw, Share2, HelpCircle, Plus, Edit, Trash2, ChevronRight, X, ArrowLeft, BookOpen, Star, Flame, Sun, AlertCircle, Timer, BookmarkCheck, Check, ExternalLink, Play, Video } from 'lucide-react';
+import { Award, CheckCircle2, XCircle, Sparkles, Trophy, RotateCcw, Share2, HelpCircle, Plus, Edit, Trash2, ChevronRight, X, ArrowLeft, BookOpen, Star, Flame, Sun, AlertCircle, Timer, BookmarkCheck, Check, ExternalLink, Play, Video, Save, Wrench } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
 import { QUIZ_CATEGORIES, BIBLE_QUIZ_LIST } from '../data/quizData';
 import { WEEKLY_READING_PLAN } from '../data/weeklyReadingPlanData';
@@ -10,7 +10,8 @@ import YouTubeModal from '../components/YouTubeModal';
 import CertificateModal from '../components/CertificateModal';
 import DistrictLeaderboardModal from '../components/DistrictLeaderboardModal';
 import { db } from '../services/firebase';
-import { collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, deleteDoc, doc, updateDoc, increment } from 'firebase/firestore';
+import { collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, deleteDoc, doc, updateDoc, setDoc, increment } from 'firebase/firestore';
+import { sanitizeQuiz, sanitizeQuizQuestion, auditQuizQuestion, stripAuditMetaForSave } from '../utils/quizSanitizer';
 
 function YouTubeIcon({ size = 16, color = 'currentColor' }) {
   return (
@@ -35,10 +36,10 @@ export function normalizeQuiz(q) {
   return { ...q, date };
 }
 
-// 퀴즈 목록 중복 제거 및 주일 설교 최신 날짜순 엄격 정렬
+// 퀴즈 목록 중복 제거, 정답 정합성 보정 및 주일 설교 최신 날짜순 엄격 정렬
 export function processQuizzes(list) {
   if (!Array.isArray(list)) return [];
-  const normalized = list.map(normalizeQuiz);
+  const normalized = list.map((q) => sanitizeQuiz(normalizeQuiz(q)));
   const dedupMap = new Map();
 
   normalized.forEach(q => {
@@ -56,10 +57,10 @@ export function processQuizzes(list) {
     if (!dedupMap.has(cleanKey)) {
       dedupMap.set(cleanKey, q);
     } else {
-      // 중복 시 정적 데이터(BIBLE_QUIZ_LIST)를 우선 보존
+      // 관리자가 직접 수정해 올린 클라우드 데이터가 아니라면 정적 검증 데이터를 우선 보존
       const existing = dedupMap.get(cleanKey);
       const isStatic = BIBLE_QUIZ_LIST.some(b => String(b.id) === String(q.id));
-      if (isStatic) {
+      if (isStatic && !existing?.editedByAdmin) {
         dedupMap.set(cleanKey, { ...existing, ...q });
       }
     }
@@ -79,7 +80,8 @@ export function processQuizzes(list) {
 }
 
 export default function Quiz() {
-  const { currentUser, memberProfile, showToast } = useContext(UserContext);
+  const { currentUser, memberProfile, isAdmin: contextIsAdmin, showToast } = useContext(UserContext);
+  const isAdmin = import.meta.env.DEV || contextIsAdmin;
   const navigate = useNavigate();
   const location = useLocation();
   
@@ -104,6 +106,11 @@ export default function Quiz() {
   const [showCertificateModal, setShowCertificateModal] = useState(false);
   const [showDistrictModal, setShowDistrictModal] = useState(false);
 
+  // 관리자 클라우드/문항 점검 및 직접 수정 모달 상태
+  const [editingQuiz, setEditingQuiz] = useState(null);
+  const [isSavingQuizEdit, setIsSavingQuizEdit] = useState(false);
+  const [isSyncingCloudFixes, setIsSyncingCloudFixes] = useState(false);
+
   // 서바이벌 모드 상태 (15초 타이머 & 콤보)
   const [survivalTimer, setSurvivalTimer] = useState(15);
   const [survivalCombo, setSurvivalCombo] = useState(0);
@@ -123,7 +130,8 @@ export default function Quiz() {
   });
   const [wrongNotes, setWrongNotes] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('quiz_wrong_notes') || '[]');
+      const parsed = JSON.parse(localStorage.getItem('quiz_wrong_notes') || '[]');
+      return Array.isArray(parsed) ? parsed.map(sanitizeQuizQuestion) : [];
     } catch {
       return [];
     }
@@ -193,7 +201,7 @@ export default function Quiz() {
     const q = query(collection(db, 'quizzes'), orderBy('createdAt', 'desc'));
     const unsub = onSnapshot(q, (snap) => {
       if (!snap.empty) {
-        const loaded = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const loaded = snap.docs.map(d => ({ id: d.id, ...d.data(), _fromCloud: true }));
         const loadedIds = new Set(loaded.map(l => String(l.id)));
         const filteredStatic = BIBLE_QUIZ_LIST.filter(b => !loadedIds.has(String(b.id)));
         const mergedRaw = [...loaded, ...filteredStatic];
@@ -241,11 +249,14 @@ export default function Quiz() {
     return quizzes.filter(q => q.category === selectedCategory);
   }, [selectedCategory, quizzes]);
 
-  // 4지선다 보기 무작위 셔플 헬퍼 (정답 번호가 1~4번에 고르게 분산)
+  // 4지선다 보기 무작위 셔플 헬퍼 (정답 번호가 1~4번에 고르게 분산 + 실행 직전 정답 검증)
   const prepareQuiz = (quiz) => {
     if (!quiz || !quiz.questions) return quiz;
-    const shuffledQuestions = quiz.questions.map(q => {
-      const correctText = q.options[q.correct];
+    const cleanedQuiz = sanitizeQuiz(quiz);
+    const shuffledQuestions = cleanedQuiz.questions.map(q => {
+      const safeIdx = Number.isInteger(Number(q.correct)) ? Number(q.correct) : 0;
+      const clampedIdx = safeIdx >= 0 && safeIdx < q.options.length ? safeIdx : 0;
+      const correctText = q.options[clampedIdx];
       const shuffledOptions = [...q.options];
       for (let i = shuffledOptions.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -258,7 +269,109 @@ export default function Quiz() {
         correct: newCorrect >= 0 ? newCorrect : 0
       };
     });
-    return { ...quiz, questions: shuffledQuestions };
+    return { ...cleanedQuiz, questions: shuffledQuestions };
+  };
+
+  // 자동 보정된 클라우드 퀴즈 목록 (관리자 DB 반영 안내용)
+  const autoFixedCloudQuizzes = useMemo(
+    () => quizzes.filter((q) => q._fromCloud && q._autoFixedCount > 0),
+    [quizzes]
+  );
+
+  // 관리자 퀴즈 수정 모달 열기/편집/저장
+  const handleOpenAdminQuizEdit = (quiz, e) => {
+    if (e) e.stopPropagation();
+    const cloned = sanitizeQuiz({
+      ...quiz,
+      questions: (quiz.questions || []).map((q) => ({
+        ...q,
+        options: [...(q.options || [])],
+      })),
+    });
+    setEditingQuiz(cloned);
+  };
+
+  const handleEditQuizQuestionField = (qIdx, field, value) => {
+    setEditingQuiz((prev) => {
+      if (!prev) return prev;
+      const updated = [...prev.questions];
+      updated[qIdx] = { ...updated[qIdx], [field]: value };
+      return { ...prev, questions: updated };
+    });
+  };
+
+  const handleEditQuizOption = (qIdx, optIdx, value) => {
+    setEditingQuiz((prev) => {
+      if (!prev) return prev;
+      const updated = [...prev.questions];
+      const opts = [...(updated[qIdx].options || [])];
+      opts[optIdx] = value;
+      updated[qIdx] = { ...updated[qIdx], options: opts };
+      return { ...prev, questions: updated };
+    });
+  };
+
+  const handleSaveAdminQuizEdit = async () => {
+    if (!editingQuiz?.id) return;
+    setIsSavingQuizEdit(true);
+    try {
+      const cleaned = stripAuditMetaForSave(sanitizeQuiz(editingQuiz));
+      const { _fromCloud: _unusedCloud, ...payload } = cleaned;
+      await setDoc(
+        doc(db, 'quizzes', String(editingQuiz.id)),
+        {
+          ...payload,
+          editedByAdmin: true,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      setQuizzes((prev) =>
+        processQuizzes(
+          prev.map((q) =>
+            String(q.id) === String(editingQuiz.id)
+              ? { ...cleaned, _fromCloud: true, editedByAdmin: true }
+              : q
+          )
+        )
+      );
+      if (activeQuiz && String(activeQuiz.id) === String(editingQuiz.id)) {
+        setActiveQuiz(prepareQuiz(cleaned));
+      }
+      setEditingQuiz(null);
+      if (showToast) showToast('✅ 퀴즈 수정 내용이 클라우드 DB에 저장되었습니다!');
+    } catch (err) {
+      console.error('퀴즈 수정 저장 오류:', err);
+      alert('저장 중 오류가 발생했습니다: ' + (err?.message || err));
+    } finally {
+      setIsSavingQuizEdit(false);
+    }
+  };
+
+  const handleSyncAutoFixedCloudQuizzes = async () => {
+    if (autoFixedCloudQuizzes.length === 0) return;
+    setIsSyncingCloudFixes(true);
+    try {
+      for (const q of autoFixedCloudQuizzes) {
+        const cleaned = stripAuditMetaForSave(q);
+        const { _fromCloud: _unusedCloud, ...payload } = cleaned;
+        await setDoc(
+          doc(db, 'quizzes', String(q.id)),
+          {
+            ...payload,
+            editedByAdmin: true,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+      if (showToast) showToast(`✅ ${autoFixedCloudQuizzes.length}개 클라우드 퀴즈의 정답을 DB에 영구 반영했습니다!`);
+    } catch (err) {
+      console.error('클라우드 퀴즈 일괄 반영 오류:', err);
+      alert('클라우드 반영 중 오류가 발생했습니다: ' + (err?.message || err));
+    } finally {
+      setIsSyncingCloudFixes(false);
+    }
   };
 
   // 1. 일반/주제별 퀴즈 시작
@@ -537,6 +650,37 @@ export default function Quiz() {
           </div>
         </div>
       </div>
+
+      {/* 관리자: 클라우드 퀴즈 자동 보정 감지 안내 배너 */}
+      {!activeQuiz && isAdmin && autoFixedCloudQuizzes.length > 0 && (
+        <div style={{
+          background: 'linear-gradient(135deg, rgba(16,185,129,0.14) 0%, rgba(20,24,28,0.92) 100%)',
+          border: '1px solid rgba(16,185,129,0.45)', borderRadius: '14px',
+          padding: '12px 16px', marginBottom: '1rem',
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px'
+        }}>
+          <div style={{ fontSize: '0.82rem', color: '#d1fae5', lineHeight: 1.45 }}>
+            <strong style={{ color: '#34d399', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Wrench size={15} /> 클라우드 퀴즈 {autoFixedCloudQuizzes.length}건에서 정답/오탈자가 자동 보정되었습니다
+            </strong>
+            <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+              ({autoFixedCloudQuizzes.map(q => q.title || q.roundTitle).join(', ')})
+            </span>
+          </div>
+          <button
+            onClick={handleSyncAutoFixedCloudQuizzes}
+            disabled={isSyncingCloudFixes}
+            style={{
+              padding: '7px 14px', borderRadius: '10px', border: 'none',
+              background: '#10b981', color: '#052e16', fontWeight: 800,
+              fontSize: '0.78rem', cursor: isSyncingCloudFixes ? 'not-allowed' : 'pointer',
+              display: 'inline-flex', alignItems: 'center', gap: '5px'
+            }}
+          >
+            <Save size={14} /> {isSyncingCloudFixes ? '반영 중...' : '클라우드 DB에 일괄 반영'}
+          </button>
+        </div>
+      )}
 
       {/* 2. 메인 모드 선택 탭 (주제별 골든벨, 오늘의 퀴즈, 무한 서바이벌, 오답노트) */}
       {!activeQuiz && (
@@ -875,17 +1019,32 @@ export default function Quiz() {
                   </div>
 
                   {/* 하단 도전 버튼 & 점수 */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)', gap: '8px' }}>
                     <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                       총 {q.questions.length}문제
                       {bestScore !== undefined && ` • 최고 ${bestScore}/${q.questions.length}점`}
                     </span>
-                    <span style={{
-                      fontSize: '0.82rem', fontWeight: 800, color: 'var(--accent-gold)',
-                      display: 'flex', alignItems: 'center', gap: '2px'
-                    }}>
-                      퀴즈 도전 <ChevronRight size={14} />
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {isAdmin && q.id && !String(q.id).startsWith('daily_') && !String(q.id).startsWith('survival_') && (
+                        <button
+                          onClick={(e) => handleOpenAdminQuizEdit(q, e)}
+                          title="퀴즈 문항/정답 점검 및 수정"
+                          style={{
+                            fontSize: '0.72rem', fontWeight: 700, padding: '3px 8px', borderRadius: '6px',
+                            background: 'rgba(255,255,255,0.08)', border: '1px solid var(--glass-border)',
+                            color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px'
+                          }}
+                        >
+                          <Edit size={11} /> 수정
+                        </button>
+                      )}
+                      <span style={{
+                        fontSize: '0.82rem', fontWeight: 800, color: 'var(--accent-gold)',
+                        display: 'flex', alignItems: 'center', gap: '2px'
+                      }}>
+                        퀴즈 도전 <ChevronRight size={14} />
+                      </span>
+                    </div>
                   </div>
                 </motion.div>
               );
@@ -910,7 +1069,20 @@ export default function Quiz() {
             </button>
 
             {/* 성경 본문 읽기 & 바이블프로젝트 영상 바로가기 */}
-            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+              {isAdmin && activeQuiz?.id && !String(activeQuiz.id).startsWith('daily_') && !String(activeQuiz.id).startsWith('survival_') && !String(activeQuiz.id).startsWith('wrong_') && (
+                <button
+                  onClick={(e) => handleOpenAdminQuizEdit(activeQuiz, e)}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '4px',
+                    padding: '6px 10px', borderRadius: '12px', background: 'rgba(255,255,255,0.08)',
+                    border: '1px solid var(--glass-border)', color: 'var(--text-primary)',
+                    fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer'
+                  }}
+                >
+                  <Edit size={13} /> 문항 수정
+                </button>
+              )}
               {(() => {
                 const activeVideo = getBibleProjectVideo(activeQuiz);
                 if (!activeVideo) return null;
@@ -1322,6 +1494,186 @@ export default function Quiz() {
         userDistrict={memberProfile?.district}
         userTalents={talents}
       />
+
+      {/* 8. 관리자 퀴즈 문항/정답 점검 및 수정 모달 */}
+      <AnimatePresence>
+        {editingQuiz && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 10000,
+              background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(6px)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
+            }}
+            onClick={() => !isSavingQuizEdit && setEditingQuiz(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.96, y: 12 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.96, y: 12 }}
+              className="glass-card"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%', maxWidth: '760px', maxHeight: '90vh',
+                display: 'flex', flexDirection: 'column', overflow: 'hidden',
+                borderRadius: '18px', border: '1px solid rgba(212,175,55,0.45)',
+                background: '#14141d'
+              }}
+            >
+              <div style={{
+                padding: '1rem 1.25rem', borderBottom: '1px solid var(--glass-border)',
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px'
+              }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
+                    🛠️ 퀴즈 문항 & 정답 점검/수정
+                  </h3>
+                  <p style={{ margin: '3px 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    {editingQuiz.roundTitle || editingQuiz.title} ({editingQuiz.questions?.length || 0}문항)
+                  </p>
+                </div>
+                <button
+                  onClick={() => !isSavingQuizEdit && setEditingQuiz(null)}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div style={{ overflowY: 'auto', padding: '1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {(editingQuiz.questions || []).map((q, qIdx) => {
+                  const audit = auditQuizQuestion(q);
+                  return (
+                    <div
+                      key={qIdx}
+                      style={{
+                        background: 'rgba(255,255,255,0.03)',
+                        border: audit.hasIssue ? '1px solid rgba(16,185,129,0.5)' : '1px solid var(--glass-border)',
+                        borderRadius: '12px', padding: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.6rem'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
+                          Q{qIdx + 1}
+                        </span>
+                        {audit.hasIssue && (
+                          <span style={{ fontSize: '0.72rem', color: '#34d399', fontWeight: 700 }}>
+                            ✓ {audit.reasons.join(' · ')}
+                          </span>
+                        )}
+                      </div>
+
+                      <input
+                        type="text"
+                        value={q.question || ''}
+                        onChange={(e) => handleEditQuizQuestionField(qIdx, 'question', e.target.value)}
+                        className="input-field"
+                        style={{ width: '100%', fontSize: '0.86rem', boxSizing: 'border-box' }}
+                      />
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.45rem' }}>
+                        {(q.options || []).map((opt, optIdx) => (
+                          <label
+                            key={optIdx}
+                            style={{
+                              display: 'flex', alignItems: 'center', gap: '6px',
+                              padding: '6px 8px', borderRadius: '8px',
+                              background: q.correct === optIdx ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.02)',
+                              border: q.correct === optIdx ? '1px solid #10b981' : '1px solid var(--glass-border)',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <input
+                              type="radio"
+                              name={`admin_quiz_${qIdx}`}
+                              checked={q.correct === optIdx}
+                              onChange={() => handleEditQuizQuestionField(qIdx, 'correct', optIdx)}
+                              style={{ accentColor: '#10b981' }}
+                            />
+                            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: q.correct === optIdx ? '#34d399' : 'var(--text-secondary)' }}>
+                              {optIdx + 1}.
+                            </span>
+                            <input
+                              type="text"
+                              value={opt || ''}
+                              onChange={(e) => handleEditQuizOption(qIdx, optIdx, e.target.value)}
+                              style={{
+                                flex: 1, minWidth: 0, background: 'transparent', border: 'none',
+                                color: 'var(--text-primary)', fontSize: '0.82rem', outline: 'none'
+                              }}
+                            />
+                          </label>
+                        ))}
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '0.45rem' }}>
+                        <input
+                          type="text"
+                          placeholder="성경 구절 (예: 마 7:24)"
+                          value={q.hintRef || ''}
+                          onChange={(e) => handleEditQuizQuestionField(qIdx, 'hintRef', e.target.value)}
+                          className="input-field"
+                          style={{ fontSize: '0.78rem', boxSizing: 'border-box' }}
+                        />
+                        <input
+                          type="text"
+                          placeholder="성경 본문 힌트"
+                          value={q.hintText || ''}
+                          onChange={(e) => handleEditQuizQuestionField(qIdx, 'hintText', e.target.value)}
+                          className="input-field"
+                          style={{ fontSize: '0.78rem', boxSizing: 'border-box' }}
+                        />
+                      </div>
+
+                      <input
+                        type="text"
+                        placeholder="정답 해설"
+                        value={q.explanation || ''}
+                        onChange={(e) => handleEditQuizQuestionField(qIdx, 'explanation', e.target.value)}
+                        className="input-field"
+                        style={{ width: '100%', fontSize: '0.78rem', boxSizing: 'border-box' }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{
+                padding: '0.9rem 1.25rem', borderTop: '1px solid var(--glass-border)',
+                display: 'flex', justifyContent: 'flex-end', gap: '0.6rem'
+              }}>
+                <button
+                  type="button"
+                  disabled={isSavingQuizEdit}
+                  onClick={() => setEditingQuiz(null)}
+                  style={{
+                    padding: '8px 16px', borderRadius: '10px', background: 'transparent',
+                    border: '1px solid var(--glass-border)', color: 'var(--text-secondary)',
+                    fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer'
+                  }}
+                >
+                  취소
+                </button>
+                <button
+                  type="button"
+                  disabled={isSavingQuizEdit}
+                  onClick={handleSaveAdminQuizEdit}
+                  style={{
+                    padding: '8px 18px', borderRadius: '10px', border: 'none',
+                    background: 'var(--accent-gold)', color: '#111',
+                    fontSize: '0.85rem', fontWeight: 800, cursor: isSavingQuizEdit ? 'not-allowed' : 'pointer',
+                    display: 'inline-flex', alignItems: 'center', gap: '6px'
+                  }}
+                >
+                  <Save size={15} /> {isSavingQuizEdit ? '저장 중...' : '클라우드 DB 저장'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
