@@ -503,6 +503,50 @@ export function getAllCcmSuggestionTitles(customList = []) {
   return titles;
 }
 
+export function filterAndSortGospelSongs(songs = [], rawQuery = '') {
+  const trimmed = String(rawQuery || '').trim();
+  if (!trimmed) return songs;
+
+  // 장 번호 / 곡 코드 검색 정규화 (예: "37", "37-1", "37.1", "37장", "37장 1")
+  const codeQuery = trimmed
+    .replace(/장/g, '-')
+    .replace(/[.\s]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  const isCodeSearch = /^\d+(?:-\d+)?$/.test(codeQuery);
+  const normQuery = normalizeCcmKey(trimmed);
+
+  const scored = [];
+  for (const song of songs) {
+    const code = String(song.code || '');
+    const chapter = code.split('-')[0] || '';
+    const normTitle = normalizeCcmKey(song.title);
+    const normLyrics = normalizeCcmKey(song.lyrics || '');
+    let rank = 0;
+
+    if (isCodeSearch) {
+      if (code === codeQuery) rank = 1000;
+      else if (!codeQuery.includes('-') && chapter === codeQuery) rank = 900;
+      else if (code.startsWith(codeQuery)) rank = 700;
+      else if (chapter.startsWith(codeQuery)) rank = 500;
+      else if (normTitle.includes(normQuery)) rank = 300;
+    } else {
+      if (normTitle === normQuery) rank = 1000;
+      else if (normTitle.startsWith(normQuery)) rank = 850;
+      else if (normTitle.includes(normQuery)) rank = 700;
+      else if (code.toLowerCase().includes(trimmed.toLowerCase())) rank = 600;
+      else if (normLyrics && normLyrics.includes(normQuery)) rank = 400;
+    }
+
+    if (rank > 0) {
+      scored.push({ song, rank });
+    }
+  }
+
+  scored.sort((a, b) => b.rank - a.rank);
+  return scored.map((entry) => entry.song);
+}
+
 export function resolveCcmSongs(input, customList = []) {
   const items = Array.isArray(input)
     ? input

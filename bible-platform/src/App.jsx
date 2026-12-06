@@ -21,6 +21,7 @@ import Bulletin from './pages/Bulletin';
 import Memorize from './pages/Memorize';
 import BibleMap from './pages/BibleMap';
 import Hymns from './pages/Hymns';
+import GospelSongs from './pages/GospelSongs';
 import Stats from './pages/Stats';
 import Quiz from './pages/Quiz';
 import Announce from './pages/Announce';
@@ -653,6 +654,7 @@ const AppInner = () => {
           <Route path="/memorize" element={<Memorize />} />
           <Route path="/bible-map" element={<BibleMap />} />
           <Route path="/hymns" element={<Hymns />} />
+          <Route path="/gospel" element={<GospelSongs />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/quiz" element={<Quiz />} />
           <Route path="/announce" element={<Announce />} />

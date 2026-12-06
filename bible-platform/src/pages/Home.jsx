@@ -17,6 +17,7 @@ const MAIN_LINKS = [
   { to: '/read',       icon: BookOpen,     title: '성경 읽기',   color: '#4f86c6' },
   { to: '/sermon',     icon: Video,        title: '말씀과 설교', color: '#ff6b6b' },
   { to: '/hymns',      icon: Music,        title: '찬송가',      color: '#e5a93b' },
+  { to: '/gospel',     icon: Music,        title: '복음성가',    color: '#ec4899' },
   { to: '/devotion',   icon: BookHeart,    title: '묵상 노트',   color: '#c4a484' },
   { to: '/plan',       icon: CalendarDays, title: '통독 플랜',   color: '#5bbf6e' },
   { to: '/quiz',       icon: Trophy,        title: '말씀 퀴즈',   color: '#f59e0b' },
