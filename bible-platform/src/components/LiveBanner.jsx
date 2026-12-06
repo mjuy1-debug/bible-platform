@@ -422,8 +422,8 @@ export default function LiveBanner() {
           margin: '0 auto 1rem',
           padding: '10px 14px',
           borderRadius: '14px',
-          background: isLive ? 'rgba(220, 38, 38, 0.12)' : 'rgba(212, 175, 55, 0.08)',
-          border: isLive ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid rgba(212, 175, 55, 0.25)',
+          background: isLive ? 'rgba(159, 18, 57, 0.12)' : 'rgba(212, 175, 55, 0.08)',
+          border: isLive ? '1px solid rgba(190, 18, 60, 0.35)' : '1px solid rgba(212, 175, 55, 0.25)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -431,8 +431,8 @@ export default function LiveBanner() {
           gap: '10px'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <Radio size={15} color={isLive ? '#ef4444' : 'var(--accent-gold)'} />
-            <span style={{ fontSize: '12px', fontWeight: 700, color: isLive ? '#f87171' : 'var(--accent-gold)' }}>
+            <Radio size={15} color={isLive ? '#be123c' : 'var(--accent-gold)'} />
+            <span style={{ fontSize: '12px', fontWeight: 700, color: isLive ? '#e11d48' : 'var(--accent-gold)' }}>
               실시간 방송 관리:
             </span>
             <span style={{
@@ -440,7 +440,8 @@ export default function LiveBanner() {
               fontWeight: 800,
               padding: '2px 8px',
               borderRadius: '99px',
-              background: isLive ? '#dc2626' : 'rgba(255,255,255,0.1)',
+              background: isLive ? '#9f1239' : 'var(--bg-secondary)',
+              border: isLive ? 'none' : '1px solid var(--glass-border)',
               color: isLive ? '#fff' : 'var(--text-secondary)'
             }}>
               {isLive ? '🔴 방송 중 (배너 켜짐)' : '⚫ 방송 종료 (배너 숨김)'}
@@ -520,13 +521,13 @@ export default function LiveBanner() {
                     gap: '5px',
                     padding: '5px 12px',
                     borderRadius: '8px',
-                    background: '#dc2626',
+                    background: '#9f1239',
                     border: 'none',
                     color: '#fff',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(220, 38, 38, 0.4)'
+                    boxShadow: '0 2px 8px rgba(159, 18, 57, 0.35)'
                   }}
                   title="배너를 켜고 전교인에게 즉시 생방송 시작 푸시 알림을 발송합니다"
                 >
@@ -564,9 +565,9 @@ export default function LiveBanner() {
                     gap: '5px',
                     padding: '5px 10px',
                     borderRadius: '8px',
-                    background: 'rgba(220, 38, 38, 0.25)',
-                    border: '1px solid rgba(239, 68, 68, 0.4)',
-                    color: '#fca5a5',
+                    background: 'rgba(159, 18, 57, 0.16)',
+                    border: '1px solid rgba(190, 18, 60, 0.38)',
+                    color: '#e11d48',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer'
@@ -611,12 +612,12 @@ export default function LiveBanner() {
             exit={{ opacity: 0, y: -15 }}
             style={{
               maxWidth: '960px',
-              margin: '0 auto 1.5rem',
-              padding: 'clamp(0.85rem, 2.5vw, 1.15rem) clamp(1rem, 3vw, 1.4rem)',
+              margin: '0 auto 1.25rem',
+              padding: 'clamp(0.85rem, 2.5vw, 1.1rem) clamp(1rem, 3vw, 1.4rem)',
               borderRadius: '16px',
-              background: 'linear-gradient(135deg, rgba(220, 38, 38, 0.22) 0%, rgba(185, 28, 28, 0.12) 100%)',
-              border: '1px solid rgba(239, 68, 68, 0.45)',
-              boxShadow: '0 8px 25px rgba(220, 38, 38, 0.15)',
+              background: 'linear-gradient(135deg, #4A121F 0%, #2B0A12 100%)',
+              border: '1px solid rgba(212, 175, 55, 0.45)',
+              boxShadow: '0 10px 26px rgba(43, 10, 18, 0.28)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -630,13 +631,14 @@ export default function LiveBanner() {
                 width: '38px',
                 height: '38px',
                 borderRadius: '50%',
-                background: '#dc2626',
+                background: 'linear-gradient(135deg, #9F1239, #BE123C)',
+                border: '1px solid rgba(212, 175, 55, 0.45)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#fff',
                 flexShrink: 0,
-                boxShadow: '0 0 15px rgba(239, 68, 68, 0.8)'
+                boxShadow: '0 0 14px rgba(190, 18, 60, 0.45)'
               }}>
                 <Tv size={18} />
                 <span style={{
@@ -646,8 +648,8 @@ export default function LiveBanner() {
                   width: '10px',
                   height: '10px',
                   borderRadius: '50%',
-                  background: '#ef4444',
-                  border: '2px solid #fff',
+                  background: '#F43F5E',
+                  border: '2px solid #FDE68A',
                 }} />
               </div>
 
@@ -655,24 +657,24 @@ export default function LiveBanner() {
                 {/* 배지 행: 화도벧엘교회 → LIVE ON → 대기 중 */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '5px' }}>
                   <span style={{
-                    background: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.9)',
+                    background: 'rgba(212, 175, 55, 0.16)', color: '#FDE68A',
                     fontSize: '10px', fontWeight: 800,
                     padding: '2px 8px', borderRadius: '99px',
-                    border: '1px solid rgba(255,255,255,0.25)',
+                    border: '1px solid rgba(212, 175, 55, 0.38)',
                     letterSpacing: '0.3px', flexShrink: 0
                   }}>
                     ⛪ 화도벧엘교회
                   </span>
                   <span style={{
-                    background: '#dc2626', color: '#fff', fontSize: '10px', fontWeight: 800,
+                    background: '#BE123C', color: '#fff', fontSize: '10px', fontWeight: 800,
                     padding: '2px 7px', borderRadius: '99px', letterSpacing: '0.5px', flexShrink: 0
                   }}>
                     LIVE ON
                   </span>
                   {isCoverActive && (
                     <span style={{
-                      background: 'rgba(212,175,55,0.2)', color: 'var(--accent-gold)', fontSize: '10px', fontWeight: 700,
-                      padding: '2px 7px', borderRadius: '99px', border: '1px solid rgba(212,175,55,0.4)', flexShrink: 0
+                      background: 'rgba(212,175,55,0.2)', color: '#FDE68A', fontSize: '10px', fontWeight: 700,
+                      padding: '2px 7px', borderRadius: '99px', border: '1px solid rgba(212,175,55,0.45)', flexShrink: 0
                     }}>
                       대기 중
                     </span>
@@ -682,7 +684,7 @@ export default function LiveBanner() {
                 <h3 style={{ margin: '0 0 3px 0', fontSize: 'clamp(0.92rem, 2.5vw, 1.05rem)', fontWeight: 800, color: '#fff', wordBreak: 'keep-all', overflowWrap: 'break-word', lineHeight: 1.35 }}>
                   {liveTitle}
                 </h3>
-                <p style={{ margin: 0, fontSize: 'clamp(0.78rem, 2vw, 0.85rem)', color: 'rgba(255, 255, 255, 0.80)', lineHeight: 1.45, wordBreak: 'keep-all', overflowWrap: 'break-word' }}>
+                <p style={{ margin: 0, fontSize: 'clamp(0.78rem, 2vw, 0.85rem)', color: 'rgba(255, 255, 255, 0.84)', lineHeight: 1.45, wordBreak: 'keep-all', overflowWrap: 'break-word' }}>
                   {liveSubtitle}
                 </p>
               </div>
@@ -693,8 +695,8 @@ export default function LiveBanner() {
                 <button
                   onClick={() => setIsSettingOpen(true)}
                   style={{
-                    background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)',
-                    color: '#fff', padding: '8px', borderRadius: '50%', cursor: 'pointer', display: 'flex'
+                    background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(212,175,55,0.3)',
+                    color: '#FDE68A', padding: '8px', borderRadius: '50%', cursor: 'pointer', display: 'flex'
                   }}
                   title="라이브 방송 내용 수정"
                 >
@@ -709,22 +711,22 @@ export default function LiveBanner() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  background: '#dc2626',
-                  color: '#fff',
+                  background: 'linear-gradient(135deg, #D4AF37 0%, #F3E5AB 100%)',
+                  color: '#1A1400',
                   padding: '8px 18px',
                   borderRadius: '24px',
-                  fontWeight: 700,
+                  fontWeight: 800,
                   fontSize: '0.85rem',
                   border: 'none',
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
-                  boxShadow: '0 4px 12px rgba(220, 38, 38, 0.4)',
+                  boxShadow: '0 4px 14px rgba(212, 175, 55, 0.35)',
                   transition: 'all 0.2s',
                 }}
-                onMouseOver={(e) => e.currentTarget.style.background = '#b91c1c'}
-                onMouseOut={(e) => e.currentTarget.style.background = '#dc2626'}
+                onMouseOver={(e) => e.currentTarget.style.background = 'linear-gradient(135deg, #E5C158 0%, #F7ECC5 100%)'}
+                onMouseOut={(e) => e.currentTarget.style.background = 'linear-gradient(135deg, #D4AF37 0%, #F3E5AB 100%)'}
               >
-                <Play size={15} fill="#fff" /> 실시간 예배 참여하기
+                <Play size={15} fill="#1A1400" /> 실시간 예배 참여하기
               </button>
             </div>
           </motion.div>

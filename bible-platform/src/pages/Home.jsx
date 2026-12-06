@@ -26,30 +26,30 @@ import {
   getSeasonSpeedMultiplier,
 } from '../utils/seasonEffectHelper';
 
-// 홈화면 퀵 링크 - 주요 기능
+// 홈화면 퀵 링크 - 주요 기능 (4가지 조화 팔레트: 블루 · 골드 · 세이지 · 로즈)
 const MAIN_LINKS = [
   { to: '/read',       icon: BookOpen,     title: '성경 읽기',   color: '#4f86c6' },
-  { to: '/sermon',     icon: Video,        title: '말씀과 설교', color: '#ff6b6b' },
-  { to: '/hymns',      icon: Music,        title: '찬송가',      color: '#e5a93b' },
-  { to: '/gospel',     icon: Music,        title: '복음성가',    color: '#ec4899' },
+  { to: '/sermon',     icon: Video,        title: '말씀과 설교', color: '#e15b64' },
+  { to: '/hymns',      icon: Music,        title: '찬송가',      color: '#d4af37' },
+  { to: '/gospel',     icon: Music,        title: '복음성가',    color: '#e15b64' },
   { to: '/devotion',   icon: BookHeart,    title: '묵상 노트',   color: '#c4a484' },
-  { to: '/plan',       icon: CalendarDays, title: '통독 플랜',   color: '#5bbf6e' },
-  { to: '/quiz',       icon: Trophy,        title: '말씀 퀴즈',   color: '#f59e0b' },
-  { to: '/memorize',   icon: Brain,        title: '말씀 암송',   color: '#64b5f6' },
-  { to: '/favorites',  icon: Heart,        title: '즐겨찾기',    color: '#e85b72' },
+  { to: '/plan',       icon: CalendarDays, title: '통독 플랜',   color: '#34a87d' },
+  { to: '/quiz',       icon: Trophy,       title: '말씀 퀴즈',   color: '#d4af37' },
+  { to: '/memorize',   icon: Brain,        title: '말씀 암송',   color: '#4f86c6' },
+  { to: '/favorites',  icon: Heart,        title: '즐겨찾기',    color: '#e15b64' },
 ];
 
 // 커뮤니티 & 기타
 const COMMUNITY_LINKS = [
-  { to: '/announce',   icon: Megaphone,     title: '교회 공지',   color: '#fbbf24' },
-  { to: '/gallery',    icon: Camera,        title: '교회 앨범',   color: '#38bdf8' },
-  { to: '/ai',         icon: Sparkles,     title: 'AI 도우미',   color: '#9b7de8' },
-  { to: '/schedule',   icon: CalendarClock, title: '일정 & 계획',  color: '#e8a73d' },
-  { to: '/bulletin',   icon: FileText,      title: '교회 주보',   color: '#ff8a65' },
-  { to: '/prayer-wall',icon: Handshake,     title: '중보 기도',   color: '#81c784' },
-  { to: '/groups',     icon: Users,         title: '소그룹',        color: '#4db6ac' },
-  { to: '/bible-map',  icon: Map,           title: '성경 지도',   color: '#ba68c8' },
-  { to: '/search',     icon: Search,        title: '말씀 검색',   color: '#f5a623' },
+  { to: '/announce',   icon: Megaphone,     title: '교회 공지',   color: '#d4af37' },
+  { to: '/gallery',    icon: Camera,        title: '교회 앨범',   color: '#4f86c6' },
+  { to: '/ai',         icon: Sparkles,      title: 'AI 도우미',   color: '#4f86c6' },
+  { to: '/schedule',   icon: CalendarClock, title: '일정 & 계획',  color: '#c4a484' },
+  { to: '/bulletin',   icon: FileText,      title: '교회 주보',   color: '#c4a484' },
+  { to: '/prayer-wall',icon: Handshake,     title: '중보 기도',   color: '#34a87d' },
+  { to: '/groups',     icon: Users,         title: '소그룹',      color: '#34a87d' },
+  { to: '/bible-map',  icon: Map,           title: '성경 지도',   color: '#4f86c6' },
+  { to: '/search',     icon: Search,        title: '말씀 검색',   color: '#d4af37' },
 ];
 
 const Home = () => {
@@ -248,59 +248,59 @@ const Home = () => {
       {/* 실시간 주일/수요 예배 라이브 스트리밍 알림 배너 */}
       <LiveBanner />
 
-      {/* 📱 스마트폰 홈 화면에 앱 설치 안내 배너 (미설치 시) */}
+      {/* 📱 스마트폰 홈 화면에 앱 설치 안내 배너 (미설치 시 슬림 바 + 테마 대응) */}
       {!isStandalone && (
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
+          className="glass-card"
           style={{
             maxWidth: '760px',
-            margin: '0 auto 1.2rem',
-            background: 'linear-gradient(135deg, rgba(212,175,55,0.18) 0%, rgba(168,85,247,0.18) 100%)',
-            border: '1px solid rgba(212,175,55,0.45)',
-            borderRadius: '16px',
-            padding: '12px 18px',
+            margin: '0 auto 0.85rem',
+            background: 'linear-gradient(135deg, rgba(212,175,55,0.12) 0%, var(--glass-bg) 100%)',
+            border: '1px solid rgba(212,175,55,0.38)',
+            borderRadius: '14px',
+            padding: '9px 14px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: '10px',
-            boxShadow: '0 4px 18px rgba(0,0,0,0.25)'
+            gap: '8px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '1.4rem' }}>📱</span>
-            <div style={{ textAlign: 'left' }}>
-              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#fff' }}>
-                화도벧엘교회 앱을 홈 화면에 설치하세요
-              </div>
-              <div style={{ fontSize: '0.74rem', color: '#e5e7eb' }}>
-                앱스토어 없이 1초 만에 스마트폰 앱으로 설치 & 매일 아침 말씀 알림 수신
-              </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: '1 1 220px' }}>
+            <span style={{ fontSize: '1.15rem', flexShrink: 0 }}>📱</span>
+            <div style={{ textAlign: 'left', minWidth: 0 }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', marginRight: '6px' }}>
+                홈 화면에 앱 설치
+              </span>
+              <span style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', wordBreak: 'keep-all' }}>
+                스토어 없이 1초 설치 &amp; 매일 아침 말씀 알림
+              </span>
             </div>
           </div>
           <button
             onClick={openInstallModal}
             style={{
-              padding: '7px 14px',
+              padding: '6px 12px',
               borderRadius: '10px',
               background: 'linear-gradient(135deg, #d4af37, #f3e5ab)',
               color: '#1a1400',
               fontWeight: 800,
-              fontSize: '0.8rem',
+              fontSize: '0.76rem',
               border: 'none',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
-              boxShadow: '0 2px 8px rgba(212,175,55,0.4)'
+              boxShadow: '0 2px 8px rgba(212,175,55,0.35)'
             }}
           >
-            앱 설치하기 ➔
+            설치하기 ➔
           </button>
         </motion.div>
       )}
 
       {/* Hero */}
-      <div style={{ textAlign: 'center', padding: 'clamp(2rem, 5vw, 4rem) 1rem clamp(2rem, 4vw, 3.5rem)', position: 'relative' }}>
+      <div style={{ textAlign: 'center', padding: 'clamp(1.1rem, 3.2vw, 2.2rem) 1rem clamp(1.2rem, 3vw, 2rem)', position: 'relative' }}>
         <HeroSeasonEffect effect={activeSeasonEffect} theme={theme} speed={activeSeasonSpeed} />
 
         <div style={{ position: 'relative', zIndex: 1 }}>
@@ -397,8 +397,8 @@ const Home = () => {
                               gap: '4px',
                               padding: '4px 10px',
                               borderRadius: '999px',
-                              border: selected ? '1px solid var(--accent-gold)' : '1px solid transparent',
-                              background: selected ? 'rgba(212, 175, 55, 0.2)' : 'rgba(255, 255, 255, 0.04)',
+                              border: selected ? '1px solid var(--accent-gold)' : '1px solid var(--glass-border)',
+                              background: selected ? 'rgba(212, 175, 55, 0.2)' : 'var(--bg-secondary)',
                               color: selected ? 'var(--accent-gold)' : 'var(--text-secondary)',
                               fontSize: '0.75rem',
                               fontWeight: selected ? 800 : 500,
@@ -439,8 +439,8 @@ const Home = () => {
                                 gap: '4px',
                                 padding: '3px 9px',
                                 borderRadius: '999px',
-                                border: selected ? '1px solid var(--accent-gold)' : '1px solid transparent',
-                                background: selected ? 'rgba(212, 175, 55, 0.18)' : 'rgba(255, 255, 255, 0.04)',
+                                border: selected ? '1px solid var(--accent-gold)' : '1px solid var(--glass-border)',
+                                background: selected ? 'rgba(212, 175, 55, 0.18)' : 'var(--bg-secondary)',
                                 color: selected ? 'var(--accent-gold)' : 'var(--text-secondary)',
                                 fontSize: '0.72rem',
                                 fontWeight: selected ? 800 : 500,
@@ -463,7 +463,7 @@ const Home = () => {
                           padding: '3px 10px',
                           borderRadius: '999px',
                           border: '1px solid var(--glass-border)',
-                          background: 'rgba(255, 255, 255, 0.04)',
+                          background: 'var(--bg-secondary)',
                           color: 'var(--text-secondary)',
                           fontSize: '0.71rem',
                           fontWeight: 600,
@@ -525,8 +525,8 @@ const Home = () => {
             style={{
               padding: '6px 14px',
               borderRadius: '20px',
-              border: 'none',
-              background: verseTab === 'korean' ? 'var(--accent-gold)' : 'rgba(255,255,255,0.06)',
+              border: verseTab === 'korean' ? 'none' : '1px solid var(--glass-border)',
+              background: verseTab === 'korean' ? 'var(--accent-gold)' : 'var(--bg-secondary)',
               color: verseTab === 'korean' ? '#111' : 'var(--text-secondary)',
               fontWeight: 800,
               fontSize: '0.82rem',
@@ -541,8 +541,8 @@ const Home = () => {
             style={{
               padding: '6px 14px',
               borderRadius: '20px',
-              border: 'none',
-              background: verseTab === 'english_pattern' ? 'var(--accent-gold)' : 'rgba(255,255,255,0.06)',
+              border: verseTab === 'english_pattern' ? 'none' : '1px solid var(--glass-border)',
+              background: verseTab === 'english_pattern' ? 'var(--accent-gold)' : 'var(--bg-secondary)',
               color: verseTab === 'english_pattern' ? '#111' : 'var(--text-secondary)',
               fontWeight: 800,
               fontSize: '0.82rem',
@@ -616,7 +616,7 @@ const Home = () => {
                 >
                   {/* 2. 🕊 본문 해설 */}
                   {todayVerse.commentary && (
-                    <div style={{ marginBottom: '1.2rem', background: 'rgba(255,255,255,0.03)', padding: '16px 20px', borderRadius: '18px', border: '1px solid rgba(255,255,255,0.07)' }}>
+                    <div style={{ marginBottom: '1.2rem', background: 'var(--bg-secondary)', padding: '16px 20px', borderRadius: '18px', border: '1px solid var(--glass-border)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.95rem', fontWeight: 800, color: 'var(--accent-gold)', marginBottom: '10px' }}>
                         <span>🕊</span>
                         <span>본문 해설</span>
@@ -629,8 +629,8 @@ const Home = () => {
 
                   {/* 3. 🙏 묵상 질문 */}
                   {todayVerse.questions && todayVerse.questions.length > 0 && (
-                    <div style={{ marginBottom: '1.2rem', background: 'rgba(212,175,55,0.05)', padding: '16px 20px', borderRadius: '18px', border: '1px solid rgba(212,175,55,0.18)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.95rem', fontWeight: 800, color: '#f59e0b', marginBottom: '10px' }}>
+                    <div style={{ marginBottom: '1.2rem', background: 'rgba(212,175,55,0.06)', padding: '16px 20px', borderRadius: '18px', border: '1px solid rgba(212,175,55,0.22)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.95rem', fontWeight: 800, color: 'var(--accent-gold)', marginBottom: '10px' }}>
                         <span>🙏</span>
                         <span>묵상 질문</span>
                       </div>
@@ -650,7 +650,7 @@ const Home = () => {
                   {/* 4. 🙏 기도문 */}
                   {todayVerse.prayer && (
                     <div style={{ marginBottom: '1.5rem', background: 'linear-gradient(135deg, rgba(79,134,198,0.08) 0%, rgba(168,85,247,0.08) 100%)', padding: '16px 20px', borderRadius: '18px', border: '1px solid rgba(168,85,247,0.25)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.95rem', fontWeight: 800, color: '#c084fc', marginBottom: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.95rem', fontWeight: 800, color: theme === 'dark' ? '#c084fc' : '#7c3aed', marginBottom: '10px' }}>
                         <span>🙏</span>
                         <span>기도문</span>
                       </div>
@@ -664,15 +664,15 @@ const Home = () => {
             </AnimatePresence>
 
             {/* 5. 🛠 액션 버튼 바 */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', alignItems: 'center', marginTop: '1.2rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', alignItems: 'center', marginTop: '1.2rem', paddingTop: '1rem', borderTop: '1px solid var(--glass-border)' }}>
               <button
                 onClick={handleCopyDevotion}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  background: copied ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.08)',
-                  color: copied ? '#4ade80' : 'var(--text-primary)',
+                  background: copied ? 'rgba(34,197,94,0.18)' : 'var(--bg-secondary)',
+                  color: copied ? (theme === 'dark' ? '#4ade80' : '#15803d') : 'var(--text-primary)',
                   border: '1px solid var(--glass-border)',
                   borderRadius: '20px',
                   padding: '8px 16px',
@@ -692,7 +692,7 @@ const Home = () => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  background: 'rgba(255,255,255,0.08)',
+                  background: 'var(--bg-secondary)',
                   color: 'var(--text-primary)',
                   border: '1px solid var(--glass-border)',
                   borderRadius: '20px',
@@ -751,7 +751,7 @@ const Home = () => {
             </div>
           </div>
         ) : (
-          <div style={{ textAlign: 'left', background: 'rgba(0,0,0,0.2)', padding: 'clamp(14px, 3vw, 20px)', borderRadius: '18px', border: '1px solid rgba(212,175,55,0.2)' }}>
+          <div style={{ textAlign: 'left', background: 'var(--bg-secondary)', padding: 'clamp(14px, 3vw, 20px)', borderRadius: '18px', border: '1px solid var(--glass-border)' }}>
             {/* 상단 뱃지 & 발음 듣기 버튼 헤더 행 (양쪽 정렬) */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
               <span style={{ fontSize: '0.74rem', background: 'rgba(212,175,55,0.15)', color: 'var(--accent-gold)', padding: '3px 10px', borderRadius: '6px', fontWeight: 800 }}>
@@ -801,9 +801,9 @@ const Home = () => {
             </div>
 
             {/* 핵심 문법 패턴 박스 (todayPattern 활용) */}
-            <div style={{ marginTop: '12px', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+            <div style={{ marginTop: '12px', padding: '12px', background: 'var(--glass-bg)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
               <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--accent-gold)', marginBottom: '4px' }}>
-                💡 오늘의 영어 패턴: <span style={{ color: '#fff' }}>{todayPattern.pattern}</span>
+                💡 오늘의 영어 패턴: <span style={{ color: 'var(--text-primary)' }}>{todayPattern.pattern}</span>
               </div>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 700, marginBottom: '6px' }}>
                 👉 뜻: {todayPattern.meaning}
@@ -811,7 +811,7 @@ const Home = () => {
               <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', margin: '0 0 8px', lineHeight: 1.5 }}>
                 {todayPattern.explanation}
               </p>
-              <div style={{ fontSize: '0.76rem', background: 'rgba(255,255,255,0.04)', padding: '6px 10px', borderRadius: '8px', borderLeft: '3px solid var(--accent-gold)' }}>
+              <div style={{ fontSize: '0.76rem', background: 'var(--bg-secondary)', padding: '6px 10px', borderRadius: '8px', borderLeft: '3px solid var(--accent-gold)' }}>
                 <span style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>✨ 예문:</span> {todayPattern.exampleSentence}<br />
                 <span style={{ color: 'var(--text-secondary)', fontSize: '0.73rem' }}>({todayPattern.exampleMeaning})</span>
               </div>
@@ -837,7 +837,7 @@ const Home = () => {
       </motion.div>
 
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))', gap: 'clamp(0.75rem, 2vw, 1.5rem)', maxWidth: '600px', margin: '0 auto 2.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))', gap: 'clamp(0.75rem, 2vw, 1.5rem)', maxWidth: '760px', margin: '0 auto 2.5rem' }}>
         {[
           { label: '통독 진행률', value: `${pct}%`, to: '/plan' },
           { label: '저장한 묵상', value: `${devotions.length}편`, to: '/devotion' },
@@ -863,7 +863,7 @@ const Home = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.55 }}
-          style={{ maxWidth: '720px', margin: '0 auto 2.5rem' }}
+          style={{ maxWidth: '760px', margin: '0 auto 2.5rem' }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem' }}>
             <h3 className="serif-font" style={{ fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -1080,8 +1080,8 @@ const Home = () => {
 
       {/* Quick Links - Main Features */}
       <div style={{ maxWidth: '960px', margin: '0 auto 2rem' }}>
-        <h2 className="serif-font" style={{ fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', marginBottom: '1rem', color: 'var(--text-secondary)', letterSpacing: '1px', textTransform: 'uppercase', fontSize: '0.82rem', fontWeight: 700 }}>✦ 주요 기능</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 'clamp(0.6rem, 1.5vw, 1rem)' }}>
+        <h2 style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: '1rem', color: 'var(--text-secondary)', letterSpacing: '1px', textTransform: 'uppercase' }}>✦ 주요 기능</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(88px, 1fr))', gap: 'clamp(0.6rem, 1.5vw, 0.9rem)' }}>
           {MAIN_LINKS.map(({ to, icon: Icon, title, color }, i) => (
             <motion.div key={to} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 + i * 0.06 }}>
               <Link to={to} style={{ textDecoration: 'none' }}>
@@ -1104,7 +1104,7 @@ const Home = () => {
       {/* Quick Links - Community */}
       <div style={{ maxWidth: '960px', margin: '0 auto' }}>
         <h2 style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: '1rem', color: 'var(--text-secondary)', letterSpacing: '1px', textTransform: 'uppercase' }}>✦ 커뮤니티 & 탐색</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 'clamp(0.6rem, 1.5vw, 1rem)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(88px, 1fr))', gap: 'clamp(0.6rem, 1.5vw, 0.9rem)' }}>
           {COMMUNITY_LINKS.map(({ to, icon: Icon, title, color }, i) => (
             <motion.div key={to} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 + i * 0.06 }}>
               <Link to={to} style={{ textDecoration: 'none' }}>
