@@ -14,13 +14,13 @@ import { getTodayBiblePattern, getPatternForVerse } from '../data/dailyBiblePatt
 import LiveBanner from '../components/LiveBanner';
 import HeroSeasonEffect from '../components/HeroSeasonEffect';
 import {
-  SEASON_STORAGE_KEY,
-  SEASON_SPEED_STORAGE_KEY,
+  SEASON_HIDDEN_STORAGE_KEY,
   SEASON_MODES,
   SEASON_SPEED_MODES,
   SEASON_META,
   isValidSeasonMode,
   isValidSeasonSpeed,
+  resolveChurchSeasonEffect,
   resolveSeasonEffect,
   resolveSeasonSpeedId,
   getSeasonSpeedMultiplier,
@@ -59,24 +59,15 @@ const Home = () => {
   const { completedDays, totalDays } = planProgress;
   const pct = ((completedDays.length / totalDays) * 100).toFixed(1);
 
-  const [seasonMode, setSeasonMode] = useState(() => {
+  const [isSeasonHidden, setIsSeasonHidden] = useState(() => {
     try {
-      const saved = localStorage.getItem(SEASON_STORAGE_KEY);
-      return isValidSeasonMode(saved) ? saved : 'auto';
+      return localStorage.getItem(SEASON_HIDDEN_STORAGE_KEY) === '1';
     } catch {
-      return 'auto';
+      return false;
     }
   });
-  const [seasonSpeedPref, setSeasonSpeedPref] = useState(() => {
-    try {
-      const saved = localStorage.getItem(SEASON_SPEED_STORAGE_KEY);
-      return isValidSeasonSpeed(saved) ? saved : 'auto';
-    } catch {
-      return 'auto';
-    }
-  });
-  const [churchSeasonDefault, setChurchSeasonDefault] = useState('auto');
-  const [churchSpeedDefault, setChurchSpeedDefault] = useState('slow');
+  const [churchSeasonMode, setChurchSeasonMode] = useState('auto');
+  const [churchSeasonSpeed, setChurchSeasonSpeed] = useState('slow');
   const [showSeasonPicker, setShowSeasonPicker] = useState(false);
 
   useEffect(() => {
@@ -86,10 +77,10 @@ const Home = () => {
         if (snap.exists()) {
           const data = snap.data();
           if (isValidSeasonMode(data?.defaultMode)) {
-            setChurchSeasonDefault(data.defaultMode);
+            setChurchSeasonMode(data.defaultMode);
           }
           if (isValidSeasonSpeed(data?.defaultSpeed)) {
-            setChurchSpeedDefault(data.defaultSpeed);
+            setChurchSeasonSpeed(data.defaultSpeed);
           }
         }
       },
@@ -98,47 +89,50 @@ const Home = () => {
     return () => unsub();
   }, []);
 
-  const activeSeasonEffect = resolveSeasonEffect(seasonMode, churchSeasonDefault);
-  const activeSeasonMeta = SEASON_META[activeSeasonEffect] || SEASON_META.off;
-  const activeSpeedId = resolveSeasonSpeedId(seasonSpeedPref, churchSpeedDefault);
+  const churchEffect = resolveChurchSeasonEffect(churchSeasonMode);
+  const churchEffectMeta = SEASON_META[churchEffect] || SEASON_META.off;
+  const activeSeasonEffect = resolveSeasonEffect(churchSeasonMode, isSeasonHidden);
+  const activeSpeedId = resolveSeasonSpeedId(churchSeasonSpeed);
   const activeSeasonSpeed = getSeasonSpeedMultiplier(activeSpeedId);
   const activeSpeedLabel = SEASON_SPEED_MODES.find((s) => s.id === activeSpeedId)?.label || '천천히';
 
-  const handleSelectSeasonMode = (modeId) => {
-    if (!isValidSeasonMode(modeId)) return;
-    setSeasonMode(modeId);
-    try {
-      localStorage.setItem(SEASON_STORAGE_KEY, modeId);
-    } catch {
-      // ignore storage errors
-    }
+  const handleToggleUserSeasonHide = () => {
+    setIsSeasonHidden((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SEASON_HIDDEN_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
   };
 
-  const handleSelectSeasonSpeed = (speedId) => {
-    if (!isValidSeasonSpeed(speedId)) return;
-    setSeasonSpeedPref(speedId);
+  const handleAdminUpdateChurchAtmosphere = async (nextMode, nextSpeed) => {
+    if (!isAdmin) return;
+    if (isValidSeasonMode(nextMode)) setChurchSeasonMode(nextMode);
+    if (isValidSeasonSpeed(nextSpeed)) setChurchSeasonSpeed(nextSpeed);
     try {
-      localStorage.setItem(SEASON_SPEED_STORAGE_KEY, speedId);
-    } catch {
-      // ignore storage errors
-    }
-  };
-
-  const handleSaveChurchSeasonDefault = async (modeId, speedId) => {
-    try {
-      const savedSpeed = speedId === 'auto' ? activeSpeedId : speedId;
       await setDoc(
         doc(db, 'churchConfig', 'homeAtmosphere'),
         {
-          defaultMode: modeId,
-          defaultSpeed: savedSpeed,
+          defaultMode: nextMode,
+          defaultSpeed: nextSpeed,
           updatedAt: new Date().toISOString(),
         },
         { merge: true }
       );
-      if (showToast) showToast(`✅ 교회 기본 분위기(${SEASON_MODES.find((m) => m.id === modeId)?.label || modeId} · ${SEASON_SPEED_MODES.find((s) => s.id === savedSpeed)?.label || savedSpeed})를 저장했습니다!`);
+      const modeLabel = SEASON_MODES.find((m) => m.id === nextMode)?.label || nextMode;
+      const speedLabel = SEASON_SPEED_MODES.find((s) => s.id === nextSpeed)?.label || nextSpeed;
+      if (showToast) {
+        showToast(
+          nextMode === 'off'
+            ? '✅ 모든 성도 화면에서 홈 분위기 효과를 껐습니다.'
+            : `✅ 전체 성도 분위기 효과를 [${modeLabel} · ${speedLabel}]로 적용했습니다!`
+        );
+      }
     } catch (err) {
-      if (showToast) showToast('교회 기본 설정 저장에 실패했습니다: ' + (err?.message || err));
+      if (showToast) showToast('전체 분위기 설정 저장에 실패했습니다: ' + (err?.message || err));
     }
   };
 
@@ -335,145 +329,185 @@ const Home = () => {
             말씀을 읽고, 듣고, 묵상하는 하루
           </motion.p>
 
-          {/* 계절별 분위기 효과 선택 컨트롤 */}
+          {/* 계절별 분위기 효과 컨트롤: 관리자는 전체 설정, 일반 사용자는 숨기기/켜기만 제공 */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={() => setShowSeasonPicker((prev) => !prev)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '4px 12px',
-                borderRadius: '999px',
-                background: 'var(--glass-bg)',
-                backdropFilter: 'blur(10px)',
-                WebkitBackdropFilter: 'blur(10px)',
-                border: '1px solid var(--glass-border)',
-                color: 'var(--text-secondary)',
-                fontSize: '0.74rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-              title="계절 분위기 효과 변경"
-            >
-              <span>{activeSeasonMeta.icon}</span>
-              <span>
-                {activeSeasonMeta.label}
-                {seasonMode === 'auto' ? ' (자동)' : ''}
-                {activeSeasonEffect !== 'off' ? ` · ${activeSpeedLabel}` : ''}
-              </span>
-              <span style={{ color: 'var(--accent-gold)' }}>· 분위기/속도</span>
-            </button>
+            {isAdmin ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowSeasonPicker((prev) => !prev)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '4px 12px',
+                    borderRadius: '999px',
+                    background: 'var(--glass-bg)',
+                    backdropFilter: 'blur(10px)',
+                    WebkitBackdropFilter: 'blur(10px)',
+                    border: '1px solid var(--glass-border)',
+                    color: 'var(--text-secondary)',
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                  title="관리자 전용: 홈 분위기 효과 및 속도 전역 설정"
+                >
+                  <span>{churchEffectMeta.icon}</span>
+                  <span>
+                    {churchEffectMeta.label}
+                    {churchSeasonMode === 'auto' ? ' (자동)' : ''}
+                    {churchEffect !== 'off' ? ` · ${activeSpeedLabel}` : ''}
+                    {isSeasonHidden ? ' (내 화면 숨김)' : ''}
+                  </span>
+                  <span style={{ color: 'var(--accent-gold)' }}>· 관리자 설정</span>
+                </button>
 
-            {showSeasonPicker && (
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '10px 14px',
-                borderRadius: '16px',
-                background: 'var(--glass-bg)',
-                backdropFilter: 'blur(14px)',
-                WebkitBackdropFilter: 'blur(14px)',
-                border: '1px solid var(--glass-border)',
-                boxShadow: 'var(--shadow-sm)',
-                maxWidth: '540px',
-              }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '6px' }}>
-                  {SEASON_MODES.map((m) => {
-                    const selected = seasonMode === m.id;
-                    return (
+                {showSeasonPicker && (
+                  <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '10px 14px',
+                    borderRadius: '16px',
+                    background: 'var(--glass-bg)',
+                    backdropFilter: 'blur(14px)',
+                    WebkitBackdropFilter: 'blur(14px)',
+                    border: '1px solid var(--glass-border)',
+                    boxShadow: 'var(--shadow-sm)',
+                    maxWidth: '540px',
+                  }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
+                      👑 관리자 전역 설정 · 선택 시 모든 성도 화면에 동일 적용됩니다
+                    </span>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '6px' }}>
+                      {SEASON_MODES.map((m) => {
+                        const selected = churchSeasonMode === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => handleAdminUpdateChurchAtmosphere(m.id, activeSpeedId)}
+                            title={m.desc}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '4px 10px',
+                              borderRadius: '999px',
+                              border: selected ? '1px solid var(--accent-gold)' : '1px solid transparent',
+                              background: selected ? 'rgba(212, 175, 55, 0.2)' : 'rgba(255, 255, 255, 0.04)',
+                              color: selected ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                              fontSize: '0.75rem',
+                              fontWeight: selected ? 800 : 500,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <span>{m.icon}</span>
+                            <span>{m.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {churchEffect !== 'off' && (
+                      <div style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        gap: '6px',
+                        paddingTop: '6px',
+                        borderTop: '1px dashed var(--glass-border)',
+                        width: '100%',
+                      }}>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700, marginRight: '2px' }}>
+                          속도:
+                        </span>
+                        {SEASON_SPEED_MODES.map((s) => {
+                          const selected = activeSpeedId === s.id;
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => handleAdminUpdateChurchAtmosphere(churchSeasonMode, s.id)}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '3px 9px',
+                                borderRadius: '999px',
+                                border: selected ? '1px solid var(--accent-gold)' : '1px solid transparent',
+                                background: selected ? 'rgba(212, 175, 55, 0.18)' : 'rgba(255, 255, 255, 0.04)',
+                                color: selected ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                                fontSize: '0.72rem',
+                                fontWeight: selected ? 800 : 500,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <span>{s.icon}</span>
+                              <span>{s.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {churchEffect !== 'off' && (
                       <button
-                        key={m.id}
                         type="button"
-                        onClick={() => handleSelectSeasonMode(m.id)}
-                        title={m.desc}
+                        onClick={handleToggleUserSeasonHide}
                         style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '4px 10px',
+                          padding: '3px 10px',
                           borderRadius: '999px',
-                          border: selected ? '1px solid var(--accent-gold)' : '1px solid transparent',
-                          background: selected ? 'rgba(212, 175, 55, 0.2)' : 'rgba(255, 255, 255, 0.04)',
-                          color: selected ? 'var(--accent-gold)' : 'var(--text-secondary)',
-                          fontSize: '0.75rem',
-                          fontWeight: selected ? 800 : 500,
+                          border: '1px solid var(--glass-border)',
+                          background: 'rgba(255, 255, 255, 0.04)',
+                          color: 'var(--text-secondary)',
+                          fontSize: '0.71rem',
+                          fontWeight: 600,
                           cursor: 'pointer',
                         }}
                       >
-                        <span>{m.icon}</span>
-                        <span>{m.label}</span>
+                        {isSeasonHidden ? '👁️ 내 화면만 효과 다시 켜기' : '🙈 내 화면만 임시 숨기기'}
                       </button>
-                    );
-                  })}
-                </div>
-
-                {activeSeasonEffect !== 'off' && (
-                  <div style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    gap: '6px',
-                    paddingTop: '6px',
-                    borderTop: '1px dashed var(--glass-border)',
-                    width: '100%',
-                  }}>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700, marginRight: '2px' }}>
-                      속도:
-                    </span>
-                    {SEASON_SPEED_MODES.map((s) => {
-                      const selected = activeSpeedId === s.id;
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => handleSelectSeasonSpeed(s.id)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '3px 9px',
-                            borderRadius: '999px',
-                            border: selected ? '1px solid var(--accent-gold)' : '1px solid transparent',
-                            background: selected ? 'rgba(212, 175, 55, 0.18)' : 'rgba(255, 255, 255, 0.04)',
-                            color: selected ? 'var(--accent-gold)' : 'var(--text-secondary)',
-                            fontSize: '0.72rem',
-                            fontWeight: selected ? 800 : 500,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <span>{s.icon}</span>
-                          <span>{s.label}</span>
-                        </button>
-                      );
-                    })}
+                    )}
                   </div>
                 )}
-
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => handleSaveChurchSeasonDefault(seasonMode, seasonSpeedPref)}
-                    title="현재 선택한 분위기와 속도를 모든 성도의 기본값으로 저장"
-                    style={{
-                      padding: '4px 12px',
-                      borderRadius: '999px',
-                      border: '1px solid rgba(16, 185, 129, 0.45)',
-                      background: 'rgba(16, 185, 129, 0.14)',
-                      color: '#34d399',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    전체 기본값 적용 (분위기+속도)
-                  </button>
-                )}
-              </div>
+              </>
+            ) : (
+              churchEffect !== 'off' && (
+                <button
+                  type="button"
+                  onClick={handleToggleUserSeasonHide}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '4px 12px',
+                    borderRadius: '999px',
+                    background: 'var(--glass-bg)',
+                    backdropFilter: 'blur(10px)',
+                    WebkitBackdropFilter: 'blur(10px)',
+                    border: '1px solid var(--glass-border)',
+                    color: 'var(--text-secondary)',
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isSeasonHidden ? (
+                    <span>👁️ 분위기 효과 다시 켜기</span>
+                  ) : (
+                    <>
+                      <span>{churchEffectMeta.icon}</span>
+                      <span>{churchEffectMeta.label}</span>
+                      <span style={{ color: 'var(--accent-gold)' }}>· 효과 끄기</span>
+                    </>
+                  )}
+                </button>
+              )
             )}
           </div>
         </div>

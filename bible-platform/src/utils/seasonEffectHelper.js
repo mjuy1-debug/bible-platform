@@ -1,5 +1,4 @@
-export const SEASON_STORAGE_KEY = 'home_season_effect_v1';
-export const SEASON_SPEED_STORAGE_KEY = 'home_season_speed_v1';
+export const SEASON_HIDDEN_STORAGE_KEY = 'home_season_hidden_v1';
 
 export const SEASON_SPEED_MODES = [
   { id: 'very_slow', label: '아주 천천히', icon: '🐢', multiplier: 0.45 },
@@ -56,9 +55,7 @@ export function isValidSeasonSpeed(speedId) {
   return VALID_SPEEDS.has(speedId);
 }
 
-export function resolveSeasonSpeedId(localSpeed = 'auto', churchDefaultSpeed = 'slow') {
-  const cleanLocal = isValidSeasonSpeed(localSpeed) ? localSpeed : 'auto';
-  if (cleanLocal !== 'auto') return cleanLocal;
+export function resolveSeasonSpeedId(churchDefaultSpeed = 'slow') {
   const cleanChurch =
     churchDefaultSpeed && churchDefaultSpeed !== 'auto' && isValidSeasonSpeed(churchDefaultSpeed)
       ? churchDefaultSpeed
@@ -83,15 +80,19 @@ export function getCalendarSeason(date = new Date()) {
 }
 
 /**
- * Resolve the active visual effect ('winter' | 'spring' | 'summer' | 'autumn' | 'off')
- * given local preference, optional church default from Firestore, and calendar date.
+ * Resolve the church-wide base effect ('winter' | 'spring' | 'summer' | 'autumn' | 'off')
+ * set by admins in Firestore (or calendar season when 'auto').
  */
-export function resolveSeasonEffect(localMode = 'auto', churchDefault = 'auto', date = new Date()) {
-  const cleanLocal = isValidSeasonMode(localMode) ? localMode : 'auto';
-  if (cleanLocal !== 'auto') return cleanLocal;
-
+export function resolveChurchSeasonEffect(churchDefault = 'auto', date = new Date()) {
   const cleanChurch = isValidSeasonMode(churchDefault) ? churchDefault : 'auto';
-  if (cleanChurch !== 'auto') return cleanChurch;
+  if (cleanChurch === 'auto') return getCalendarSeason(date);
+  return cleanChurch;
+}
 
-  return getCalendarSeason(date);
+/**
+ * Resolve the effective visual effect for the current viewer, applying personal hide preference.
+ */
+export function resolveSeasonEffect(churchDefault = 'auto', isUserHidden = false, date = new Date()) {
+  if (isUserHidden) return 'off';
+  return resolveChurchSeasonEffect(churchDefault, date);
 }
