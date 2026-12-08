@@ -13,6 +13,12 @@ import {
   findCcmMatch,
   filterAndSortGospelSongs,
 } from '../data/ccmLyricsData';
+import {
+  CCM_YOUTUBE_LINKS,
+  normalizeYouTubeTrack,
+  normalizeAudioTrack,
+} from '../data/ccmMediaData';
+import CcmHybridPlayer from '../components/CcmHybridPlayer';
 
 const KOREAN_INITIALS = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 const INITIAL_GROUPS = [
@@ -84,18 +90,55 @@ export default function GospelSongs() {
     return () => unsubscribe();
   }, []);
 
-  // 복음성가 v2 382곡 + 내장/사용자 등록 가사 병합
+  // 복음성가 v2 382곡 + 내장/사용자 등록 가사·음원·유튜브 병합
   const allSongs = useMemo(() => {
     return CCM_SCORES.map((item) => {
       const matched = findCcmMatch(item.title, customCcms);
+      const customDoc = customCcms.find((c) => c.code === item.code) || matched;
       const lyrics = matched?.lyrics || '';
       const author = matched?.author || '';
+
+      const customYoutubeLinks = (Array.isArray(customDoc?.youtubeLinks) ? customDoc.youtubeLinks : [])
+        .map((t) => normalizeYouTubeTrack({ ...t, isCustom: true }, '직접 등록'))
+        .filter(Boolean);
+      const builtInYoutube = (CCM_YOUTUBE_LINKS[item.code] || [])
+        .map((t) => normalizeYouTubeTrack({ ...t, isCustom: false }, t.tag || '대표 찬양'))
+        .filter(Boolean);
+
+      const seenYt = new Set();
+      const youtubeTracks = [];
+      for (const track of [...customYoutubeLinks, ...builtInYoutube]) {
+        if (!seenYt.has(track.videoId)) {
+          seenYt.add(track.videoId);
+          youtubeTracks.push(track);
+        }
+      }
+
+      const rawAudios = [
+        ...(customDoc?.audioUrl ? [customDoc.audioUrl] : []),
+        ...(Array.isArray(customDoc?.audioTracks) ? customDoc.audioTracks : []),
+      ];
+      const seenAudio = new Set();
+      const customAudioTracks = [];
+      for (const rawAudio of rawAudios) {
+        const normalized = normalizeAudioTrack(rawAudio, `${item.title} 자체 음원`);
+        if (normalized && !seenAudio.has(normalized.url)) {
+          seenAudio.add(normalized.url);
+          customAudioTracks.push(normalized);
+        }
+      }
+
       return {
         ...item,
         chapter: getChapterNum(item.code),
         lyrics,
         author,
         hasLyrics: Boolean(lyrics.trim()),
+        youtubeTracks,
+        customYoutubeLinks,
+        audioTracks: customAudioTracks,
+        customAudioTracks,
+        hasAudio: customAudioTracks.length > 0,
       };
     });
   }, [customCcms]);
@@ -421,8 +464,10 @@ export default function GospelSongs() {
                     }}>
                       {song.title}
                     </div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                      {song.hasLyrics ? '🎼 악보 · 📝 가사' : '🎼 악보 이미지'}
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      🎼 악보{song.hasLyrics ? ' · 📝 가사' : ''}
+                      {song.hasAudio ? <span style={{ color: '#6ee7b7', fontWeight: 700 }}> · 🔊 자체음원 {song.audioTracks.length}</span> : ''}
+                      {song.youtubeTracks.length > 0 ? <span style={{ color: '#f9a8d4' }}> · 🎧 찬양 {song.youtubeTracks.length}곡</span> : ''}
                     </div>
                   </div>
                 </div>
@@ -642,6 +687,16 @@ export default function GospelSongs() {
                   )}
                 </div>
               </div>
+
+              {/* 하이브리드 찬양 플레이어 (자체 음원 + 유튜브 목록) */}
+              {!isEditingLyrics && (
+                <CcmHybridPlayer
+                  key={selectedSong.code}
+                  song={selectedSong}
+                  isAdmin={isAdmin}
+                  showToast={showToast}
+                />
+              )}
 
               {/* 뷰어 내용 */}
               {isEditingLyrics && isAdmin ? (
