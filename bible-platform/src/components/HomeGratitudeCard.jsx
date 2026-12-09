@@ -35,7 +35,7 @@ export default function HomeGratitudeCard() {
   const [quickText, setQuickText] = useState('');
   const [sharePublicly, setSharePublicly] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [showFeedPreview, setShowFeedPreview] = useState(true);
+  const [showFeedPreview, setShowFeedPreview] = useState(false);
   const [boardData, setBoardData] = useState({
     publicGratitudes: [],
     milestones: [],
@@ -72,7 +72,7 @@ export default function HomeGratitudeCard() {
   const previewFeed = useMemo(
     () =>
       boardData.publicGratitudes
-        .filter((item) => !reportedIds.includes(item.id) && Number(item.reportCount) < 5)
+        .filter((item) => !reportedIds.includes(item.id) && (Number(item.reportCount) || 0) < 5)
         .slice(0, 2),
     [boardData.publicGratitudes, reportedIds]
   );
@@ -188,6 +188,8 @@ export default function HomeGratitudeCard() {
         milestones={boardData.milestones}
         totalPublicCount={boardData.totalPublicCount}
         participantCount={boardData.participantCount}
+        onAmen={handleAmen}
+        amenedIds={amenedIds}
       />
 
       {/* 개인 상태 바 */}
@@ -273,7 +275,7 @@ export default function HomeGratitudeCard() {
               onClick={() => setShowFeedPreview((v) => !v)}
               style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}
             >
-              {showFeedPreview ? '미리보기 접기 ▲' : `최신 나눔 보기 (${previewFeed.length}건) ▼`}
+              {showFeedPreview ? '최신 나눔 접기 ▲' : `최신 공개 나눔 ${previewFeed.length}건 펼치기 ▼`}
             </button>
           )}
         </div>

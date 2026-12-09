@@ -23,10 +23,12 @@ import {
   GRATITUDE_QUICK_PROMPTS,
   GRATITUDE_TAGS,
   GRATITUDE_VERSES,
+  buildYearMonthlyStampData,
   calculateGratitudeStats,
   formatRelativeTimeAgo,
   getGratitudeOwnerToken,
   getLocalDateKey,
+  getMonthCalendarCells,
   loadAmenedIds,
   loadGoalDays,
   loadMaskMode,
@@ -57,6 +59,7 @@ export default function GratitudeChallenge() {
 
   const [mainTab, setMainTab] = useState('note'); // 'note' (한줄감사) | 'challenge' (감사챌린지)
   const [goalDays, setGoalDays] = useState(() => loadGoalDays());
+  const [selectedYearMonth, setSelectedYearMonth] = useState(() => new Date().getMonth() + 1);
   const [challengeViewMode, setChallengeViewMode] = useState('streak'); // 'streak' | '100'
   const [maskMode, setMaskMode] = useState(() => loadMaskMode());
   const [sharePublicly, setSharePublicly] = useState(true);
@@ -82,6 +85,14 @@ export default function GratitudeChallenge() {
 
   const ownerToken = useMemo(() => getGratitudeOwnerToken(currentUser?.uid), [currentUser?.uid]);
   const stats = useMemo(() => calculateGratitudeStats(gratitudes, goalDays), [gratitudes, goalDays]);
+  const yearStampData = useMemo(
+    () => buildYearMonthlyStampData(stats.uniqueDatesSet),
+    [stats.uniqueDatesSet]
+  );
+  const monthCalendarCells = useMemo(
+    () => getMonthCalendarCells(yearStampData.year, selectedYearMonth, stats.uniqueDatesSet),
+    [yearStampData.year, selectedYearMonth, stats.uniqueDatesSet]
+  );
   const todayKey = stats.todayKey;
   const nextPersonalNth = gratitudes.length + 1;
 
@@ -854,7 +865,7 @@ export default function GratitudeChallenge() {
               </div>
 
               {challengeViewMode === 'streak' && (
-                <div style={{ display: 'flex', gap: '4px' }}>
+                <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
                   {GRATITUDE_CHALLENGE_GOALS.map((g) => (
                     <button
                       key={g.days}
@@ -871,7 +882,7 @@ export default function GratitudeChallenge() {
                         cursor: 'pointer',
                       }}
                     >
-                      {g.days}일
+                      {g.days === 365 ? '365일(1년)' : `${g.days}일`}
                     </button>
                   ))}
                 </div>
@@ -879,31 +890,144 @@ export default function GratitudeChallenge() {
             </div>
 
             {challengeViewMode === 'streak' ? (
-              <div style={{ display: 'grid', gridTemplateColumns: goalDays === 7 ? 'repeat(7, 1fr)' : 'repeat(auto-fill, minmax(32px, 1fr))', gap: '5px' }}>
-                {Array.from({ length: goalDays }, (_, idx) => {
-                  const dayNum = idx + 1;
-                  const stamped = dayNum <= stats.activeStepInGoal;
-                  return (
+              goalDays === 365 ? (
+                <div>
+                  {/* 365일 연간 달성률 바 */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', marginBottom: '6px' }}>
+                    <span style={{ fontWeight: 800, color: '#4ade80' }}>
+                      🌳 {yearStampData.year}년 감사 출석 {yearStampData.yearCompletedDays} / {yearStampData.totalYearDays}일
+                    </span>
+                    <span style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>
+                      {yearStampData.yearPct}%
+                    </span>
+                  </div>
+                  <div style={{ width: '100%', height: '7px', borderRadius: '999px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: '10px' }}>
                     <div
-                      key={dayNum}
                       style={{
-                        height: '32px',
-                        borderRadius: '9px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '0.7rem',
-                        fontWeight: 800,
-                        border: stamped ? '1px solid #4ade80' : '1px solid var(--glass-border)',
-                        background: stamped ? 'rgba(74, 222, 128, 0.22)' : 'rgba(255,255,255,0.02)',
-                        color: stamped ? '#4ade80' : 'var(--text-secondary)',
+                        width: `${yearStampData.yearPct}%`,
+                        height: '100%',
+                        borderRadius: '999px',
+                        background: 'linear-gradient(90deg, #4ade80, #d4af37)',
+                        transition: 'width 0.35s ease',
                       }}
-                    >
-                      {stamped ? <Check size={13} strokeWidth={3} /> : dayNum}
-                    </div>
-                  );
-                })}
-              </div>
+                    />
+                  </div>
+
+                  {/* 1월 ~ 12월 선택 그리드 */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '4px', marginBottom: '10px' }}>
+                    {yearStampData.months.map((m) => {
+                      const active = selectedYearMonth === m.month;
+                      return (
+                        <button
+                          key={m.month}
+                          type="button"
+                          onClick={() => setSelectedYearMonth(m.month)}
+                          style={{
+                            padding: '5px 2px',
+                            borderRadius: '8px',
+                            border: active ? '1px solid #4ade80' : '1px solid var(--glass-border)',
+                            background: active
+                              ? 'rgba(74, 222, 128, 0.2)'
+                              : m.completedDaysCount > 0
+                              ? 'rgba(74, 222, 128, 0.08)'
+                              : 'rgba(255,255,255,0.02)',
+                            color: active ? '#4ade80' : 'var(--text-primary)',
+                            fontSize: '0.69rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                          }}
+                        >
+                          <div>{m.label}</div>
+                          <div style={{ fontSize: '0.62rem', color: m.completedDaysCount > 0 ? '#4ade80' : 'var(--text-secondary)' }}>
+                            {m.completedDaysCount}/{m.daysInMonth}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* 선택한 달 요일별 365 스탬프 달력 */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', textAlign: 'center', marginBottom: '4px' }}>
+                    {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
+                      <div key={w} style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                        {w}
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
+                    {monthCalendarCells.map((cell) =>
+                      cell.empty ? (
+                        <div key={cell.key} style={{ height: '30px' }} />
+                      ) : (
+                        <div
+                          key={cell.key}
+                          title={cell.dateKey}
+                          style={{
+                            height: '30px',
+                            borderRadius: '8px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            border: cell.stamped
+                              ? '1px solid #4ade80'
+                              : cell.isToday
+                              ? '1px dashed var(--accent-gold)'
+                              : '1px solid var(--glass-border)',
+                            background: cell.stamped
+                              ? 'rgba(74, 222, 128, 0.22)'
+                              : cell.isToday
+                              ? 'rgba(212, 175, 55, 0.12)'
+                              : 'rgba(255,255,255,0.02)',
+                            color: cell.stamped ? '#4ade80' : cell.isToday ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                          }}
+                        >
+                          {cell.stamped ? <Check size={12} strokeWidth={3} /> : cell.day}
+                        </div>
+                      )
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns:
+                      goalDays === 7
+                        ? 'repeat(7, 1fr)'
+                        : goalDays === 100
+                        ? 'repeat(10, 1fr)'
+                        : 'repeat(auto-fill, minmax(32px, 1fr))',
+                    gap: goalDays === 100 ? '4px' : '5px',
+                  }}
+                >
+                  {Array.from({ length: goalDays }, (_, idx) => {
+                    const dayNum = idx + 1;
+                    const stamped = dayNum <= stats.activeStepInGoal;
+                    return (
+                      <div
+                        key={dayNum}
+                        style={{
+                          height: goalDays === 100 ? '26px' : '32px',
+                          borderRadius: goalDays === 100 ? '6px' : '9px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: goalDays === 100 ? '0.62rem' : '0.7rem',
+                          fontWeight: 800,
+                          border: stamped ? '1px solid #4ade80' : '1px solid var(--glass-border)',
+                          background: stamped ? 'rgba(74, 222, 128, 0.22)' : 'rgba(255,255,255,0.02)',
+                          color: stamped ? '#4ade80' : 'var(--text-secondary)',
+                        }}
+                      >
+                        {stamped ? <Check size={goalDays === 100 ? 11 : 13} strokeWidth={3} /> : dayNum}
+                      </div>
+                    );
+                  })}
+                </div>
+              )
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '6px' }}>
                 {hundredMilestones.map((m) => {

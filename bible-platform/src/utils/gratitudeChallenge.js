@@ -3,7 +3,9 @@
 export const GRATITUDE_CHALLENGE_GOALS = [
   { days: 7, label: '7일 감사 습관', emoji: '🌱' },
   { days: 21, label: '21일 감사 여정', emoji: '🌿' },
-  { days: 40, label: '40일 감사의 기적', emoji: '🌳' },
+  { days: 40, label: '40일 감사의 기적', emoji: '🪴' },
+  { days: 100, label: '100일 감사 훈련', emoji: '🌲' },
+  { days: 365, label: '365일 1년 감사', emoji: '🌳' },
 ];
 
 export const GRATITUDE_MILESTONE_STEPS = [5, 10, 21, 30, 50, 100, 150, 200, 300, 500, 1000];
@@ -161,7 +163,7 @@ export function resolvePublicGratitudeAuthor(maskMode, { email = '', displayName
 export function loadGoalDays() {
   try {
     const n = Number(localStorage.getItem(STORAGE_KEYS.GOAL_DAYS));
-    if (n === 7 || n === 21 || n === 40) return n;
+    if ([7, 21, 40, 100, 365].includes(n)) return n;
   } catch {
     // ignore
   }
@@ -322,6 +324,55 @@ export function calculateGratitudeStats(gratitudes = [], goalDays = 21) {
     growthStage,
     uniqueDatesSet: uniqueSet,
   };
+}
+
+export function buildYearMonthlyStampData(uniqueDatesSet, year = new Date().getFullYear()) {
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const totalYearDays = isLeap ? 366 : 365;
+  let yearCompletedDays = 0;
+
+  const months = Array.from({ length: 12 }, (_, idx) => {
+    const month = idx + 1;
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const prefix = `${year}-${String(month).padStart(2, '0')}-`;
+    let count = 0;
+    uniqueDatesSet.forEach((dk) => {
+      if (dk.startsWith(prefix)) count += 1;
+    });
+    yearCompletedDays += count;
+    return {
+      month,
+      label: `${month}월`,
+      daysInMonth,
+      completedDaysCount: count,
+    };
+  });
+
+  const yearPct = Math.min(100, Math.round((yearCompletedDays / totalYearDays) * 1000) / 10);
+  return { year, totalYearDays, yearCompletedDays, yearPct, months };
+}
+
+export function getMonthCalendarCells(year, month, uniqueDatesSet) {
+  const todayKey = getLocalDateKey(new Date());
+  const firstWeekday = new Date(year, month - 1, 1).getDay(); // 0(일) ~ 6(토)
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const cells = [];
+
+  for (let i = 0; i < firstWeekday; i += 1) {
+    cells.push({ empty: true, key: `empty_${i}` });
+  }
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const dateKey = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    cells.push({
+      empty: false,
+      key: dateKey,
+      day,
+      dateKey,
+      stamped: uniqueDatesSet.has(dateKey),
+      isToday: dateKey === todayKey,
+    });
+  }
+  return cells;
 }
 
 export function formatRelativeTimeAgo(item) {
