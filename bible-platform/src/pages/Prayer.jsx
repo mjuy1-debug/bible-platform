@@ -5,6 +5,14 @@ import { useNavigate } from 'react-router-dom';
 import { UserContext } from '../context/UserContext';
 import { db } from '../services/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import {
+  calculateGratitudeStats,
+  getGratitudeOwnerToken,
+  getLocalDateKey,
+  loadGoalDays,
+  loadMaskMode,
+  resolvePublicGratitudeAuthor,
+} from '../utils/gratitudeChallenge';
 
 const getTodayKey = () => {
   const d = new Date();
@@ -75,14 +83,47 @@ const Prayer = () => {
   };
 
   const handleShareTestimony = async (item, kind) => {
-    const label = kind === 'prayer' ? '응답 간증' : '감사 나눔';
-    if (!window.confirm(`이 ${label}을 성도들과 함께 나누는 [중보 기도 & 응답 간증] 게시판에 올리시겠습니까?`)) return;
+    if (kind === 'gratitude') {
+      if (!window.confirm('이름과 아이디를 가린 익명으로 [한줄감사 & 감사챌린지]에 함께 나누시겠습니까?')) return;
+      setSharingId(item.id);
+      try {
+        const stats = calculateGratitudeStats(gratitudes, loadGoalDays());
+        const maskMode = loadMaskMode();
+        const maskedAuthor = resolvePublicGratitudeAuthor(
+          maskMode,
+          currentUser?.displayName || currentUser?.email || ''
+        );
+        await addDoc(collection(db, 'prayerWall'), {
+          postType: 'gratitude',
+          text: item.text,
+          verse: item.verse || '',
+          author: maskedAuthor,
+          authorId: 'anonymous_masked',
+          ownerToken: getGratitudeOwnerToken(currentUser?.uid),
+          isAnonymous: true,
+          identityHidden: true,
+          streakDay: Math.max(1, stats.currentStreak),
+          dateKey: item.dateKey || getLocalDateKey(),
+          isUrgent: false,
+          prayCount: 0,
+          createdAt: serverTimestamp(),
+        });
+        if (showToast) showToast(`🌿 익명(${maskedAuthor})으로 감사챌린지에 나뉘어졌습니다!`);
+      } catch (err) {
+        console.error('익명 감사 공유 오류:', err);
+        if (showToast) showToast(`공유 중 오류가 발생했습니다: ${err.message}`, 'error');
+      } finally {
+        setSharingId(null);
+      }
+      return;
+    }
+
+    if (!window.confirm('이 응답 간증을 성도들과 함께 나누는 [중보 기도 & 응답 간증] 게시판에 올리시겠습니까?')) return;
     setSharingId(item.id);
     try {
-      const prefix = kind === 'prayer' ? '[기도 응답 간증] ' : '[오늘의 감사] ';
       await addDoc(collection(db, 'prayerWall'), {
         postType: 'testimony',
-        text: `${prefix}${item.text}`,
+        text: `[기도 응답 간증] ${item.text}`,
         verse: item.verse || '',
         author: currentUser?.displayName || '성도',
         authorId: currentUser?.uid || ('guest_' + Date.now()),
@@ -90,7 +131,7 @@ const Prayer = () => {
         prayCount: 0,
         createdAt: serverTimestamp(),
       });
-      if (showToast) showToast('✨ 응답·감사 간증이 성도 나눔터에 공유되었습니다!');
+      if (showToast) showToast('✨ 응답 간증이 성도 나눔터에 공유되었습니다!');
     } catch (err) {
       console.error('간증 공유 오류:', err);
       if (showToast) showToast(`공유 중 오류가 발생했습니다: ${err.message}`, 'error');
@@ -335,8 +376,26 @@ const Prayer = () => {
                 &ldquo;감사로 제사를 드리는 자가 나를 영화롭게 하나니...&rdquo; (시편 50:23)
               </div>
             </div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent-gold)' }}>
-              누적 감사 {gratitudes.length}개
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent-gold)' }}>
+                누적 감사 {gratitudes.length}개
+              </span>
+              <button
+                type="button"
+                onClick={() => navigate('/gratitude')}
+                style={{
+                  padding: '5px 11px',
+                  borderRadius: '16px',
+                  border: '1px solid rgba(74, 222, 128, 0.45)',
+                  background: 'rgba(74, 222, 128, 0.16)',
+                  color: '#4ade80',
+                  fontSize: '0.76rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                🏆 익명 감사챌린지 도장판 →
+              </button>
             </div>
           </div>
 
@@ -423,7 +482,7 @@ const Prayer = () => {
                         }}
                       >
                         <Share2 size={12} />
-                        {sharingId === item.id ? '공유 중...' : '성도들과 감사 나누기'}
+                        {sharingId === item.id ? '공유 중...' : '익명으로 감사챌린지 나누기'}
                       </button>
                     </div>
                   </motion.div>

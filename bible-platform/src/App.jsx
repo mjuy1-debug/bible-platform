@@ -16,6 +16,7 @@ import Sermons from './pages/Sermons';
 import VerseCard from './pages/VerseCard';
 import Prayer from './pages/Prayer';
 import PrayerWall from './pages/PrayerWall';
+import GratitudeChallenge from './pages/GratitudeChallenge';
 import Groups from './pages/Groups';
 import Bulletin from './pages/Bulletin';
 import Memorize from './pages/Memorize';
@@ -778,6 +779,7 @@ const AppInner = () => {
           <Route path="/verse-card" element={<VerseCard />} />
           <Route path="/prayer" element={<Prayer />} />
           <Route path="/prayer-wall" element={<PrayerWall />} />
+          <Route path="/gratitude" element={<GratitudeChallenge />} />
           <Route path="/groups" element={<Groups />} />
           <Route path="/bulletin" element={<Bulletin />} />
           <Route path="/memorize" element={<Memorize />} />

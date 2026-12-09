@@ -110,14 +110,15 @@ export default function PrayerWall() {
     }
   };
 
-  const filteredPrayers = prayers.filter((p) => {
+  const nonGratitudePosts = prayers.filter((p) => p.postType !== 'gratitude');
+  const filteredPrayers = nonGratitudePosts.filter((p) => {
     const pType = p.postType === 'testimony' ? 'testimony' : 'prayer';
     if (activeFilter === 'all') return true;
     return pType === activeFilter;
   });
 
-  const prayerCount = prayers.filter(p => p.postType !== 'testimony').length;
-  const testimonyCount = prayers.filter(p => p.postType === 'testimony').length;
+  const prayerCount = nonGratitudePosts.filter(p => p.postType !== 'testimony').length;
+  const testimonyCount = nonGratitudePosts.filter(p => p.postType === 'testimony').length;
 
   return (
     <div style={{ paddingBottom: '3rem', maxWidth: '820px', margin: '0 auto' }}>
@@ -133,6 +134,13 @@ export default function PrayerWall() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={() => navigate('/gratitude')}
+            style={{ background: 'rgba(74,222,128,0.14)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.35)', borderRadius: '20px', padding: 'clamp(7px,2vw,9px) clamp(10px,3vw,14px)', cursor: 'pointer', fontWeight: 700, fontSize: 'clamp(0.75rem,2.3vw,0.84rem)', whiteSpace: 'nowrap' }}
+          >
+            🌿 익명 감사챌린지
+          </button>
           <button
             type="button"
             onClick={() => navigate('/prayer')}
@@ -157,7 +165,7 @@ export default function PrayerWall() {
             color: activeFilter === 'all' ? '#111' : 'var(--text-secondary)',
           }}
         >
-          전체 ({prayers.length})
+          전체 ({nonGratitudePosts.length})
         </button>
         <button
           onClick={() => setActiveFilter('prayer')}

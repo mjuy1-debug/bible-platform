@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { to: '/favorites', icon: Heart,         label: '즐겨찾기' },
   { to: '/prayer',    icon: HandHeart,     label: '기도 노트' },
   { to: '/prayer-wall', icon: MessageSquare, label: '중보 기도' },
+  { to: '/gratitude', icon: Sparkles,      label: '감사챌린지' },
   { to: '/groups',    icon: Users,         label: '소그룹' },
   { to: '/bulletin',  icon: Newspaper,     label: '주보' },
   { to: '/gallery',   icon: Camera,        label: '활동앨범' },

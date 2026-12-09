@@ -13,6 +13,7 @@ import { getTodayVerse } from '../data/dailyVerses';
 import { getPatternForVerse } from '../data/dailyBiblePatterns';
 import LiveBanner from '../components/LiveBanner';
 import HeroSeasonEffect from '../components/HeroSeasonEffect';
+import HomeGratitudeCard from '../components/HomeGratitudeCard';
 import {
   SEASON_HIDDEN_STORAGE_KEY,
   SEASON_MODES,
@@ -70,6 +71,7 @@ const COMMUNITY_LINKS = [
   { to: '/schedule',   icon: CalendarClock, title: '일정 & 계획',  color: '#c4a484' },
   { to: '/bulletin',   icon: FileText,      title: '교회 주보',   color: '#c4a484' },
   { to: '/prayer-wall',icon: Handshake,     title: '중보 기도',   color: '#34a87d' },
+  { to: '/gratitude',  icon: BookHeart,     title: '감사 챌린지', color: '#4ade80' },
   { to: '/groups',     icon: Users,         title: '소그룹',      color: '#34a87d' },
   { to: '/bible-map',  icon: Map,           title: '성경 지도',   color: '#4f86c6' },
   { to: '/search',     icon: Search,        title: '말씀 검색',   color: '#d4af37' },
@@ -1095,6 +1097,9 @@ const Home = () => {
           </motion.div>
         ))}
       </div>
+
+      {/* 한줄감사 & 감사챌린지 위젯 */}
+      <HomeGratitudeCard />
 
       {/* Upcoming Events Widget */}
       {upcoming.length > 0 && (

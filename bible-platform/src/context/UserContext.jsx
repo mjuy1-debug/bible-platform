@@ -707,7 +707,7 @@ export const UserProvider = ({ children }) => {
   }, [showToast]);
 
   // 오늘의 감사 일기 CRUD (클라우드 자동 동기화)
-  const addGratitude = useCallback((gratitude) => {
+  const addGratitude = useCallback((gratitude, options = {}) => {
     const nowIso = new Date().toISOString();
     const d = new Date();
     const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -718,7 +718,10 @@ export const UserProvider = ({ children }) => {
       createdAt: nowIso,
     };
     setState(prev => ({ ...prev, gratitudes: [newEntry, ...(prev.gratitudes || [])] }));
-    showToast('오늘의 감사가 기록되었습니다! 🌿');
+    if (!options?.silent) {
+      showToast('오늘의 감사가 기록되었습니다! 🌿');
+    }
+    return newEntry;
   }, [showToast]);
 
   const deleteGratitude = useCallback((id) => {
