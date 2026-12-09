@@ -68,9 +68,19 @@ export default function GratitudeScoreboardTicker({
           marginBottom: '0.75rem',
         }}
       >
-        {/* 1줄째: 메타 헤더 (전광판 배지 · 순번 · 작성자 · 총 건수) */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flexWrap: 'wrap' }}>
+        {/* 1줄째: 고정 높이 메타 헤더 (한 줄 유지 · 줄바꿈 없음) */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '6px',
+            height: '22px',
+            marginBottom: '6px',
+            overflow: 'hidden',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', minWidth: 0, flex: 1, overflow: 'hidden' }}>
             <span
               style={{
                 flexShrink: 0,
@@ -83,6 +93,7 @@ export default function GratitudeScoreboardTicker({
                 color: '#4ade80',
                 fontSize: '0.67rem',
                 fontWeight: 800,
+                whiteSpace: 'nowrap',
               }}
             >
               <Radio size={10} /> 실시간 전광판
@@ -90,6 +101,7 @@ export default function GratitudeScoreboardTicker({
             {current && (
               <span
                 style={{
+                  flexShrink: 0,
                   fontSize: '0.72rem',
                   fontWeight: 800,
                   color: current.kind === 'milestone' ? '#facc15' : '#c084fc',
@@ -100,14 +112,22 @@ export default function GratitudeScoreboardTicker({
               </span>
             )}
             {current?.kind === 'gratitude' && (
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  color: 'var(--text-secondary)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
                 · {current.author} · {current.time}
               </span>
             )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
-            <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#4ade80' }}>
+            <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#4ade80', whiteSpace: 'nowrap' }}>
               총 {totalPublicCount.toLocaleString()}건
             </span>
             {tickerItems.length > 1 && (
@@ -135,71 +155,74 @@ export default function GratitudeScoreboardTicker({
           </div>
         </div>
 
-        {/* 2줄째: 감사 본문 시원하게 표시 (최대 2줄) + 아멘 버튼 */}
-        {current ? (
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={current.key}
-              initial={{ opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -5 }}
-              transition={{ duration: 0.25 }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '10px',
-                minHeight: '24px',
-              }}
-            >
-              <div
+        {/* 2줄째: 완전 고정 높이(42px)로 글 길이 변화에 따른 화면 출렁임 방지 */}
+        <div style={{ height: '42px', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+          {current ? (
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={current.key}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.22 }}
                 style={{
-                  flex: 1,
-                  minWidth: 0,
-                  fontSize: '0.88rem',
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
-                  lineHeight: 1.48,
-                  wordBreak: 'keep-all',
-                  display: '-webkit-box',
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
                 }}
               >
-                {current.text}
-              </div>
-
-              {current.kind === 'gratitude' && current.docId && onAmen && (
-                <button
-                  type="button"
-                  onClick={() => onAmen(current.docId)}
+                <div
                   style={{
-                    flexShrink: 0,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    padding: '4px 9px',
-                    borderRadius: '14px',
-                    border: isAmened ? '1px solid rgba(250, 204, 21, 0.5)' : '1px solid var(--glass-border)',
-                    background: isAmened ? 'rgba(250, 204, 21, 0.14)' : 'rgba(255,255,255,0.05)',
-                    color: isAmened ? '#facc15' : 'var(--text-secondary)',
-                    fontSize: '0.73rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
+                    flex: 1,
+                    minWidth: 0,
+                    fontSize: '0.86rem',
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                    lineHeight: '20px',
+                    maxHeight: '40px',
+                    wordBreak: 'keep-all',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
                   }}
                 >
-                  <Heart size={12} fill={isAmened ? '#facc15' : 'none'} />
-                  {current.prayCount || 0}
-                </button>
-              )}
-            </motion.div>
-          </AnimatePresence>
-        ) : (
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-            우리 교회 첫 번째 감사의 주인공이 되어보세요!
-          </div>
-        )}
+                  {current.text}
+                </div>
+
+                {current.kind === 'gratitude' && current.docId && onAmen && (
+                  <button
+                    type="button"
+                    onClick={() => onAmen(current.docId)}
+                    style={{
+                      flexShrink: 0,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '4px 9px',
+                      borderRadius: '14px',
+                      border: isAmened ? '1px solid rgba(250, 204, 21, 0.5)' : '1px solid var(--glass-border)',
+                      background: isAmened ? 'rgba(250, 204, 21, 0.14)' : 'rgba(255,255,255,0.05)',
+                      color: isAmened ? '#facc15' : 'var(--text-secondary)',
+                      fontSize: '0.73rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Heart size={12} fill={isAmened ? '#facc15' : 'none'} />
+                    {current.prayCount || 0}
+                  </button>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          ) : (
+            <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: '20px' }}>
+              우리 교회 첫 번째 감사의 주인공이 되어보세요!
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -236,7 +259,7 @@ export default function GratitudeScoreboardTicker({
         <strong style={{ color: 'var(--text-primary)' }}>{participantCount.toLocaleString()}명</strong>의 성도와 함께 합니다
       </div>
 
-      {/* 실시간 감사 전광판 바 (2줄 가독성 레이아웃) */}
+      {/* 실시간 감사 전광판 바 (고정 높이 2줄 가독성 레이아웃) */}
       <div
         style={{
           padding: '9px 12px',
@@ -246,8 +269,18 @@ export default function GratitudeScoreboardTicker({
           textAlign: 'left',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '5px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '6px',
+            height: '22px',
+            marginBottom: '5px',
+            overflow: 'hidden',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, overflow: 'hidden' }}>
             <span
               style={{
                 flexShrink: 0,
@@ -260,51 +293,56 @@ export default function GratitudeScoreboardTicker({
                 color: '#4ade80',
                 fontSize: '0.69rem',
                 fontWeight: 800,
+                whiteSpace: 'nowrap',
               }}
             >
               <Award size={11} /> 실시간 전광판
             </span>
             {current && (
-              <span style={{ fontSize: '0.73rem', fontWeight: 800, color: current.kind === 'milestone' ? '#facc15' : '#c084fc' }}>
+              <span style={{ fontSize: '0.73rem', fontWeight: 800, color: current.kind === 'milestone' ? '#facc15' : '#c084fc', whiteSpace: 'nowrap' }}>
                 {current.badge}
               </span>
             )}
           </div>
           {current && (
-            <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
+            <span style={{ flexShrink: 0, fontSize: '0.7rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
               {current.kind === 'gratitude' ? `${current.author} · ${current.time}` : current.time}
             </span>
           )}
         </div>
 
-        {current ? (
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={current.key}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.28 }}
-              style={{
-                fontSize: '0.86rem',
-                color: 'var(--text-primary)',
-                fontWeight: 600,
-                lineHeight: 1.48,
-                wordBreak: 'keep-all',
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-              }}
-            >
-              {current.text}
-            </motion.div>
-          </AnimatePresence>
-        ) : (
-          <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-            아직 올라온 감사가 없습니다. 오늘 첫 감사를 올려보세요!
-          </div>
-        )}
+        <div style={{ height: '42px', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+          {current ? (
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={current.key}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.24 }}
+                style={{
+                  width: '100%',
+                  fontSize: '0.86rem',
+                  color: 'var(--text-primary)',
+                  fontWeight: 600,
+                  lineHeight: '20px',
+                  maxHeight: '40px',
+                  wordBreak: 'keep-all',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                }}
+              >
+                {current.text}
+              </motion.div>
+            </AnimatePresence>
+          ) : (
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: '20px' }}>
+              아직 올라온 감사가 없습니다. 오늘 첫 감사를 올려보세요!
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
-import { BookOpen, Sparkles, CalendarDays, BookHeart, ArrowRight, Heart, Search, CalendarClock, Clock, X, MapPin, AlignLeft, Users, Handshake, Map, FileText, Brain, Music, Trophy, Megaphone, Video, Copy, Share2, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Camera, Play } from 'lucide-react';
+import { BookOpen, CalendarDays, BookHeart, ArrowRight, Heart, Search, CalendarClock, Clock, X, MapPin, AlignLeft, Users, Handshake, FileText, Brain, Music, Trophy, Megaphone, Video, Copy, Share2, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Camera, Play } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
 import { ThemeContext } from '../context/ThemeContext';
 import { applySavedTtsToUtterance } from '../utils/ttsVoiceHelper';
@@ -67,13 +67,11 @@ const MAIN_LINKS = [
 const COMMUNITY_LINKS = [
   { to: '/announce',   icon: Megaphone,     title: '교회 공지',   color: '#d4af37' },
   { to: '/gallery',    icon: Camera,        title: '교회 앨범',   color: '#4f86c6' },
-  { to: '/ai',         icon: Sparkles,      title: 'AI 도우미',   color: '#4f86c6' },
   { to: '/schedule',   icon: CalendarClock, title: '일정 & 계획',  color: '#c4a484' },
   { to: '/bulletin',   icon: FileText,      title: '교회 주보',   color: '#c4a484' },
   { to: '/prayer-wall',icon: Handshake,     title: '중보 기도',   color: '#34a87d' },
   { to: '/gratitude',  icon: BookHeart,     title: '감사 챌린지', color: '#4ade80' },
   { to: '/groups',     icon: Users,         title: '소그룹',      color: '#34a87d' },
-  { to: '/bible-map',  icon: Map,           title: '성경 지도',   color: '#4f86c6' },
   { to: '/search',     icon: Search,        title: '말씀 검색',   color: '#d4af37' },
 ];
 
