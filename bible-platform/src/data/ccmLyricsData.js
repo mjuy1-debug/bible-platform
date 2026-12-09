@@ -1,11 +1,12 @@
 // 벧엘교회 주보 찬양 / 예배 전 준비찬양 / 파송의 노래 CCM 가사 + PPTX 악보 이미지 데이터베이스
 // 사용자 추가/수정 CCM 가사는 Firestore bulletins/ccmLibrary/items 에 저장되어 자동 병합됩니다.
 import { CCM_SCORES } from './ccmScoresData.js';
+import { CCM_EXTRACTED_LYRICS } from './ccmExtractedLyrics.js';
 
-export { CCM_SCORES };
+export { CCM_SCORES, CCM_EXTRACTED_LYRICS };
 export const CCM_COLLECTION_PATH = ['bulletins', 'ccmLibrary', 'items'];
 
-export const CCM_LYRICS = [
+const BASE_CCM_LYRICS = [
   {
     id: 'pasong',
     title: '파송의 노래',
@@ -385,6 +386,35 @@ export const CCM_LYRICS = [
   },
 ];
 
+// 악보(.webp)에서 추출된 382곡 전체 가사·작곡가 풀과 기존 주보 찬양 가사 통합
+export const CCM_LYRICS = (() => {
+  const scoreEntries = CCM_SCORES.map((s) => {
+    const ext = CCM_EXTRACTED_LYRICS[s.code];
+    const baseMatch = BASE_CCM_LYRICS.find(
+      (b) => normalizeCcmKey(b.title) === normalizeCcmKey(s.title) && b.id !== 'juye_eunhyera'
+    );
+    const aliases = [
+      ...(baseMatch?.aliases || []),
+      ext?.sheetTitle,
+      ext?.firstLine,
+    ].filter((a, idx, arr) => a && arr.indexOf(a) === idx);
+    return {
+      id: `score-${s.code}`,
+      code: s.code,
+      title: s.title,
+      aliases,
+      author: ext?.author || baseMatch?.author || '',
+      lyrics: ext?.lyrics || baseMatch?.lyrics || '',
+    };
+  });
+
+  // 기존 주보 전용 곡(예: 야곱의 축복, 주의 은혜라(최덕신) 등) 중 코드 매핑 외 항목 유지
+  const extras = BASE_CCM_LYRICS.filter(
+    (b) => !scoreEntries.some((e) => normalizeCcmKey(e.title) === normalizeCcmKey(b.title)) || b.id === 'juye_eunhyera'
+  );
+  return [...scoreEntries, ...extras];
+})();
+
 export function normalizeCcmKey(text) {
   return String(text || '')
     .replace(/\([^)]*\)/g, ' ')
@@ -471,10 +501,10 @@ export function findCcmMatch(titleOrRaw, customList = []) {
   const queryKey = normalizeCcmKey(rawCode ? cleaned.replace(new RegExp(`^${rawCode}\\s*`), '') : cleaned);
 
   const lyricsPool = [...(customList || []), ...CCM_LYRICS];
-  let lyricsMatch = findBestInPool(queryKey, '', lyricsPool);
+  let lyricsMatch = findBestInPool(queryKey, rawCode, lyricsPool);
   const scoreMatch = findBestInPool(queryKey, rawCode, CCM_SCORES);
   if (!lyricsMatch && scoreMatch) {
-    lyricsMatch = findBestInPool(normalizeCcmKey(scoreMatch.title), '', lyricsPool);
+    lyricsMatch = findBestInPool(normalizeCcmKey(scoreMatch.title), scoreMatch.code, lyricsPool);
   }
 
   if (!lyricsMatch && !scoreMatch) return null;

@@ -12,18 +12,11 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "Dl4bxezyYn0",
-      "title": "[천국편지] 새 하늘 새 땅 신천지 승리 #신천지 예수교회",
-      "channel": "신천지예수교증거장막성전",
-      "duration": "4:21",
+      "videoId": "iDnjP2_s_2w",
+      "title": "[악보 찬양] 마라나타 (새하늘 새땅 새천년)",
+      "channel": "남교회 MasanNamChurch",
+      "duration": "5:13",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "-UGI94XxrcI",
-      "title": "[예수드림] 복음성가 - 새 하늘과 새 땅(MR)",
-      "channel": "YesuDream CCMON",
-      "duration": "2:12",
-      "tag": "반주·MR"
     }
   ],
   "43": [
@@ -51,48 +44,34 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "73": [
     {
-      "videoId": "nmafBfCphMA",
-      "title": "은혜 아니면 by 김대환  \"Could Not Do Without Thy Grace\" (Eng Sub)",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "5:08",
+      "videoId": "Myn9fYlbYE4",
+      "title": "은혜아니면 I Could Not Do Without Thy Grace / 로마연합교회",
+      "channel": "Rome Korean Church로마연합교회",
+      "duration": "4:45",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "NGB2VVH5Z80",
-      "title": "F.I.A x 자두 - 은혜 아니면 (콜라보/피아버전) | If Not By Grace (Collaboration/FIA.ver)",
-      "channel": "F.I.A",
-      "duration": "5:37",
+      "videoId": "efaOfUYd7Yo",
+      "title": "은혜 아니면 - 조성은 | cover by Gina (Kor/ Eng Sub)",
+      "channel": "Gina",
+      "duration": "5:07",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "HsUnsyAxXXE",
-      "title": "피아노MR / 오직 예수 뿐이네(마커스) D Key / 은혜 아니면 살아갈 수가 없네 반주  - 보컬 솔로를 위한 피아노 찬양 MR(가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "4:09",
-      "tag": "반주·MR"
     }
   ],
   "1-1": [
-    {
-      "videoId": "ezf5RgsM3gI",
-      "title": "히즈윌 2집 '가장 빛난 별' (가사)",
-      "channel": "히즈윌 HisWill Official",
-      "duration": "4:05",
-      "tag": "대표 찬양"
-    },
     {
       "videoId": "mPT-ZywZHvE",
       "title": "[CCM 커버] 가장 빛난 별 -Cover by Sound of PRAISE",
       "channel": "사오프 Sound of PRAISE",
       "duration": "4:01",
-      "tag": "은혜 찬양"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "-cUV-H8bCSg",
-      "title": "[PPT 악보] 성탄절 CCM(1) 가장 빛난 별(MR) - HisWill",
-      "channel": "삶은 힘이다(Psalms = Hymns)",
-      "duration": "3:58",
-      "tag": "반주·MR"
+      "videoId": "ezf5RgsM3gI",
+      "title": "히즈윌 2집 '가장 빛난 별' (가사)",
+      "channel": "히즈윌 HisWill Official",
+      "duration": "4:05",
+      "tag": "은혜 찬양"
     }
   ],
   "1-2": [
@@ -120,18 +99,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "1-3": [
     {
-      "videoId": "32qW4jJ6lKI",
-      "title": "(찬양) 감사로 제사를",
-      "channel": "리버사이드워십",
-      "duration": "3:39",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "yE2UlYdngHw",
       "title": "감사로 제사 드리는 자가 I 조이풀(한소망교회)",
       "channel": "한미소",
       "duration": "4:35",
-      "tag": "은혜 찬양"
+      "tag": "대표 찬양"
+    },
+    {
+      "videoId": "32qW4jJ6lKI",
+      "title": "(찬양) 감사로 제사를",
+      "channel": "리버사이드워십",
+      "duration": "3:39",
+      "tag": "워십·라이브"
     },
     {
       "videoId": "Z8eo21pz2UM",
@@ -143,10 +122,10 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "1-4": [
     {
-      "videoId": "ExeiRWu-4xc",
-      "title": "마커스워십 - 감사함으로 (소진영 인도)",
-      "channel": "MARKERS WORSHIP",
-      "duration": "4:30",
+      "videoId": "GciS7_5ARiw",
+      "title": "워.리.커 in DAEGU | 감사함으로 | With Thanks",
+      "channel": "워.리.커_워십리더 커뮤니티",
+      "duration": "3:27",
       "tag": "대표 찬양"
     },
     {
@@ -155,36 +134,15 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "MARKERS WORSHIP",
       "duration": "5:36",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "VxdlJwwrcPc",
-      "title": "감사함으로 MR ㅣ마커스워십ver.",
-      "channel": "감사가넘치는교회",
-      "duration": "4:23",
-      "tag": "반주·MR"
     }
   ],
   "2-1": [
-    {
-      "videoId": "z9B5pQuDCQU",
-      "title": "물 위를 걸어오라 by 시와 그림",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "4:58",
-      "tag": "대표 찬양"
-    },
     {
       "videoId": "tSI6S1EeIrU",
       "title": "걸어오라",
       "channel": "Poetry & Paintings - Topic",
       "duration": "6:56",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "Qlyl97zJZKk",
-      "title": "💿찬양MR💿「걸어오라 -지혜로운 소리 」 ccm자작곡ㅣ피아노반주ㅣccm반주ㅣccmMRㅣ위로가되는찬양ㅣ잔잔한찬양ㅣDkeyㅣbpm60ㅣ악보 요청시 드려요^^",
-      "channel": "지혜로운소리",
-      "duration": "5:25",
-      "tag": "반주·MR"
+      "tag": "대표 찬양"
     }
   ],
   "2-2": [
@@ -242,17 +200,17 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "1UBsTYjh91Y",
-      "title": "히즈윌 3집 '광야를 지나며' (가사, Eng sub.)",
-      "channel": "히즈윌 HisWill Official",
-      "duration": "4:54",
+      "videoId": "sjMXX5j9h8w",
+      "title": "왜 나를 깊은 어둠 속에 홀로 두시는지 | 가수 류지광 🎵 광야를 지나며 | CGNTV SOON CGN 컬처클립",
+      "channel": "CGN SOON",
+      "duration": "4:51",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "vyNatQw06w8",
-      "title": "히즈윌 3집 '광야를 지나며' (MR, 가사, Eng. Sub.)",
-      "channel": "히즈윌 HisWill Official",
-      "duration": "4:56",
+      "videoId": "Qvhcu7Eqr60",
+      "title": "[CCM](반주)광야를 지나며 - 히즈윌 3집 (가사) HISWILL (MR)",
+      "channel": "PRAISE G",
+      "duration": "4:55",
       "tag": "반주·MR"
     }
   ],
@@ -288,18 +246,11 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "ALt2z3YJ3DE",
-      "title": "그 길 따라",
-      "channel": "디사이플스 - Topic",
-      "duration": "5:35",
+      "videoId": "6F_06yycgTo",
+      "title": "Lord's Singer | 김윤진&정용환 - 그 길 따라 (Along the Way)",
+      "channel": "Lord's Singer 김윤진",
+      "duration": "7:26",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "3bi80nuVFi4",
-      "title": "그 길따라 MR",
-      "channel": "Giving Tree Mission",
-      "duration": "7:06",
-      "tag": "반주·MR"
     }
   ],
   "3-3": [
@@ -332,43 +283,22 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "Daniel Kwon",
       "duration": "4:28",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "7WlnwmVH7HI",
-      "title": "[CCM]그 은혜로만 - 히즈윌 2집 (가사) HISWILL",
-      "channel": "PRAISE G",
-      "duration": "4:28",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "IMRdXbFOpeM",
-      "title": "그 은혜로만 (INST.)",
-      "channel": "히즈윌(HisWill) - Topic",
-      "duration": "4:27",
-      "tag": "반주·MR"
     }
   ],
   "4-1": [
     {
-      "videoId": "Uvubf1dqS7U",
-      "title": "그가 내 안에 Christ in Me | 제이어스 J-US | Official Lyric Video [Love Never Fails]",
+      "videoId": "G0CYgSDYBBI",
+      "title": "그가 내 안에 Christ In Me | 제이어스 J-US | Live Worship [Love Never Fails]",
       "channel": "J-US Ministry",
-      "duration": "4:18",
+      "duration": "5:31",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "qNQoGtQbBKo",
-      "title": "그가 내 안에 있네 - 이커브 라이브1집 (e-cove official)",
-      "channel": "E-COVE MINISTRY",
-      "duration": "6:16",
+      "videoId": "CylsVVMXWgA",
+      "title": "[BTC 2021] 그가 내 안에 Christ in me | 제이어스 J-US",
+      "channel": "J-US Ministry",
+      "duration": "6:00",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "N2VhdSKYlGw",
-      "title": "🎈그가 내 안에/복음 찬송가👌Karaoke ,노래방, 악보.가사 🤷‍♂️MR ,songs with lyrics",
-      "channel": "윤카라(Yoonkara)",
-      "duration": "4:24",
-      "tag": "반주·MR"
     }
   ],
   "4-2": [
@@ -442,25 +372,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "5-1": [
     {
+      "videoId": "n2eR1txsEng",
+      "title": "그의 생각 by 김대환",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "4:05",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "Xiy8Ling714",
       "title": "하나님은 너를 지키시는 자, 그의 생각 - 마커스워십 | 소진영 인도 | The Lord is your protector, His thoughts",
       "channel": "MARKERS WORSHIP",
       "duration": "6:07",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "ju1B9dBKtPY",
-      "title": "그의 생각",
-      "channel": "JOSHUA - Topic",
-      "duration": "4:24",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "SK4i24VI7Sg",
-      "title": "[CCM MR] 하나님은 너를 만드신 분(요엘에게, 그의 생각) | E코드 | 가사포함",
-      "channel": "피아노 프레이즈_Piano Praise",
-      "duration": "4:27",
-      "tag": "반주·MR"
+      "tag": "워십·라이브"
     }
   ],
   "5-2": [
@@ -511,25 +434,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "5-4": [
     {
-      "videoId": "D9dnu1hYXsA",
-      "title": "꽃들도 (피아버전) / HANA MO (FIA.Ver) - 피아워십",
-      "channel": "F.I.A",
-      "duration": "4:42",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "0Eq3R4P_NdQ",
       "title": "꽃들도 - 소진영 인도 | 마커스워십 | 花も",
       "channel": "MARKERS WORSHIP",
       "duration": "6:37",
-      "tag": "워십·라이브"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "sCcwoRhQTi8",
-      "title": "꽃들도 MR(가사 포함)",
-      "channel": "찬양의즐거움",
-      "duration": "4:02",
-      "tag": "반주·MR"
+      "videoId": "o8Xb9YY3Ui4",
+      "title": "꽃들도 (이곳에 생명샘 솟아나) 花も Yim Hane 임하네 선교사 (Produced by 이권희)",
+      "channel": "Hi music 이권희",
+      "duration": "5:17",
+      "tag": "은혜 찬양"
     }
   ],
   "6-1": [
@@ -557,24 +473,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "6-2": [
     {
-      "videoId": "b5yS4TOVQ28",
-      "title": "나는 행복해요 by 호산나싱어즈",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "4:20",
+      "videoId": "YSZXsRo9PsQ",
+      "title": "나는 행복해요 / 이명옥 사모",
+      "channel": "오직예수찬양마을",
+      "duration": "5:23",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "xwRyZODmgLw",
-      "title": "추억의 복음성가 \"나는 행복해요\"",
-      "channel": "다윗과 요나단 TV",
-      "duration": "5:11",
+      "videoId": "JamUqET8RNI",
+      "title": "[작곡스토리] 나는 행복해요 - 김석균",
+      "channel": "김석균목사와 함께",
+      "duration": "4:24",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "Y816X8Z1kfA",
-      "title": "[찬양MR] 나는 행복해요 G",
-      "channel": "윤슬의 찬양MR",
-      "duration": "4:25",
+      "videoId": "zi5uCy_sn3M",
+      "title": "나는 행복해요 MR",
+      "channel": "QUE Box",
+      "duration": "3:19",
       "tag": "반주·MR"
     }
   ],
@@ -718,25 +634,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "8-1": [
     {
-      "videoId": "1sxN1qlpqZ8",
-      "title": "나의 가는 길 (피아버전) / GOD WILL MAKE A WAY (FIA.ver) - 피아워십",
-      "channel": "F.I.A",
-      "duration": "5:46",
+      "videoId": "1N-diW0SMWM",
+      "title": "나의 가는길 by 조현주",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "3:00",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "xQ6WQQ9707k",
-      "title": "F.I.A LIVE WORSHIP - 나의 가는 길 (피아버전) | GOD WILL MAKE A WAY (FIA.ver)",
-      "channel": "F.I.A",
-      "duration": "6:22",
+      "videoId": "xhNv3oWvhj4",
+      "title": "[골방라이브] 김상진 - 나의가는길 (God will make a way)",
+      "channel": "달빛마을 (Moonlight Village)",
+      "duration": "3:47",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "rVbsFlK2xnE",
-      "title": "[MR]나의 가는 길(F key)-가사 있음, 피아노 스트링 반주 MR | #묵상찬양 , #ccm ,#mr ,#피아노찬양",
-      "channel": "송주(songju’s piano)_official",
-      "duration": "3:36",
-      "tag": "반주·MR"
     }
   ],
   "8-2": [
@@ -787,25 +696,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "8-4": [
     {
-      "videoId": "UzhhSzckohs",
-      "title": "Shout To The Lord 내 구주 예수님 - 예람워십",
-      "channel": "YERAM WORSHIP [편곡자 NAM D]",
-      "duration": "4:56",
+      "videoId": "meSgxAy3RbY",
+      "title": "내구주예수님 (Shout To The Lord)  - 디사이플스 목요찬양예배 (DISCIPLES WORSHIP)",
+      "channel": "My Worship",
+      "duration": "6:11",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "1qMks1rox9M",
-      "title": "[골방라이브] 짐니 - 내 구주 예수님 (Shout to the Lord)",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "4:37",
+      "videoId": "v5Vdc-YR4DI",
+      "title": "내 구주 예수님(Shout to the Lord) - POD Worship 이소리 간사 인도",
+      "channel": "POD CHURCH(Parade of David)",
+      "duration": "7:33",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "uHj7Mgb7K0E",
-      "title": "[CCMPiano반주] 내구주 예수님(Shout to the Lord)  MR",
-      "channel": "잠잠",
-      "duration": "5:36",
-      "tag": "반주·MR"
     }
   ],
   "9-1": [
@@ -909,18 +811,11 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "9FULAcYIqEU",
-      "title": "[악보&찬양]  '나의 삶의 결이'   마커스 찬양",
-      "channel": "흰구름머무는곳",
-      "duration": "4:29",
+      "videoId": "1cwXdz6HeBE",
+      "title": "#10 주를 바라며 구한 모든 것 (나의 삶의 결이) - Everything you asked for (My life)",
+      "channel": "WORSHIP ALWAYS",
+      "duration": "4:19",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "VD6vxPakFwg",
-      "title": "나의 삶의 결이(마커스워십) - CCM 반주, 피아노 건반 반주",
-      "channel": "반주하는 Samuel Park",
-      "duration": "4:53",
-      "tag": "반주·MR"
     }
   ],
   "10-2": [
@@ -1001,18 +896,11 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "9e2v70wFMyQ",
-      "title": "F.I.A LIVE WORSHIP - 나를 통하여 (피아버전) | Through Me (FIA.ver)",
-      "channel": "F.I.A",
-      "duration": "6:06",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "urshI_RwALQ",
-      "title": "[찬양반주] 나를 통하여🪽 MR 가사 화면",
-      "channel": "신금교회 김정윤자매",
-      "duration": "4:27",
-      "tag": "반주·MR"
+      "videoId": "ZqXFKeTvFak",
+      "title": "지금 서 있는 이곳에서 - 나를 통하여 (소명 OST)",
+      "channel": "Samuel Lee",
+      "duration": "4:22",
+      "tag": "은혜 찬양"
     }
   ],
   "11-2": [
@@ -1063,10 +951,10 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "11-4": [
     {
-      "videoId": "Ie4t5vvIu_k",
-      "title": "날 향한 계획 - 마커스워십 | Plans for me | 심종호 인도",
-      "channel": "MARKERS WORSHIP",
-      "duration": "5:09",
+      "videoId": "yotfz6mIABc",
+      "title": "마커스(Markers) - 날 향한 계획",
+      "channel": "JIN CHAE",
+      "duration": "6:38",
       "tag": "대표 찬양"
     },
     {
@@ -1077,10 +965,10 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "워십·라이브"
     },
     {
-      "videoId": "_sf0odT-O5I",
-      "title": "날 향한 계획 - 마커스워십 | 메인 건반 커버 | 리드시트 악보 | Plans for me",
-      "channel": "담담피아노",
-      "duration": "6:20",
+      "videoId": "2qIUfDyGKfA",
+      "title": "날 향한 계획(마커스워십, 김준영 사/임선호 곡) 건반연주 by 천정아",
+      "channel": "천정아 Jeongah Keys",
+      "duration": "7:03",
       "tag": "반주·MR"
     }
   ],
@@ -1109,24 +997,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "12-2": [
     {
-      "videoId": "w1GS3Acs4fg",
-      "title": "날 사랑하는 이 The One Who Loves Me So | 제이어스 J-US | Official Lyric Video [Love Never Fails]",
+      "videoId": "V-No-RVDZMY",
+      "title": "날 사랑하는 이/예수 사랑하심은 The one who loves me so/Jesus loves me | 제이어스 | Live Worship [Love Never Fails]",
       "channel": "J-US Ministry",
-      "duration": "3:32",
+      "duration": "5:47",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "9qd9t6FKQ7s",
-      "title": "[골방라이브] 짐니 - 날 사랑하는 이(The One Who Loves Me So) cover",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "4:47",
-      "tag": "워십·라이브"
+      "videoId": "A_drAemgpYc",
+      "title": "예수 사랑하심은 | Jesus Loves Me | \" THE GOSPEL \"(Part 2. 날 사랑하신 복음)",
+      "channel": "아이자야씩스티원 Isaiah6tyOne",
+      "duration": "6:32",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "0Yj4ebYSgYE",
-      "title": "[샬롬 My Dear] 날 사랑하는 이_제이어스 Ver.MR (가사포함)",
-      "channel": "Shalom My Dear 샬롬마이디어",
-      "duration": "3:31",
+      "videoId": "7X9BURp702g",
+      "title": "[찬송가 MR] 찬송가 예배 밴드 편곡 l 563장⎪예수사랑하심은 Jesus loves me⎪Inst⎪피아노 | 악보 [CHOCHOPIANO)",
+      "channel": "초초피아노",
+      "duration": "2:47",
       "tag": "반주·MR"
     }
   ],
@@ -1162,18 +1050,11 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "4R1Ow_vISMw",
-      "title": "내 갈급함 by 김종섭",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "4:22",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "hOqEXSKCbq8",
-      "title": "[반주 MR]내 갈급함 D키 62bpm | My Thirsty",
-      "channel": "낮춘음피아노",
-      "duration": "4:32",
-      "tag": "반주·MR"
+      "videoId": "UyYy3ZDWAKs",
+      "title": "내 갈급함 I can not fill it with my hunger (covered by Family Worship)",
+      "channel": "패밀리워십 Family Worship",
+      "duration": "5:00",
+      "tag": "워십·라이브"
     }
   ],
   "13-1": [
@@ -1201,24 +1082,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "13-2": [
     {
-      "videoId": "w7Twex62gpc",
-      "title": "05 채우시네/ 06. 내 영이 /07 기뻐하라(Official Lyrics) | 어노인팅 3집",
-      "channel": "ANOINTING",
-      "duration": "7:16",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "gHhG9RKkw4s",
       "title": "내영이주를  - 프뉴마 워십 #3",
       "channel": "Pneuma Worship",
       "duration": "2:32",
-      "tag": "워십·라이브"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "imk9ZSxeD5E",
-      "title": "[MR] 내 영이 주께 찬양하며 Now my Spirit Sings_fullscore 전체파트연주",
-      "channel": "콩나물공장 ScoresWorkshop",
-      "duration": "4:36",
+      "videoId": "UwO_iOz_-Kw",
+      "title": "내 영이 주를 찬양합니다",
+      "channel": "Release - Topic",
+      "duration": "3:45",
+      "tag": "은혜 찬양"
+    },
+    {
+      "videoId": "Pvw38de2cJE",
+      "title": "내 영이 주를 찬양합니다 (셔플 Shuffle) - 헤븐피아노 실전 반주악보 2집 수록곡/ CCM 피아노 반주 악보",
+      "channel": "헤븐피아노_HeavenPiano",
+      "duration": "1:10",
       "tag": "반주·MR"
     }
   ],
@@ -1254,17 +1135,17 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "uNkKEwZKRjU",
-      "title": "[골방라이브] 김상진 - 내가 주인 삼은 (Laying Down My Idols)",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "3:54",
+      "videoId": "hLTuM4B_jOI",
+      "title": "#22 내가 주인 삼은 모든 것 내려 놓고 내 주 되신 주 앞에 나가 -  I lay down everything I have made my master.",
+      "channel": "WORSHIP ALWAYS",
+      "duration": "4:24",
       "tag": "워십·라이브"
     },
     {
-      "videoId": "08wvCCsSf0M",
-      "title": "[반주/가사] 내가 주인 삼은 (Laying Down My Idols) l #찬양 #반주 #MR #ccm",
-      "channel": "골디 스튜디오 / GOLDY STUDIO",
-      "duration": "3:43",
+      "videoId": "K1s8N6TAeUU",
+      "title": "내가 주인 삼은/ 헤븐피아노 실전 반주악보 2집 수록곡/ CCM 피아노 코드 반주 악보",
+      "channel": "헤븐피아노_HeavenPiano",
+      "duration": "2:19",
       "tag": "반주·MR"
     }
   ],
@@ -1293,24 +1174,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "14-2": [
     {
-      "videoId": "_UU4-RZb36Q",
-      "title": "히즈윌 1집 '내려놓음' (가사)",
-      "channel": "히즈윌 HisWill Official",
-      "duration": "4:55",
+      "videoId": "lFRZiW0Cg1s",
+      "title": "내려놓음 by 박상규",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "4:34",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "PMqwsAHARoU",
-      "title": "「내려놓음 / 박상규」 *covered by 달밤찬양🌙",
-      "channel": "달밤찬양",
-      "duration": "3:28",
+      "videoId": "xJBVIO0Gpgk",
+      "title": "CCM - \"내려놓음\" (Put down) Song 이윤화 (자막) (Produced by 이권희)",
+      "channel": "Hi music 이권희",
+      "duration": "4:32",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "lOxd5HWJGf0",
-      "title": "피아노MR/내려놓음(Laying Down) C Key MR/내려놓음 반주 - 보컬 솔로를 위한 피아노 찬양 MR(가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "4:47",
+      "videoId": "KSt61PDp3DA",
+      "title": "내려놓음 _ 피아노반주 mr (나를 버리고 그의 길을 가는 것)",
+      "channel": "worship song (ccm) _ white piano",
+      "duration": "2:05",
       "tag": "반주·MR"
     }
   ],
@@ -1339,25 +1220,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "14-4": [
     {
-      "videoId": "UzhhSzckohs",
-      "title": "Shout To The Lord 내 구주 예수님 - 예람워십",
-      "channel": "YERAM WORSHIP [편곡자 NAM D]",
-      "duration": "4:56",
+      "videoId": "v5Vdc-YR4DI",
+      "title": "내 구주 예수님(Shout to the Lord) - POD Worship 이소리 간사 인도",
+      "channel": "POD CHURCH(Parade of David)",
+      "duration": "7:33",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "1qMks1rox9M",
-      "title": "[골방라이브] 짐니 - 내 구주 예수님 (Shout to the Lord)",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "4:37",
+      "videoId": "7zbJ3LkuS74",
+      "title": "[나비워십 찬양 HD] 내 구주 예수님",
+      "channel": "NaviWorship 나비워십",
+      "duration": "9:01",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "XkSj25Z13vM",
-      "title": "내 구주 예수님 #피아노반주 #ccm성가 #악보공유 #특송추천 #파트연습 #성가합창 #성가악보 #sab성가곡집2 #sab2",
-      "channel": "Linda Company",
-      "duration": "3:24",
-      "tag": "반주·MR"
     }
   ],
   "15-1": [
@@ -1461,18 +1335,11 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "-Y68ZCB10fg",
-      "title": "[멜로망스 김민석] 제이어스 - 높이 계신 주께(가사)",
-      "channel": "멜로스",
-      "duration": "4:51",
+      "videoId": "QwaqtN6yfps",
+      "title": "높이 계신 주께 Lord, Most High | 제이어스 J-US",
+      "channel": "J-US Ministry",
+      "duration": "4:21",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "EvXvLZQAR4I",
-      "title": "[제이어스 MR] 106 높이 계신 주께(Inst) [예수님찬양 새찬양]",
-      "channel": "한결쌤TV",
-      "duration": "3:53",
-      "tag": "반주·MR"
     }
   ],
   "16-2": [
@@ -1484,49 +1351,35 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "THWOyaYMuGM",
-      "title": "눈물로 대신한 마음 - 시와 그림",
-      "channel": "Lee's 찬양 & CCM",
+      "videoId": "E86IryOzKNA",
+      "title": "[악보&찬양]  '눈물로 대신 한 마음'  (조영준 曲, 시와 그림)",
+      "channel": "흰구름머무는곳",
       "duration": "4:35",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "pDaenky94Qo",
-      "title": "[CCM ON] 눈물로 대신한 마음(반주)",
-      "channel": "YesuDream CCMON",
-      "duration": "3:26",
-      "tag": "반주·MR"
     }
   ],
   "16-3": [
+    {
+      "videoId": "mK3F-gbcbok",
+      "title": "- 다시한번(2020version) (LIVE) E-COVE MINISTRY LIVE WORSHIP 2ND -",
+      "channel": "E-COVE MINISTRY",
+      "duration": "6:50",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "oqt2Hm3yuBk",
       "title": "다시 한번 / 디사이플스 라이브 6집",
       "channel": "E-COVE MINISTRY",
       "duration": "5:38",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "Z1gjUGW3Ujc",
-      "title": "다시 한번",
-      "channel": "디사이플스 - Topic",
-      "duration": "5:38",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "amIktL3McEM",
-      "title": "피아노MR/다시 한 번 Ab Key  반주 - 보컬 솔로를 위한 피아노 찬양 MR(가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "4:53",
-      "tag": "반주·MR"
+      "tag": "워십·라이브"
     }
   ],
   "16-4": [
     {
-      "videoId": "Qv5ZDZhyntI",
-      "title": "히즈윌 2집 '다 지나가리라' (가사)",
-      "channel": "히즈윌 HisWill Official",
-      "duration": "5:01",
+      "videoId": "0G_Yrj7dZCw",
+      "title": "다 지나가리라",
+      "channel": "이성철",
+      "duration": "5:02",
       "tag": "대표 찬양"
     },
     {
@@ -1535,13 +1388,6 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "PRAISE G",
       "duration": "5:02",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "qa46FiVB5YA",
-      "title": "[히즈윌 MR] 121 다 지나가리라(Inst) [예수님찬양 새찬양]",
-      "channel": "한결쌤TV",
-      "duration": "5:00",
-      "tag": "반주·MR"
     }
   ],
   "17-1": [
@@ -1576,17 +1422,17 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "msIqQ8yM5vw",
-      "title": "다와서 찬양해, 생명 주께 있네 - Just Jesus Worship | 다와요 @7:14",
-      "channel": "Just Jesus 저스트 지저스",
-      "duration": "6:52",
-      "tag": "워십·라이브"
+      "videoId": "MPB4xsJ0aK4",
+      "title": "[가사첨부] 다와서 찬양해 - 예배한국 (가사첨부, 찬양, CCM)",
+      "channel": "ONLY BY GRACE",
+      "duration": "3:44",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "F5DhW-0vrDI",
-      "title": "[빠른 찬양 반주] 🎉다 와서 찬양해🎉(Come on and Celebrate) MR - Live 예배를 위한 반주(가사자막/lyrics)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "3:00",
+      "videoId": "bafICvH1Bdg",
+      "title": "다와서 찬양해 - 악보영상 Arr. by Julia & Eugene",
+      "channel": "Julia & Eugene 의 CCM 반주 TV",
+      "duration": "2:38",
       "tag": "반주·MR"
     }
   ],
@@ -1599,41 +1445,34 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "FZo8LpFG-rA",
-      "title": "[찬양] 유하진 - 다윗의 노래｜원곡 : 마커스워십｜갓쏭｜찬양｜ccm｜쏭스튜디오",
-      "channel": "갓쏭 God's Song",
-      "duration": "4:58",
+      "videoId": "SdXINZZLm10",
+      "title": "마커스워십 - 다윗의 노래 (심종호 인도) David's song",
+      "channel": "MARKERS WORSHIP",
+      "duration": "4:57",
       "tag": "워십·라이브"
     },
     {
-      "videoId": "0hnGUrTAbME",
-      "title": "다윗의 노래 MR 가사포함 - 마커스 Piano by Pianissimo 피아니시모",
-      "channel": "Pianissimo 피아니시모",
-      "duration": "5:23",
+      "videoId": "Bcz2qSp_9A0",
+      "title": "다윗의 노래, 마커스 / piano cover",
+      "channel": "다미 KIMDAMI",
+      "duration": "3:09",
       "tag": "반주·MR"
     }
   ],
   "17-4": [
     {
-      "videoId": "2VKPpZuEt28",
-      "title": "담대하라 - 손경민, 김정희",
-      "channel": "손경민 김정희Son Kyungmin Official",
-      "duration": "4:07",
+      "videoId": "Jjari-kYmog",
+      "title": "담대하라 by 호산나싱어즈",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "4:24",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "S3poGIQn4B4",
-      "title": "담대하라 4부합창 - 손경민 성가곡집",
-      "channel": "손경민성가음반 Soli Deo gloria",
-      "duration": "4:12",
+      "videoId": "dNXHH9jqB0I",
+      "title": "담대하라(다윗과 요나단)",
+      "channel": "Simon Kang",
+      "duration": "3:31",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "nSWl14wYb0w",
-      "title": "담대하라  4부합창MR (반주음악)",
-      "channel": "손경민 김정희Son Kyungmin Official",
-      "duration": "4:06",
-      "tag": "반주·MR"
     }
   ],
   "18-1": [
@@ -1682,20 +1521,6 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "Yoonkyung",
       "duration": "4:29",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "69DN4CUlawc",
-      "title": "당신을 지으신 (당신을 지으신)",
-      "channel": "JOSHUA - Topic",
-      "duration": "4:29",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "RT5kEv-vt5k",
-      "title": "당신을 지으신 (미가엘복음성가반주 구.2199장)",
-      "channel": "찬양소리 Gospel",
-      "duration": "2:55",
-      "tag": "반주·MR"
     }
   ],
   "18-4": [
@@ -1707,17 +1532,17 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "9lmmm3qnPMo",
-      "title": "06 널 향한 노래 (Official Video)  | 어노인팅예배캠프 2021 - Ch.2",
-      "channel": "ANOINTING",
-      "duration": "6:45",
-      "tag": "워십·라이브"
+      "videoId": "mptvPg1nBhQ",
+      "title": "[사랑과 축복을 담아] 아주 먼 옛날 - To. Ministry 투 미니스트리",
+      "channel": "To. Ministry 투 미니스트리",
+      "duration": "5:02",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "2Czn0piNybs",
-      "title": "당신을 향한 노래 (아주 먼 옛날) CCM 코드 반주법 - 작은등불",
-      "channel": "작은등불",
-      "duration": "3:58",
+      "videoId": "08JlvU-V9ZQ",
+      "title": "[찬양MR] 당신을 향한 노래",
+      "channel": "윤슬의 찬양MR",
+      "duration": "3:53",
       "tag": "반주·MR"
     }
   ],
@@ -1792,25 +1617,11 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "19-4": [
     {
-      "videoId": "gMkSn9WswmY",
-      "title": "들어보겠니   소리엘",
-      "channel": "Sang Lee",
-      "duration": "3:27",
+      "videoId": "b77uuUJLtcY",
+      "title": "[청소년 찬양] 들어보겠니 - cover by. 청송패밀리",
+      "channel": "호프채널코리아 프레이즈_ HC Korea Praise",
+      "duration": "3:30",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "EoPsdHaF8wM",
-      "title": "들어보겠니",
-      "channel": "Soriel - Topic",
-      "duration": "3:24",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "hZZTjNV_7Mk",
-      "title": "들어보겠니 MR(자막포함)",
-      "channel": "태권! 종이친구윤호",
-      "duration": "3:21",
-      "tag": "반주·MR"
     }
   ],
   "20-1": [
@@ -1838,24 +1649,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "20-2": [
     {
+      "videoId": "q273A0QfGQ8",
+      "title": "들어주소서 by 전진옥",
+      "channel": "비컴TV",
+      "duration": "3:21",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "dIKg3Oc9dbs",
       "title": "내기도 들어주소서",
       "channel": "강수정 - Topic",
       "duration": "5:31",
-      "tag": "대표 찬양"
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "C4ycLCSR9Q8",
-      "title": "아버지 날 붙들어 주소서",
-      "channel": "마커스워십 Markers Worship - Topic",
-      "duration": "5:46",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "hb8b6yvzsDU",
-      "title": "들어주소서 나의 주여 내 영의 소원을 살피소서 MR",
-      "channel": "QUE Box",
-      "duration": "3:38",
+      "videoId": "pULEpw_NO9U",
+      "title": "들어주소서(MR)",
+      "channel": "아주좋은찬양",
+      "duration": "2:35",
       "tag": "반주·MR"
     }
   ],
@@ -1930,48 +1741,34 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "21-2": [
     {
+      "videoId": "O75vck-C4zk",
+      "title": "마지막 날에 | 브리지임팩트 프레이즈 | Bridge impact Praise",
+      "channel": "브리지임팩트 프레이즈",
+      "duration": "4:32",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "JGbex6FOVfk",
       "title": "[가사첨부] 마지막 날에 - 예수전도단 (가사첨부, 찬양, CCM)",
       "channel": "ONLY BY GRACE",
       "duration": "5:42",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "UjG_Zng-aUU",
-      "title": "마지막 날에 (피아버전) / IN THE LAST DAYS (FIA.ver) - 피아워십",
-      "channel": "F.I.A",
-      "duration": "4:08",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "9V-osaWwKtk",
-      "title": "마지막 날에 _ Gkey 피아노 반주 악보",
-      "channel": "건반자매",
-      "duration": "4:39",
-      "tag": "반주·MR"
     }
   ],
   "21-3": [
     {
-      "videoId": "rXeU36v9cE0",
-      "title": "마라나타 (소향, 부흥한국)",
-      "channel": "부흥한국 Revival Korea - Topic",
-      "duration": "6:04",
+      "videoId": "j_tls3O4l4I",
+      "title": "마라나타 (주예수여어서오시옵소서) - 심형진 전도사 @얼바인온누리교회 (전 예수전도단 캠퍼스워십/화요모임)",
+      "channel": "My Worship",
+      "duration": "7:10",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "-vC9CNuPvuQ",
-      "title": "[ArtTrack] 부흥한국싱어즈 - 마라나타(소향, 부흥한국)",
-      "channel": "RIAK OFFICIAL",
-      "duration": "6:01",
+      "videoId": "xhGwENJWoXY",
+      "title": "Maranatha Come Lord Jesus {마라나타 주 예수여 어서오시옵소서}",
+      "channel": "Ellen Noh",
+      "duration": "6:04",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "XPD0E30fKqY",
-      "title": "[MR] 마라나타MR l by 아이노스 ㅣ고음질반주ㅣ가사포함ㅣ( Maranatha )",
-      "channel": "아이노스 (Ainos)",
-      "duration": "4:15",
-      "tag": "반주·MR"
     }
   ],
   "21-4": [
@@ -1999,48 +1796,41 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "22-1": [
     {
-      "videoId": "Jho6HnQZst4",
-      "title": "V.O.S[Voice Of Soul] 매일매일 Official Music Video.",
-      "channel": "VOSofficial",
-      "duration": "6:07",
+      "videoId": "ujzXVF7jQqc",
+      "title": "자유 주신 주 (매일 매일) | Lord, Set Me Free | 2026 Isaiah6tyOne Conference | Solus Christus: 예수 그리스도",
+      "channel": "아이자야씩스티원 Isaiah6tyOne",
+      "duration": "4:57",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "QhXhC8aty0M",
-      "title": "[나비워십] 매일 매일 (어노인팅 원곡)",
-      "channel": "NaviWorship 나비워십",
-      "duration": "6:14",
+      "videoId": "2l9vG8aJ1YE",
+      "title": "매일매일 Every Single Day | 제이어스 J-US (KOR/ENG)",
+      "channel": "J-US Ministry",
+      "duration": "2:35",
       "tag": "워십·라이브"
     },
     {
-      "videoId": "6G_e1RhtWkg",
-      "title": "풀세션일 때 건반은 뭘 쳐야 할까? | 빠른 찬양 반주가 어렵다면 필수 시청 | 매일 매일 - 어노인팅",
-      "channel": "건반토끼 BunnyKeys",
-      "duration": "6:51",
+      "videoId": "qSgbKJOcRhU",
+      "title": "[TJ노래방] 매일매일기다려 - 우리동네음악대장 / TJ Karaoke",
+      "channel": "TJ노래방 공식 유튜브채널",
+      "duration": "3:41",
       "tag": "반주·MR"
     }
   ],
   "22-2": [
     {
+      "videoId": "Qnz9ipvpsNs",
+      "title": "WELOVE | 멈출 수 없네 (with 심형진 목사)",
+      "channel": "WELOVE CREATIVE TEAM",
+      "duration": "5:16",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "NsW8TucYmIs",
       "title": "멈출 수 없네",
       "channel": "Release - Topic",
       "duration": "4:45",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "c9BUQdeKsU0",
-      "title": "멈출 수 없네 | Can't Stop Praising",
-      "channel": "WELOVE CREATIVE TEAM",
-      "duration": "5:09",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "JXlG9LI-EIw",
-      "title": "멈출 수 없네 | WELOVE(위러브) | 피아노, 리드시트",
-      "channel": "안녕우주 Hello Universe",
-      "duration": "5:11",
-      "tag": "반주·MR"
+      "tag": "은혜 찬양"
     }
   ],
   "22-3": [
@@ -2114,25 +1904,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "23-2": [
     {
+      "videoId": "SL7ZNJcTSrw",
+      "title": "모든 민족에게 by 김대환",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "4:16",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "5BiPii_uKdQ",
       "title": "14 모든 민족에게 (Official Lyrics) | 어노인팅 7집",
       "channel": "ANOINTING",
       "duration": "5:01",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "E-XaXkCpfJY",
-      "title": "14_모든민족에게 (Official) | 어노인팅 7집",
-      "channel": "ANOINTING",
-      "duration": "5:42",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "D1O83wOzwgk",
-      "title": "모든 민족에게 (Key of F)/ 피아노 반주, 피아노 연주, 피아노 묵상 찬양 (가사 포함)  [편곡, 연주 by 콜링워터 ]",
-      "channel": "콜링워터 Piano Lab",
-      "duration": "4:18",
-      "tag": "반주·MR"
     }
   ],
   "23-3": [
@@ -2222,48 +2005,34 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "24-3": [
     {
-      "videoId": "iVZK_aWqEQY",
-      "title": "목마른사슴이",
-      "channel": "디사이플스 - Topic",
-      "duration": "5:09",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "ele4YXY84lY",
       "title": "05 목마른 사슴이 (Official Video) ㅣ 어노인팅예배캠프2022 #Chapter1",
       "channel": "ANOINTING",
       "duration": "7:52",
-      "tag": "워십·라이브"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "dV-ACjlaAN8",
-      "title": "[찬양MR] 목마른 사슴이",
-      "channel": "윤슬의 찬양MR",
-      "duration": "2:20",
-      "tag": "반주·MR"
+      "videoId": "Vjvzg7DOWCE",
+      "title": "05 목마른 사슴이 (Lyrics Video) ㅣ 어노인팅예배캠프2022 #Chapter1",
+      "channel": "ANOINTING",
+      "duration": "7:50",
+      "tag": "워십·라이브"
     }
   ],
   "24-4": [
-    {
-      "videoId": "uNQJ7LcbBt8",
-      "title": "01 목마른 자들(Official Lyrics) | WLC2010",
-      "channel": "ANOINTING",
-      "duration": "5:50",
-      "tag": "대표 찬양"
-    },
     {
       "videoId": "RgCL9lzSWoM",
       "title": "[WLC2010_DVD] 01 목마른 자들 (Official)",
       "channel": "ANOINTING",
       "duration": "5:58",
-      "tag": "은혜 찬양"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "-pMjAipskI8",
-      "title": "목마른 자들 Inst. (ALL WHO ARE THIRSTY) Arr. WarmWorship",
-      "channel": "WarmWorship",
-      "duration": "5:15",
-      "tag": "반주·MR"
+      "videoId": "-vLwfcuGnks",
+      "title": "목마른 자들 All Who Are Thirsty - [뉴 크리에이션 워십 2017 스튜디오 음반 프로젝트]",
+      "channel": "뉴 크리에이션 워십New Creation Worship",
+      "duration": "4:57",
+      "tag": "워십·라이브"
     }
   ],
   "25-1": [
@@ -2314,25 +2083,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "25-3": [
     {
-      "videoId": "XgSRG5fwkPY",
-      "title": "물이 바다 덮음 같이 As the Water Cover the sea 하덕규 소향 송정미 이무하 이근수 소리엘 정종원 한웅재 최인혁 최성규 예수전도단",
-      "channel": "고형원의노래공방 SongStudio KOH",
-      "duration": "5:08",
+      "videoId": "9-EzcNipR-U",
+      "title": "#126 세상 모든 민족이 구원을 얻기까지 (물이 바다 덮음 같이) - Until all the nations of the world are saved",
+      "channel": "WORSHIP ALWAYS",
+      "duration": "5:41",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "FBgfKhMBFnE",
-      "title": "[ArtTrack] 부흥한국싱어즈 - 물이 바다 덮음같이(부흥한국 외 9명)",
-      "channel": "RIAK OFFICIAL",
-      "duration": "4:56",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "z04wCTYkQ4Y",
-      "title": "[PIANO MR] 물이 바다 덮음 같이 F Key / PPT 배경, 가사 포함 /광고없음",
-      "channel": "PIANO CONG_피아노 콩",
-      "duration": "6:20",
-      "tag": "반주·MR"
+      "videoId": "jZG7FZiQRlc",
+      "title": "물이 바다 덮음 같이 As the Water Cover the Sea | 제이어스 J-US | Overflow2024 (KOR/ENG)",
+      "channel": "J-US Ministry",
+      "duration": "5:40",
+      "tag": "워십·라이브"
     }
   ],
   "25-4": [
@@ -2383,24 +2145,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "26-2": [
     {
-      "videoId": "cSu0JoIWP7g",
-      "title": "믿음과 삶 - 마커스워십 (Official) | Faith and Life",
-      "channel": "MARKERS WORSHIP",
-      "duration": "5:38",
+      "videoId": "FkX2rpGlJhA",
+      "title": "[살아내는 믿음] 믿음과 삶 - To.Ministry (투미니스트리)",
+      "channel": "To. Ministry 투 미니스트리",
+      "duration": "5:42",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "YVI1TbVdTNw",
-      "title": "믿음과 삶 Faith And Life - 마커스워십ㅣENG SUB (Cover by SionPark)",
-      "channel": "SionPark 시온팍",
-      "duration": "5:40",
+      "videoId": "MvKU9TvgXf8",
+      "title": "마커스워십 - 믿음과 삶 (심종호 인도) Faith and Life",
+      "channel": "MARKERS WORSHIP",
+      "duration": "5:37",
       "tag": "워십·라이브"
     },
     {
-      "videoId": "mjlK9DiltdI",
-      "title": "[샬롬 My Dear] 믿음과 삶_마커스 Ver.MR (가사포함) #찬양mr",
-      "channel": "Shalom My Dear 샬롬마이디어",
-      "duration": "5:32",
+      "videoId": "T9iXrPOyszg",
+      "title": "[셀루랄라] 믿음과 삶 MR / G key",
+      "channel": "셀루랄라",
+      "duration": "4:16",
       "tag": "반주·MR"
     }
   ],
@@ -2429,24 +2191,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "26-4": [
     {
+      "videoId": "hXv1WVigC7U",
+      "title": "믿음이 없이는 | 박하루 박하니 박하린",
+      "channel": "박하대디 워쉽",
+      "duration": "4:26",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "Y0Uiss0-ukc",
       "title": "히즈윌 5집 '믿음이 없이는' (가사)",
       "channel": "히즈윌 HisWill Official",
       "duration": "4:16",
-      "tag": "대표 찬양"
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "jHi6hhE3RcQ",
-      "title": "믿음이 없이는 (피아버전) / WITHOUT FAITH (FIA.ver) - 피아워십",
-      "channel": "F.I.A",
-      "duration": "4:04",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "gOY2Hmw5x_I",
-      "title": "피아노MR/ 믿음이 없이는 G Key MR/ Without Faith Track ㅡ 보컬 솔로를 위한 찬양 반주 (가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "4:20",
+      "videoId": "dUbRIPT8fP4",
+      "title": "[MR] 믿음이 없이는 | 가사 영상(Lyric Video)",
+      "channel": "RAMP W",
+      "duration": "4:16",
       "tag": "반주·MR"
     }
   ],
@@ -2475,24 +2237,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "27-2": [
     {
-      "videoId": "L2QueVJKGRY",
-      "title": "밀알 - 천관웅 (공식 가사 비디오) [OFFICIAL LYRIC VIDEO]",
-      "channel": "[OFFICIAL] 천관웅 CHEON KWAN WOONG",
-      "duration": "6:01",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "8oKEDZhzdJ8",
       "title": "밀알 The Wheat",
       "channel": "천관웅 Cheon Kwan Woong - Topic",
       "duration": "6:01",
+      "tag": "대표 찬양"
+    },
+    {
+      "videoId": "L2QueVJKGRY",
+      "title": "밀알 - 천관웅 (공식 가사 비디오) [OFFICIAL LYRIC VIDEO]",
+      "channel": "[OFFICIAL] 천관웅 CHEON KWAN WOONG",
+      "duration": "6:01",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "cGjXvVRuIQg",
-      "title": "[Inst][반주MR/가사] 밀알 | The wheat | special worship | 수요찬양 [Always on worship ver.]",
-      "channel": "수요찬양예배 여의도순복음교회",
-      "duration": "6:17",
+      "videoId": "xfdd25mMh0Q",
+      "title": "밀알  / piano cover",
+      "channel": "다미 KIMDAMI",
+      "duration": "2:41",
       "tag": "반주·MR"
     }
   ],
@@ -2544,25 +2306,11 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "28-1": [
     {
-      "videoId": "_5B-L5rU5FI",
-      "title": "CCM - \"바다\" (Sea) Song 주리_Juri (자막) (Produced by 이권희)",
-      "channel": "Hi music 이권희",
-      "duration": "4:57",
+      "videoId": "jZG7FZiQRlc",
+      "title": "물이 바다 덮음 같이 As the Water Cover the Sea | 제이어스 J-US | Overflow2024 (KOR/ENG)",
+      "channel": "J-US Ministry",
+      "duration": "5:40",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "0MWVyHtuhV0",
-      "title": "주리- 바다 (어디서부터 왔는지를)  성령1집",
-      "channel": "hannakorea80",
-      "duration": "4:57",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "8rMrTsDanNs",
-      "title": "바다 (주리) MR -HMC-",
-      "channel": "Hojins Music",
-      "duration": "4:50",
-      "tag": "반주·MR"
     }
   ],
   "28-2": [
@@ -2590,25 +2338,11 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "28-3": [
     {
-      "videoId": "KEei70A9Uao",
-      "title": "바람처럼 하늘처럼…",
-      "channel": "Jang Yoon Jeong - Topic",
-      "duration": "4:22",
+      "videoId": "wYhs5zH5nuI",
+      "title": "[나비워십] 바람처럼 불처럼",
+      "channel": "NaviWorship 나비워십",
+      "duration": "8:43",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "4l8M2zkgCCA",
-      "title": "Like A Wind.. (바람처럼)",
-      "channel": "M.C the MAX - Topic",
-      "duration": "2:55",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "dU4THFaxY2U",
-      "title": "내일교회 2부찬양대 2024.05.19 시원한 바람처럼 Ron, partricia OweOwe  지휘;박철하 피아노;박선영 오르간;양은진",
-      "channel": "호흡하는자마다 ",
-      "duration": "4:15",
-      "tag": "반주·MR"
     }
   ],
   "29-1": [
@@ -2636,48 +2370,34 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "29-2": [
     {
-      "videoId": "B6GeEbwWj9U",
-      "title": "[ALL DAY CCM] 바다에 뜨는 별(부서져야 하리) - 호산나싱어즈",
-      "channel": "BEE on the CCM 비온더씨씨엠",
-      "duration": "5:43",
+      "videoId": "3f3-s8tynE0",
+      "title": "바다에 뜨는 별_최용덕",
+      "channel": "장항진 목사의 소금창고",
+      "duration": "5:29",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "D2gySagrqZo",
-      "title": "바다에 뜨는 별(부서져야 하리)",
-      "channel": "HIT CCM - Topic",
+      "videoId": "eve9_u0QN08",
+      "title": "부셔져야하리 바다에뜨는별",
+      "channel": "조명현",
       "duration": "5:44",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "lO2EGa7X5Zc",
-      "title": "🚙바다에 뜨는 별/복음 성가*찬송가  ✨ MR* 노래방, 악보.가사 👍Karaoke songs with lyrics",
-      "channel": "윤카라(Yoonkara)",
-      "duration": "5:42",
-      "tag": "반주·MR"
     }
   ],
   "29-3": [
+    {
+      "videoId": "6KsPT_1I8EU",
+      "title": "조준모 (JunMo Cho) - 보리떡 다섯개 물고기 두마리 (Fish and Bread)",
+      "channel": "조준모 (JunMo Cho)",
+      "duration": "5:07",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "wAB1sFqcROw",
       "title": "송정미 - 보리떡 다섯개 물고기 두 마리 [Official Audio]",
       "channel": "송정미 songjungmee Official",
       "duration": "3:06",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "i_8EeRWrwjo",
-      "title": "보리떡 다섯개 물고기 두마리",
-      "channel": "송정미 - Topic",
-      "duration": "3:06",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "nCtpHcFfMC4",
-      "title": "물고기 두마리 빵이 다섯 개 (Instrumental)",
-      "channel": "Release - Topic",
-      "duration": "2:21",
-      "tag": "반주·MR"
     }
   ],
   "29-4": [
@@ -2689,18 +2409,11 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "GU6VfynUTuA",
-      "title": "[AGAPAO Worship] 베드로의 고백 / Peter’s Confession",
-      "channel": "Agapao Worship 아가파오 워십",
-      "duration": "7:30",
+      "videoId": "5x4rf_XGquI",
+      "title": "[At The Basement] 베드로의 고백 Peter’s Confession (ENG SUBS)",
+      "channel": "Team Luke Worship [팀룩워십]",
+      "duration": "4:03",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "FYv81AGCcNk",
-      "title": "베드로의 고백 MR",
-      "channel": "벧엘교회U튜브",
-      "duration": "5:42",
-      "tag": "반주·MR"
     }
   ],
   "30-1": [
@@ -2758,26 +2471,26 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "gJh4t7iLOYA",
-      "title": "볼찌어다 내가 (요한계시록 3장20절)",
-      "channel": "엘키즈(ELkids) - Topic",
-      "duration": "3:02",
+      "videoId": "MRqrJ0RVq38",
+      "title": "볼찌어다 - 김지현, 김지석 [김지현]",
+      "channel": "GoodFriendChurch",
+      "duration": "4:23",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "MmriT4azLck",
-      "title": "볼지어다 내가 문 밖에 서서 두드리노니 (볼찌어다) MR",
-      "channel": "QUE Box",
-      "duration": "3:16",
+      "videoId": "E6lK-aH9el0",
+      "title": "[윤슬찬양] 볼찌어다",
+      "channel": "윤슬의 찬양MR",
+      "duration": "4:10",
       "tag": "반주·MR"
     }
   ],
   "30-4": [
     {
-      "videoId": "hChGWrrnrfs",
-      "title": "[CCM 커버&화음] 부르신 곳에서(MARKERS - 마커스) - Cover by To.Ministry 투 미니스트리",
-      "channel": "To. Ministry 투 미니스트리",
-      "duration": "4:11",
+      "videoId": "zOiQiRbP_eg",
+      "title": "부르신 곳에서 by 조수아",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "5:07",
       "tag": "대표 찬양"
     },
     {
@@ -2788,10 +2501,10 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "워십·라이브"
     },
     {
-      "videoId": "V82TE3EOFUo",
-      "title": "[샬롬 My Dear] 부르신 곳에서_마커스 Ver.MR (가사포함) #찬양mr ",
-      "channel": "Shalom My Dear 샬롬마이디어",
-      "duration": "7:04",
+      "videoId": "TK_42FATj5U",
+      "title": "부르신 곳에서 - 간주 일렉 솔로 MR (E, bpm=62) 10분 연속 재생 In the Place You Have Called - EG Backing Track",
+      "channel": "Worship Solo",
+      "duration": "10:24",
       "tag": "반주·MR"
     }
   ],
@@ -2850,34 +2563,27 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "ChdHobSO7T8",
-      "title": "불어 오소서",
-      "channel": "Ted Yoon",
-      "duration": "5:13",
+      "videoId": "xzzq4RDYmS8",
+      "title": "불어오소서 by 시와그림",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "6:09",
       "tag": "은혜 찬양"
     }
   ],
   "31-4": [
     {
-      "videoId": "LJZ4mnBd2_g",
-      "title": "부흥 2000 (부흥한국)",
-      "channel": "부흥한국 Revival Korea - Topic",
-      "duration": "5:32",
+      "videoId": "MFmCYzDaKD8",
+      "title": "부흥 2000 (오소서 진리의 성령님) + 여호와의 소리가 (Live)ㅣ예수전도단 화요모임",
+      "channel": "예수전도단 화요모임 YWAM Worship Korea",
+      "duration": "10:02",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "mTBn9KHWHzI",
-      "title": "부흥2000 | 뉴송워십 | NEWSONG WORSHIP LIVE",
-      "channel": "뉴송처치 Newsong church",
-      "duration": "3:39",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "nz2ASRqmF8k",
-      "title": "부흥 2000-반주음악 / Revival 2000 Accompaniment",
-      "channel": "고형원의노래공방 SongStudio KOH",
-      "duration": "6:02",
-      "tag": "반주·MR"
+      "videoId": "tVILDCbyoFY",
+      "title": "[타오르게 하소서] 부흥 2000 (오소서 진리의 성령님) - To. Ministry 투 미니스트리",
+      "channel": "To. Ministry 투 미니스트리",
+      "duration": "5:09",
+      "tag": "은혜 찬양"
     }
   ],
   "32-1": [
@@ -2905,71 +2611,57 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "32-2": [
     {
-      "videoId": "KnZ6XAhGDIw",
-      "title": "빛을 비추소서 by 권세인 이권희 작곡 [Shine your light]",
-      "channel": "Hi music 이권희",
+      "videoId": "Gz2fH4huRMc",
+      "title": "주님 당신은 사랑의 빛(비추소서)(전하세 예수 6집)(올네이션스 경배와 찬양 All Nations Worship & Praise)",
+      "channel": "남양주수동은혜교회",
       "duration": "4:56",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "QdR7ZDbOaKU",
-      "title": "비추소서 by 호산나싱어즈",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "4:31",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "drY44Y9lraY",
-      "title": "[찬양 가사/반주/MR/피아노/CCM] 비추소서 (주님 당신은 사랑의 빛)",
-      "channel": "마음나음 - Healing piano worship",
-      "duration": "3:30",
-      "tag": "반주·MR"
+      "videoId": "CSL_f-sW01c",
+      "title": "[PK] 비추소서 (주님당신은사랑의빛) Shine, Jesus, Shine -Promise Keepers Worship Dance (praise and worship songs)",
+      "channel": "PKdance장광우(CCD,CCM,Worship)",
+      "duration": "4:55",
+      "tag": "워십·라이브"
     }
   ],
   "32-3": [
     {
-      "videoId": "SVq0eRnxggY",
-      "title": "주 예수 나의 당신이여 (빛이 없어도) [청춘찬양단]",
-      "channel": "청춘찬양단",
-      "duration": "5:18",
+      "videoId": "uGkQimNYVC8",
+      "title": "12 빛 되신 주 (Official Lyrics) | 어노인팅 2집",
+      "channel": "ANOINTING",
+      "duration": "5:39",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "Z9SscP4UGc0",
-      "title": "[악보&찬양] '주 예수 나의 당신이여' (빛이 없어도)  김석균 曲, 김덕자 찬양",
-      "channel": "흰구름머무는곳",
-      "duration": "4:13",
-      "tag": "은혜 찬양"
+      "videoId": "2PMQ4pdxXKw",
+      "title": "[예수전도단 화요모임] 빛 되신 주 HERE I AM TO WORSHIP",
+      "channel": "예수전도단 화요모임 YWAM Worship Korea",
+      "duration": "9:46",
+      "tag": "워십·라이브"
     },
     {
-      "videoId": "MrGHg4OVXrQ",
-      "title": "주 예수 나의 당신이여(빛이 없어도)  mr",
-      "channel": "채림_Chaerim(채워가는 그림)",
-      "duration": "3:50",
+      "videoId": "CaXlAlbBPe8",
+      "title": "빛 되신 주 + 예수 예수 예수 | Here I Am to Worship + Jesus Jesus | 시온의대로 Worship - Elijah Han, 최혜진(Jinny Choi)",
+      "channel": "Road to Zion 시온의 대로",
+      "duration": "11:37",
       "tag": "반주·MR"
     }
   ],
   "32-4": [
     {
-      "videoId": "JwcVDkmcAFc",
-      "title": "빛과 소금되어 (분당우리교회 1부찬양대 2012-02-05)",
-      "channel": "gsoh1130",
-      "duration": "3:19",
+      "videoId": "Z9SscP4UGc0",
+      "title": "[악보&찬양] '주 예수 나의 당신이여' (빛이 없어도)  김석균 曲, 김덕자 찬양",
+      "channel": "흰구름머무는곳",
+      "duration": "4:13",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "PRuKq0ZcLxE",
-      "title": "빛과 소금 Light and Salt",
-      "channel": "천관웅 Cheon Kwan Woong - Topic",
-      "duration": "3:39",
+      "videoId": "SVq0eRnxggY",
+      "title": "주 예수 나의 당신이여 (빛이 없어도) [청춘찬양단]",
+      "channel": "청춘찬양단",
+      "duration": "5:18",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "-xgjNtQBSyA",
-      "title": "내곁에서떠나가지말아요_MR_피아노반주_빛과소금 원곡_코드반주_싱어게인_이소라 [이성태피아노]",
-      "channel": "이성태피아노",
-      "duration": "4:19",
-      "tag": "반주·MR"
     }
   ],
   "33-1": [
@@ -3020,47 +2712,40 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "33-3": [
     {
-      "videoId": "HAPjUmYaklk",
-      "title": "3집 사랑 그 좁은 길",
-      "channel": "히즈윌 HisWill Official",
-      "duration": "3:51",
+      "videoId": "tOAh8OHFxYM",
+      "title": "히즈윌 '사랑 그 좁은 길'｜다음세움 찬양콘서트",
+      "channel": "CBSJOY",
+      "duration": "3:52",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "kIo2E8odVBQ",
-      "title": "[CCM 커버&화음]사랑 그 좁은 길(히즈윌-HisWill)- Cover by To.Ministry(투 미니스트리)",
-      "channel": "To. Ministry 투 미니스트리",
+      "videoId": "pHq5SOBr4Qk",
+      "title": "[악보&찬양] '사랑 그 좁은 길'   장진숙 曲, 히즈윌 찬양",
+      "channel": "흰구름머무는곳",
       "duration": "3:49",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "hdeCTr51hHo",
-      "title": "[샬롬 My Dear] 사랑 그 좁은 길_히즈윌 Ver.MR (가사포함)",
-      "channel": "Shalom My Dear 샬롬마이디어",
-      "duration": "3:47",
-      "tag": "반주·MR"
     }
   ],
   "33-4": [
     {
-      "videoId": "O2YExImFLnY",
-      "title": "사랑의 종소리",
-      "channel": "윤형주 - Topic",
-      "duration": "4:21",
+      "videoId": "9LU_rz3N_VQ",
+      "title": "사랑의 종소리(주께 두 손 모아 비나니) - 알토(음성녹음)",
+      "channel": "알토쟁이",
+      "duration": "3:38",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "UZBWatWziRA",
-      "title": "사랑의 종소리",
-      "channel": "한국교회예배음악 - Topic",
-      "duration": "4:44",
+      "videoId": "oXQGdLjwQr0",
+      "title": "사랑의 종소리// 노래(손영진 윤형주)작사.곡(김석균) 성구(고전13:13)",
+      "channel": " Eshel's Song (에셀 쉼터)",
+      "duration": "4:14",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "8g5c2pfvVRU",
-      "title": "사랑의 종소리 | 악보 + 계이름 + 가사 | 찬양 복음성가 반주 MR",
-      "channel": "찬양악보반주",
-      "duration": "4:06",
+      "videoId": "ck5RaxNr1Z8",
+      "title": "사랑의 종소리 MR",
+      "channel": "QUE Box",
+      "duration": "4:26",
       "tag": "반주·MR"
     }
   ],
@@ -3135,48 +2820,34 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "34-4": [
     {
-      "videoId": "SrxHjMCeQHs",
-      "title": "로마한인교회 찬양대-사랑이 오셨네",
-      "channel": "Anna",
-      "duration": "2:32",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "XOwfnixUssw",
       "title": "사랑이 오셨네 Love Came Down",
       "channel": "심형진 Hyungjin Sim - Topic",
       "duration": "7:42",
-      "tag": "은혜 찬양"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "SAiy1hMjhmE",
-      "title": "💿찬양MR💿「사랑이 오셨네 -스톤게이트뮤직 」 by 지혜로운소리ㅣA keyㅣbpm 70ㅣLove Came DownㅣccmMRㅣ심형진ㅣpiano찬양연주ㅣChristmasㅣ성탄절특송",
-      "channel": "지혜로운소리",
-      "duration": "5:59",
-      "tag": "반주·MR"
+      "videoId": "2hmAJ92ZChU",
+      "title": "사랑이 오셨네 | Love Came Down | 악보문의 | stonegatemusic.ca@gmail.com",
+      "channel": "Stonegate Music 스톤게이트 뮤직",
+      "duration": "7:41",
+      "tag": "은혜 찬양"
     }
   ],
   "35-1": [
-    {
-      "videoId": "qysmKwGBXEg",
-      "title": "02 해 뜨는 데부터 / 03 손을 높이 들고 / 04 기뻐하며 왕께(Official Lyrics) | WLC2007",
-      "channel": "ANOINTING",
-      "duration": "6:49",
-      "tag": "대표 찬양"
-    },
     {
       "videoId": "AjPWXJDlkEk",
       "title": "사랑의 기 높이 들고 PPT 찬양동영상(전하세 예수 7집)(올네이션스 경배와 찬양 All Nations Worship & Praise)",
       "channel": "남양주수동은혜교회",
       "duration": "2:29",
-      "tag": "워십·라이브"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "YA5ojGB8L08",
-      "title": "[LIVE실황] 사랑의 기 높이 들고 - 온 가족이 함께하는 찬양 (Piano/Drum/Vocal)",
-      "channel": "요안나하우스",
-      "duration": "2:10",
-      "tag": "반주·MR"
+      "videoId": "vuYo32K3k0k",
+      "title": "사랑의 기 높이 들고",
+      "channel": "ANM - Topic",
+      "duration": "2:35",
+      "tag": "은혜 찬양"
     }
   ],
   "35-2": [
@@ -3227,25 +2898,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "35-4": [
     {
-      "videoId": "vthcXjnmwJk",
-      "title": "The Farewell Song of Love (사랑의 송가)",
-      "channel": "Na Ae Sim - Topic",
-      "duration": "2:49",
+      "videoId": "ajmsw4vytzc",
+      "title": "[악보&찬양] '사랑의 송가(천사의 말을 하는 사람도)'   디나 베니테즈曲, 혜은이 찬양",
+      "channel": "흰구름머무는곳",
+      "duration": "5:09",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "y1CCi1ViQ7I",
-      "title": "가톨릭 성가 - 사랑의 송가 (Korean Catholic Hymns)",
-      "channel": "Hymns Catholic",
-      "duration": "3:51",
+      "videoId": "feUpzReBqVE",
+      "title": "천사의 말을 하는 사람도(은혜찬송가 171장) 사랑의 송가",
+      "channel": "하늘 소망",
+      "duration": "4:09",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "r6m4dKMFFwc",
-      "title": "[CCM 앰알/복음성가 반주]  \"사랑의 송가\"",
-      "channel": "마랑가뚜TV(marangatu TV)",
-      "duration": "4:08",
-      "tag": "반주·MR"
     }
   ],
   "36-1": [
@@ -3296,25 +2960,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "36-3": [
     {
-      "videoId": "HdP_sQOAvIU",
-      "title": "사랑하는 자여 - 지선",
-      "channel": "손경민 김정희Son Kyungmin Official",
-      "duration": "4:43",
+      "videoId": "Q2NpAPUJuSw",
+      "title": "[CCM]사랑하는 자여 - 소리엘 7집",
+      "channel": "PRAISE G",
+      "duration": "4:18",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "jSt7anajbPM",
-      "title": "사랑하는 자여 Beloved",
-      "channel": "지선 Ji Sun - Topic",
-      "duration": "4:45",
+      "videoId": "zNRee6gd4sA",
+      "title": "[❣일상 속 한 곡 찬양❣] 사랑하는 자여 네 영혼이 | My Love, as if your soul were well | 옹기장이, 글로리아중창단",
+      "channel": "abbapraise 아바프레이즈",
+      "duration": "5:20",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "ny2MdipKgB8",
-      "title": "사랑하는 자여 - 손경민 곡 | 피아노 반주 MR",
-      "channel": "Everyday Worship",
-      "duration": "4:50",
-      "tag": "반주·MR"
     }
   ],
   "37-1": [
@@ -3487,17 +3144,17 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "AOkUGiHUJ88",
-      "title": "사명 [2nd Step] 한웅재 1집 for Mpak",
-      "channel": "한웅재 공식 유튜브",
-      "duration": "5:40",
+      "videoId": "TrDGzqubODA",
+      "title": "/CCM/생활성가/ 사명 - 4부 합창 (Cover by 노래해주리🎵)",
+      "channel": "노래해주리 JooriSong",
+      "duration": "4:33",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "AvZyhmKcXlg",
-      "title": "[정의헌금주일] 사명 (한웅재) - 바리톤 김영민, 피아노 이정미 (Weekly Hymn #28)",
-      "channel": "김영민 - Yeongmin Kim's channel",
-      "duration": "5:23",
+      "videoId": "2pVRJVgqq4Q",
+      "title": "[찬양MR] 사명",
+      "channel": "윤슬의 찬양MR",
+      "duration": "4:07",
       "tag": "반주·MR"
     }
   ],
@@ -3549,48 +3206,34 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "40-1": [
     {
-      "videoId": "yaAZ-O3LqHA",
-      "title": "3. 살아계신 주 (Official) | BECAUSE HE LIVES | 피아워십 EP ALBUM",
-      "channel": "F.I.A",
-      "duration": "5:28",
+      "videoId": "8wIUUuFwqPE",
+      "title": "[나비워십] 살아계신 주 (주 하나님 독생자 예수) (Eng Sub)",
+      "channel": "NaviWorship 나비워십",
+      "duration": "7:05",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "tFIoS4kXYA0",
-      "title": "[ArtTrack] 가스펠콰이어 - 살아계신 주(Because He lives)",
-      "channel": "RIAK OFFICIAL",
+      "videoId": "Hm8s2eh9YIM",
+      "title": "주 하나님 독생자 예수 by 호산나싱어즈",
+      "channel": "Beecompany 비컴퍼니",
       "duration": "3:04",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "IspuXlYB9x8",
-      "title": "[Inst][반주MR/가사] 살아계신 주 | 주 하나님 독생자 예수 | Because He Lives | special worship | 수요찬양 [AOW편곡]",
-      "channel": "수요찬양예배 여의도순복음교회",
-      "duration": "7:08",
-      "tag": "반주·MR"
+      "tag": "은혜 찬양"
     }
   ],
   "40-2": [
+    {
+      "videoId": "gU4do32SrLg",
+      "title": "[CCM]삶으로 - 히즈윌 4집 (가사) HISWILL",
+      "channel": "PRAISE G",
+      "duration": "4:41",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "wTSKqEs4K5w",
       "title": "히즈윌 4집 '삶으로' (가사)",
       "channel": "히즈윌 HisWill Official",
       "duration": "4:41",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "1oyx78UIsHo",
-      "title": "[CCM 커버&화음] 삶으로(HisWill - 히즈윌) - Cover by To.Ministry 투 미니스트리",
-      "channel": "To. Ministry 투 미니스트리",
-      "duration": "4:40",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "EzTFP-fHP4o",
-      "title": "[CCM](반주)삶으로 - 히즈윌 4집 (가사) HISWILL (MR)",
-      "channel": "PRAISE G",
-      "duration": "4:43",
-      "tag": "반주·MR"
     }
   ],
   "40-3": [
@@ -3623,120 +3266,85 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "J-US Ministry",
       "duration": "4:08",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "lSz_T5hWh3k",
-      "title": "CCM PIANO | 제이어스 - 새로운 계명을 | Piano MR | play by SlowClock",
-      "channel": "Slow Clock 9",
-      "duration": "3:49",
-      "tag": "반주·MR"
     }
   ],
   "42-1": [
+    {
+      "videoId": "buQeXNEejWg",
+      "title": "생명 주께 있네+다와서 찬양해+주 우리 아버지+왕의 왕 주의 주+그리 아니하실지라도 - 피아워십",
+      "channel": "F.I.A",
+      "duration": "6:51",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "XnVrTOVfnAY",
       "title": "생명 주께 있네 by 호산나싱어즈",
       "channel": "Beecompany 비컴퍼니",
       "duration": "3:28",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "92UF8xi5e7g",
-      "title": "생명 주께 있네 + 왕의 왕 주의 주  (피아버전) - 피아워십",
-      "channel": "F.I.A",
-      "duration": "5:16",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "v96gnJ-WQp4",
-      "title": "생명 주께 있네 mr",
-      "channel": "채림_Chaerim(채워가는 그림)",
-      "duration": "2:59",
-      "tag": "반주·MR"
+      "tag": "은혜 찬양"
     }
   ],
   "42-2": [
     {
-      "videoId": "hNOJyUwHuQo",
-      "title": "생명의 빛 - 마커스워십 | Be Your light | 심종호 인도",
-      "channel": "MARKERS WORSHIP",
-      "duration": "5:18",
+      "videoId": "y_v9I7tnJLA",
+      "title": "그 길, 그 진리, 그 생명의 빛 The Way, the Truth, the Light of Life",
+      "channel": "World Missions Convention",
+      "duration": "4:01",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "X-J2RErBsrM",
-      "title": "화제의 10만 수료식 '생명의 빛 퍼포먼스'ㅣ신천지 예수교회",
-      "channel": "신천지예수교증거장막성전",
+      "videoId": "2j55LSg3SJI",
+      "title": "생명의 빛 (The Light of Life) English Lyric",
+      "channel": "Heavenly Pop",
       "duration": "3:54",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "MbUUvVFWu1E",
-      "title": "[CCM 반주] 생명의 빛(마커스워십_심종호) - CCM 반주법, 피아노 건반 반주",
-      "channel": "반주하는 Samuel Park",
-      "duration": "4:04",
-      "tag": "반주·MR"
     }
   ],
   "42-3": [
+    {
+      "videoId": "tkToHUcwod4",
+      "title": "마커스 - 생명의 주님, 방기",
+      "channel": "TLiW",
+      "duration": "5:19",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "prMaWb1JYvM",
       "title": "생명의 주님 - 마커스워십 | 곽현승 인도 | The Lord of Life | F Key",
       "channel": "MARKERS WORSHIP",
       "duration": "5:26",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "OU4lpi_95EE",
-      "title": "생명의 주님 - 마커스 워십",
-      "channel": "Psalms",
-      "duration": "5:20",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "aV7yo-U9h3c",
-      "title": "생명의 주님(마커스) - CCM 반주, 메인 건반 반주",
-      "channel": "반주하는 Samuel Park",
-      "duration": "2:14",
-      "tag": "반주·MR"
     }
   ],
   "42-4": [
     {
-      "videoId": "izNRnmG7FxA",
-      "title": "선교사 + 십자가를 질 수 있나",
-      "channel": "디사이플스 - Topic",
-      "duration": "7:29",
+      "videoId": "Q-iIt4RvsHg",
+      "title": "선교사 - 마커스워십 | 소진영 인도 | The missionary",
+      "channel": "MARKERS WORSHIP",
+      "duration": "6:55",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "NpIiVncRPmg",
-      "title": "[새찬송가] 461장 십자가를 질 수 있나",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "5:18",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "tj61OlizgcU",
-      "title": "[방구석찬양] 선교사+십자가를 질 수 있나 COVER MR",
-      "channel": "찬양의 캠퍼스",
-      "duration": "5:39",
-      "tag": "반주·MR"
+      "videoId": "BiYXwfbr0js",
+      "title": "선교사 -마커스워십 | 소진영 인도 | The missionary",
+      "channel": "MARKERS WORSHIP",
+      "duration": "5:33",
+      "tag": "워십·라이브"
     }
   ],
   "44-1": [
+    {
+      "videoId": "e6jS8cmERPI",
+      "title": "선하신목자 조수아(Shepherd of my soul)",
+      "channel": "주님과 로맨스(Romans)",
+      "duration": "3:45",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "4zR5G3egE5o",
       "title": "선하신 목자 - 마커스워십 | 소진영 인도 | Shepherd of my soul",
       "channel": "MARKERS WORSHIP",
       "duration": "5:12",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "5XzLyVayRww",
-      "title": "선하신 목자, 선한 목자되신 우리 주 - 갈보리교회 4부 찬양 l 최민우 목사 인도 l Shepherd of my soul, Saviou...",
-      "channel": "순전한워십",
-      "duration": "4:58",
       "tag": "워십·라이브"
     },
     {
@@ -3756,18 +3364,11 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "otImuTAybrI",
-      "title": "선한 능력으로 (피아버전) / BY GENTLE POWERS (FIA.ver) - 피아워십",
-      "channel": "F.I.A",
-      "duration": "5:43",
+      "videoId": "I_qSx2URLKc",
+      "title": "선한 능력으로 Von guten Mächten | 예람워십",
+      "channel": "YERAM WORSHIP [편곡자 NAM D]",
+      "duration": "4:59",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "VX2LW4C-5Yk",
-      "title": "선한능력으로 MR(F코드,피아노반주,노래하기편한MR,가사)",
-      "channel": "Alicemusicbox",
-      "duration": "3:33",
-      "tag": "반주·MR"
     }
   ],
   "44-3": [
@@ -3864,16 +3465,16 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "45-3": [
     {
-      "videoId": "beJV1m1X72c",
-      "title": "세개의 못(그때 그 무리들이) by 호산나싱어즈",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "3:32",
+      "videoId": "f-6MGZJqLOg",
+      "title": "그때 그 무리들이 / 정일헌(丁一憲, Ilhun Jung)",
+      "channel": "SCENT OF CHRIST",
+      "duration": "3:47",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "ucI5gp4r-tM",
-      "title": "세개의 못 (그때 그 무리들이)  - 나를 살린 찬양",
-      "channel": "박종호 TV",
+      "videoId": "ZNTCIM1m0AI",
+      "title": "그 때 그 무리들이 (세개의 못)",
+      "channel": "녹산교회",
       "duration": "4:34",
       "tag": "은혜 찬양"
     },
@@ -3892,20 +3493,6 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "Beecompany 비컴퍼니",
       "duration": "3:28",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "Qeo2Kq-xgL0",
-      "title": "이 세상 끝날까지 (한웅재 찬송가 3집)",
-      "channel": "한웅재 공식 유튜브",
-      "duration": "4:24",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "II0DgtHPYbU",
-      "title": "(새찬송가 447장)이 세상 끝날까지 오케스트라MR | O Jesus, I Have Promised orchestra instrumental",
-      "channel": "CCM Library",
-      "duration": "3:44",
-      "tag": "반주·MR"
     }
   ],
   "46-1": [
@@ -3972,94 +3559,66 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "46-4": [
     {
-      "videoId": "7wC70AsWgiM",
-      "title": "소리 높여 Lift up your voice | 제이어스 J-US | Live Worship [Born Again]",
-      "channel": "J-US Ministry",
-      "duration": "4:01",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "Du44I5hSMyQ",
       "title": "소리 높여 Lift Up Your Voice | 제이어스 J-US | New Song Project",
       "channel": "J-US Ministry",
       "duration": "3:51",
-      "tag": "워십·라이브"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "_oikVeJwXbA",
-      "title": "소리 높여(J-US) - CCM 반주, 피아노 건반 반주",
-      "channel": "반주하는 Samuel Park",
-      "duration": "2:58",
-      "tag": "반주·MR"
+      "videoId": "7wC70AsWgiM",
+      "title": "소리 높여 Lift up your voice | 제이어스 J-US | Live Worship [Born Again]",
+      "channel": "J-US Ministry",
+      "duration": "4:01",
+      "tag": "워십·라이브"
     }
   ],
   "47-1": [
     {
-      "videoId": "NBJ0O6srb3A",
-      "title": "[악보&찬양]  '소명' 아침에 떠오르는  (홍성규 曲, 소리엘 찬양)",
-      "channel": "흰구름머무는곳",
-      "duration": "4:16",
+      "videoId": "WbfWboDgLvM",
+      "title": "소명-지선",
+      "channel": "손경민 김정희Son Kyungmin Official",
+      "duration": "4:24",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "ujQ8FOL2XHA",
-      "title": "소명",
-      "channel": "예수 생명 베스트 - Topic",
-      "duration": "5:09",
+      "videoId": "nZOUChJH6xo",
+      "title": "CCM \"소명\" - 내가 살아도 주를 위해 Song 향기로운나무",
+      "channel": "Hi music 이권희",
+      "duration": "4:03",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "Df2O4OT56Vs",
-      "title": "소리엘 - 소명   피아노  반주  MR",
-      "channel": "디바인  Art & Culture",
-      "duration": "3:55",
-      "tag": "반주·MR"
     }
   ],
   "47-2": [
+    {
+      "videoId": "SMf_zyeCgcE",
+      "title": "소원의 항구 by 시와 그림",
+      "channel": "찬양나라Praise Country",
+      "duration": "4:02",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "bASk-ACrepo",
       "title": "소원의 항구 (String Version) by 못된 연필",
       "channel": "S Han",
       "duration": "4:55",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "I2kuxpSzTZ4",
-      "title": "소원의 항구",
-      "channel": "이성철",
-      "duration": "4:02",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "qenji70cwLQ",
-      "title": "'소원의 항구 찾아(반주 MR)' / 김용찬 작곡",
-      "channel": "DongYub Lee",
-      "duration": "3:06",
-      "tag": "반주·MR"
     }
   ],
   "47-3": [
     {
-      "videoId": "E2R6dpAKNJU",
-      "title": "[전은주 1집] 05. 소원(One thing) (Official Lyrics)",
-      "channel": "ANOINTING",
-      "duration": "4:31",
+      "videoId": "d4cwlVQaQ-I",
+      "title": "소원(One Thing) - 전은주 [어노인팅]",
+      "channel": "100만 크리스천이 사랑하는 CCM 전문채널",
+      "duration": "4:50",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "Z8ZZdwKOmHs",
-      "title": "소원 (삶의 작은일에도) | Wish (covered by Family Worship)",
-      "channel": "패밀리워십 Family Worship",
-      "duration": "4:38",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "lQE2dhvRDU4",
-      "title": "[샬롬 My Dear] 소원_한웅재 Ver.MR (가사포함)",
-      "channel": "Shalom My Dear 샬롬마이디어",
-      "duration": "4:20",
-      "tag": "반주·MR"
+      "videoId": "frrKB7OZFE4",
+      "title": "주님 내가 주의 장막을 사모합니다 | 찬양사역자 전은주 🎵소원 | CGNTV SOON CGN 컬처클립",
+      "channel": "CGN SOON",
+      "duration": "4:19",
+      "tag": "은혜 찬양"
     }
   ],
   "48-1": [
@@ -4071,40 +3630,40 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "09G4ax22lAE",
-      "title": "소중한 꿈 | 동요 | 큰 글씨 | 가사 | 유초등 수업용",
-      "channel": "도담도담 포켓스쿨",
-      "duration": "2:02",
+      "videoId": "kmK2Y-Kf9h0",
+      "title": "소중한 꿈 by Various Artists",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "4:22",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "mtZZmtGrFe8",
-      "title": "[동요] 소중한 꿈 MR (가사O)ㅣ유치원 인기 동요",
-      "channel": "시월(siwol)",
-      "duration": "2:07",
+      "videoId": "8saPR75VOrc",
+      "title": "소중한 꿈 (Instrumental)",
+      "channel": "Release - Topic",
+      "duration": "2:01",
       "tag": "반주·MR"
     }
   ],
   "48-2": [
     {
-      "videoId": "qysmKwGBXEg",
-      "title": "02 해 뜨는 데부터 / 03 손을 높이 들고 / 04 기뻐하며 왕께(Official Lyrics) | WLC2007",
-      "channel": "ANOINTING",
-      "duration": "6:49",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "Ya7CgwBIXYk",
       "title": "[악보&찬양] '손을 높이 들고 주를 찬양'   어노인팅 찬양",
       "channel": "흰구름머무는곳",
       "duration": "2:29",
-      "tag": "워십·라이브"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "eyFCa1MmlRg",
-      "title": "손을높이들고 세련되면서 신나게 치는 찬양반주 만들기 셔플리듬은 이럴 때 쓰세요",
-      "channel": "화평한 CCM",
-      "duration": "5:07",
+      "videoId": "ot19K3qhFuw",
+      "title": "손을 높이들고 주를 찬양 (인도; 윤주형 목사)",
+      "channel": "TIMS",
+      "duration": "2:24",
+      "tag": "은혜 찬양"
+    },
+    {
+      "videoId": "9IELo8a4WTM",
+      "title": "\"손을 높이 들고(Praise Him on the Trumpet)\" The Drummer CCM - Drums MR.(대전 더드러머 드럼스쿨 박준용 대표)",
+      "channel": "The Drummer Drumschool [박준용]",
+      "duration": "3:01",
       "tag": "반주·MR"
     }
   ],
@@ -4133,25 +3692,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "49-1": [
     {
-      "videoId": "83sZztYtZBk",
-      "title": "송축해 내 영혼-할렐루야찬양대",
-      "channel": "사랑의교회",
-      "duration": "6:22",
+      "videoId": "RJcyHXdzMpU",
+      "title": "알리- 송축해 내 영혼(10,000 Reasons)ㅣ #GOLDY #골디 #ccm",
+      "channel": "골디 스튜디오 / GOLDY STUDIO",
+      "duration": "4:43",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "ciWHJbkwGGI",
-      "title": "송축해 내 영혼-예루살렘찬양대",
-      "channel": "여의도순복음교회(Yoido Full Gospel Church)",
-      "duration": "6:52",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "L0_nqgc8jvg",
-      "title": "[반주/가사] 송축해 내 영혼 (10,000 Reasons) l 골디 스튜디오",
-      "channel": "골디 스튜디오 / GOLDY STUDIO",
-      "duration": "4:59",
-      "tag": "반주·MR"
+      "videoId": "IToU4fzyIBo",
+      "title": "[만유의 주재] Track07_송축해 내 영혼(10,000 REASONS) / 예수전도단 서울화요모임",
+      "channel": "예수전도단 화요모임 YWAM Worship Korea",
+      "duration": "6:42",
+      "tag": "워십·라이브"
     }
   ],
   "49-2": [
@@ -4179,25 +3731,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "49-3": [
     {
-      "videoId": "0C9Uk4jfe_M",
-      "title": "'순례자의 길(신현배詞,曲)', 양순임 목사 찬양드림, The Pilgrim's Way",
-      "channel": "The Sowers씨뿌리는사람들",
-      "duration": "5:13",
+      "videoId": "vXTHeygFWuE",
+      "title": "순례자의 길 (찬양 다윗과 요나단)",
+      "channel": "sang woo Lee",
+      "duration": "4:38",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "TjuGlALX_cs",
-      "title": "순례자의 길",
-      "channel": "이성철",
-      "duration": "4:53",
+      "videoId": "jigPQ1tY9C4",
+      "title": "[악보&찬양] '순례자의 길'   신현배 曲, 김덕자 찬양드림",
+      "channel": "흰구름머무는곳",
+      "duration": "5:18",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "vSu8wik9Mcg",
-      "title": "[CCM 앰알/복음성가 반주]  \"순례자의 길\"",
-      "channel": "마랑가뚜TV(marangatu TV)",
-      "duration": "3:56",
-      "tag": "반주·MR"
     }
   ],
   "49-4": [
@@ -4271,33 +3816,26 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "50-3": [
     {
-      "videoId": "Pj9FzwjELk4",
-      "title": "[악보&찬양] '시선'   김명선 曲, 예수전도단 찬양",
-      "channel": "흰구름머무는곳",
-      "duration": "4:16",
+      "videoId": "60ZaOG82_B4",
+      "title": "「시선 / 예수전도단」 *covered by 달밤찬양🌙",
+      "channel": "달밤찬양",
+      "duration": "2:31",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "xI920TT1fRY",
-      "title": "마커스워십 - 시선 (심종호 인도)",
-      "channel": "MARKERS WORSHIP",
-      "duration": "5:35",
+      "videoId": "7tN-Fuaa_MQ",
+      "title": "예수전도단 - 시선",
+      "channel": "Kworship onandon",
+      "duration": "9:30",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "-vp54oBJcaY",
-      "title": "시선 | 반주 시리즈 | MR | Instrumental",
-      "channel": "히스노트_His Note",
-      "duration": "5:18",
-      "tag": "반주·MR"
     }
   ],
   "50-4": [
     {
-      "videoId": "9lGN7f8wWrc",
-      "title": "여호와 우리 주여 - 소진영 인도 | 여호와 우리 주여 (시편 8편)",
-      "channel": "MARKERS WORSHIP",
-      "duration": "5:55",
+      "videoId": "RodsZguc5OI",
+      "title": "시편 8편 | 커피소년&제이레빗 혜선 | 부부천재",
+      "channel": "부부천재",
+      "duration": "3:44",
       "tag": "대표 찬양"
     },
     {
@@ -4306,36 +3844,22 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "박종호 TV",
       "duration": "5:01",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "upNgzdmML1k",
-      "title": "[CCM] (반주) 시편 8편 Psalm 8 (인도 : 소진영) - 마커스 (가사자막) Markers (MR - A key)",
-      "channel": "Ellie B",
-      "duration": "5:31",
-      "tag": "반주·MR"
     }
   ],
   "51-1": [
+    {
+      "videoId": "r2swfLMvBAE",
+      "title": "시편 19편(내 입술의 말과) by 옹기장이",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "3:56",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "6DJxuu0jAqY",
       "title": "시편 19편-내 입술의 말과 (PSALM 19)",
       "channel": "The Potter - Topic",
       "duration": "3:57",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "Q7onk9QbuIs",
-      "title": "[악보&찬양]  '내 입술의 말과(시편19편)   by, 옹기장이 찬양",
-      "channel": "흰구름머무는곳",
-      "duration": "3:50",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "jifO3zLLfGM",
-      "title": "[반주] 시편찬송 15장ㅣ시편 19편 7-14절ㅣ가사 포함",
-      "channel": "크리스천 뮤직Christian Music",
-      "duration": "4:46",
-      "tag": "반주·MR"
     }
   ],
   "51-2": [
@@ -4363,40 +3887,33 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "51-3": [
     {
-      "videoId": "mSa2snKHiP8",
-      "title": "시편 23편",
-      "channel": "Jong Ho Park - Topic",
-      "duration": "4:27",
+      "videoId": "muIMP1V-j7k",
+      "title": "시편 23편 - 박종호",
+      "channel": "예수 친구",
+      "duration": "4:28",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "Gw_ScsDovtw",
-      "title": "시편23편",
-      "channel": "Hisplan - Topic",
-      "duration": "3:31",
+      "videoId": "HNCtg1uit7Y",
+      "title": "시편 23편 여호와는 나의 목자니 (시편23편) - 나무엔",
+      "channel": "나무엔",
+      "duration": "4:10",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "bM1-Lw04fDA",
-      "title": "[반주/가사] 시편23편 (Psalm 23) l 골디 스튜디오",
-      "channel": "골디 스튜디오 / GOLDY STUDIO",
-      "duration": "2:37",
-      "tag": "반주·MR"
     }
   ],
   "52-1": [
-    {
-      "videoId": "MuZr2of5VP4",
-      "title": "[골방라이브] 김상진 - 시편118편 (PSALM118)",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "5:54",
-      "tag": "대표 찬양"
-    },
     {
       "videoId": "lGY29tCwcSw",
       "title": "시편 118편(주는 나의 하나님이시라) Psalm 118(Lord, You are my God) | 제이어스 J-US | Live Worship [BREAKTHROUGH]",
       "channel": "J-US Ministry",
       "duration": "4:59",
+      "tag": "대표 찬양"
+    },
+    {
+      "videoId": "jBb4Oqljpsc",
+      "title": "시편 118편(주는 나의 하나님이시라) Psalm 118(Lord, You are my God) | 제이어스 J-US | Online Worship",
+      "channel": "J-US Ministry",
+      "duration": "5:11",
       "tag": "워십·라이브"
     },
     {
@@ -4432,47 +3949,40 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "52-3": [
     {
-      "videoId": "bqh_Ht2v1ic",
-      "title": "시편40편 (하나님의 음성을)",
-      "channel": "Release - Topic",
-      "duration": "4:10",
+      "videoId": "brR5ieHfD3I",
+      "title": "하나님의 음성을(시편40편) & 그 크신 하나님의 사랑 | Psalms 40 (coverd by Family Worship)",
+      "channel": "패밀리워십 Family Worship",
+      "duration": "5:10",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "mVRTeab03lk",
-      "title": "[CCM COVER] 하나님의 음성을(시편40편) covered by 진진희",
-      "channel": "노래하는 교회 언니들 진진희",
-      "duration": "4:15",
+      "videoId": "eqysL10WPR0",
+      "title": "[찬양,찬송] 하나님의 음성을 시편40편 ccm",
+      "channel": "찬양의 샘",
+      "duration": "4:07",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "QF8LUHFsUOc",
-      "title": "하나님의 음성을 (시편40편) 피아노 MR | if I Pray hear The Voice Of God Piano instrumental",
-      "channel": "CCM Library",
-      "duration": "4:23",
-      "tag": "반주·MR"
     }
   ],
   "52-4": [
     {
-      "videoId": "6ZN09GOiMM4",
-      "title": "실로암 (피아버전) / SILOAM (FIA.Ver) - 피아워십",
-      "channel": "F.I.A",
-      "duration": "5:44",
+      "videoId": "QRSE1maaGU4",
+      "title": "실로암(어두운 밤에 캄캄한 밤에)",
+      "channel": "QUE Box",
+      "duration": "3:32",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "dtdUwy2vWhA",
-      "title": "F.I.A LIVE WORSHIP - 실로암 (피아버전) / SILOAM (FIA.ver)",
-      "channel": "F.I.A",
-      "duration": "5:49",
-      "tag": "워십·라이브"
+      "videoId": "rCsX-Pj5yOM",
+      "title": "[악보&찬양] '실로암'   신상근 曲, 윤도현",
+      "channel": "흰구름머무는곳",
+      "duration": "4:03",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "7sbfOJzCMI0",
-      "title": "실로암 [ 복음성가 가사 자막 반주 ]",
-      "channel": "복음의나팔 TV",
-      "duration": "2:31",
+      "videoId": "5bXwRtaDuXY",
+      "title": "실로암 (어두운 밤에 캄캄한 밤에)",
+      "channel": "Julia & Eugene 의 CCM 반주 TV",
+      "duration": "4:26",
       "tag": "반주·MR"
     }
   ],
@@ -4632,18 +4142,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "54-4": [
     {
-      "videoId": "IPmHPKaWszI",
-      "title": "[골방라이브] 김상진 - 아바 아버지 ( Abba My Father)",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "4:46",
+      "videoId": "hTrpI5sbMS8",
+      "title": "내 이름 아시죠 (나를 지으신 주님), 아바 아버지  He knows my name, Abba My Father (covered by Family Worship)",
+      "channel": "패밀리워십 Family Worship",
+      "duration": "7:36",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "XZH-wa002RM",
-      "title": "아바 아버지 by 호산나싱어즈",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "4:15",
-      "tag": "은혜 찬양"
+      "videoId": "ku54XKLoBZg",
+      "title": "#57 아바 아버지 아바 아버지 나를 안으시고 바라보시는 아바 아버지 - Abba Father Abba Father",
+      "channel": "WORSHIP ALWAYS",
+      "duration": "4:01",
+      "tag": "워십·라이브"
     },
     {
       "videoId": "jiY9Vs8QlcE",
@@ -4678,10 +4188,10 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "55-2": [
     {
-      "videoId": "KCVkBYA39KM",
-      "title": "아버지 집으로 To My Father's Home",
-      "channel": "유은성 You Eun Sung - Topic",
-      "duration": "4:17",
+      "videoId": "zJ4pNMx2ovE",
+      "title": "[한덕훈 스테파노 신부와 함께하는 제이팸 성가 Live Clip Season.3] 나의 의지를 & 아버지 집으로 갑니다 - J Fam (글,곡 김현주)",
+      "channel": "제이팸 (Jesus Family)",
+      "duration": "7:11",
       "tag": "대표 찬양"
     },
     {
@@ -4690,13 +4200,6 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "제이팸 (Jesus Family)",
       "duration": "4:36",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "JyhhWRsoQ_Q",
-      "title": "[생활성가]아버지 집으로 갑니다-EUM PIANO / 가톨릭피아노/ 가톨릭성가/ 가톨릭/Catholic music/ Catholic piano",
-      "channel": "EUM PIANO",
-      "duration": "4:42",
-      "tag": "반주·MR"
     }
   ],
   "55-3": [
@@ -4724,48 +4227,34 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "55-4": [
     {
-      "videoId": "DpvkO7_iTh0",
-      "title": "F.I.A LIVE WORSHIP - 야베스의 기도 (피아버전) / THE PRAYER OF JABEZ (FIA.ver)",
-      "channel": "F.I.A",
-      "duration": "6:24",
+      "videoId": "vAdH1PCSE74",
+      "title": "야베스의 기도 Prayer of Jabez",
+      "channel": "lovelyshana",
+      "duration": "4:32",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "wKcAuM3Z5AU",
-      "title": "야베스의 기도 by 조수진",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "3:18",
+      "videoId": "jiq8SRYfAp0",
+      "title": "F.I.A - 야베스의 기도 (피아버전) | The Prayer of Jabez (FIA. ver)",
+      "channel": "F.I.A",
+      "duration": "4:58",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "0eaGgCoC5js",
-      "title": "야베스의 기도 피아노 & 첼로 연주곡 CCM 반주 찬양 (The Prayer of Jabez Piano & Cello Instrumental Music)",
-      "channel": "Harry's World",
-      "duration": "3:59",
-      "tag": "반주·MR"
     }
   ],
   "56-1": [
     {
-      "videoId": "DpvkO7_iTh0",
-      "title": "F.I.A LIVE WORSHIP - 야베스의 기도 (피아버전) / THE PRAYER OF JABEZ (FIA.ver)",
-      "channel": "F.I.A",
-      "duration": "6:24",
+      "videoId": "i7rYEtXzXjg",
+      "title": "#58 내가 엄마 품속에서 고통 중에 태어났지만 (야베스의 기도) -  I was born in pain in my mother's arms. (Prayer of Jabez)",
+      "channel": "WORSHIP ALWAYS",
+      "duration": "4:23",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "wKcAuM3Z5AU",
-      "title": "야베스의 기도 by 조수진",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "3:18",
+      "videoId": "HW1AdQiLGrk",
+      "title": "야베스의 기도(설경욱)-소프라노 김나래",
+      "channel": "날개튜브",
+      "duration": "3:22",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "o5c4yxk5wic",
-      "title": "내가 엄마 품 속에서 (야베스의 기도) 설경욱 작사/곡 [복음성가 피아노연주곡]",
-      "channel": "리빙 올리브",
-      "duration": "4:55",
-      "tag": "반주·MR"
     }
   ],
   "56-2": [
@@ -4816,24 +4305,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "56-4": [
     {
-      "videoId": "--Jcb8L83GI",
-      "title": "어떤 말로도 No Words",
-      "channel": "어노인팅 Anointing - Topic",
-      "duration": "4:49",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "oIaLcyqW09E",
       "title": "15 어떤 말로도 (Official Lyrics) | 어노인팅 5집",
       "channel": "ANOINTING",
       "duration": "4:38",
-      "tag": "워십·라이브"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "3TvzrPIQLUo",
-      "title": "[어노인팅 MR] 311 어떤 말로도(Inst) [예수님찬양 새찬양]",
-      "channel": "한결쌤TV",
+      "videoId": "--Jcb8L83GI",
+      "title": "어떤 말로도 No Words",
+      "channel": "어노인팅 Anointing - Topic",
       "duration": "4:49",
+      "tag": "은혜 찬양"
+    },
+    {
+      "videoId": "A9ua4fWwsKw",
+      "title": "[How to Play] 어떤 말로도 / 어노인팅예배캠프2021​ / 메인건반 연주",
+      "channel": "진실한피아노",
+      "duration": "4:51",
       "tag": "반주·MR"
     }
   ],
@@ -4984,17 +4473,17 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "nmRHui3D6js",
-      "title": "여호와 닛시 by 시와그림",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "4:18",
-      "tag": "은혜 찬양"
+      "videoId": "DlQuYLIXVjA",
+      "title": "[BTC 2021] 여호와 닛시 Jehovah-Nissi | 제이어스 J-US",
+      "channel": "J-US Ministry",
+      "duration": "5:21",
+      "tag": "워십·라이브"
     },
     {
-      "videoId": "bBQMfJOagEE",
-      "title": "[샬롬 My Dear] 여호와 닛시_제이어스 Ver. MR (가사 포함)",
-      "channel": "Shalom My Dear 샬롬마이디어",
-      "duration": "5:21",
+      "videoId": "LgDmfQpPp8Q",
+      "title": "[제이어스 MR] 404 여호와 닛시(Inst) [예수님찬양 새찬양]",
+      "channel": "한결쌤TV",
+      "duration": "5:22",
       "tag": "반주·MR"
     }
   ],
@@ -5069,47 +4558,47 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "59-4": [
     {
-      "videoId": "HHupVXtnjRs",
-      "title": "06_나는 예배자입니다 / 소원 (Official Lyrics) | 어노인팅예배캠프2016",
-      "channel": "ANOINTING",
-      "duration": "7:36",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "BDlYlHyx9c8",
       "title": "「예배자 (아무도 예배하지 않는) / 두 번 듣기」 *covered by 달밤찬양🌙",
       "channel": "달밤찬양",
       "duration": "5:40",
+      "tag": "대표 찬양"
+    },
+    {
+      "videoId": "v8kba1-dpC4",
+      "title": "예배자 by 김종섭",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "4:20",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "mV1wLA8k_Tc",
-      "title": "[CCM MR] 나는 예배자입니다 | F코드 | 가사포함",
-      "channel": "피아노 프레이즈_Piano Praise",
-      "duration": "3:04",
+      "videoId": "rFb9VAIZRoc",
+      "title": "예배자(설경욱 사/곡) 건반연주 by 천정아",
+      "channel": "천정아 Jeongah Keys",
+      "duration": "2:41",
       "tag": "반주·MR"
     }
   ],
   "60-1": [
     {
-      "videoId": "R2DxPXAjGFY",
-      "title": "05. 예배합니다, 기도합니다 (Official) | I WORSHIP, I PRAY | F.I.A WORSHIP",
-      "channel": "F.I.A",
-      "duration": "4:48",
+      "videoId": "GURk9mSIMc4",
+      "title": "예배합니다 | 부르신 곳에서 | 아이자야 LIVE Worship | \" THE MISSION \"(Part 3. 다시, 선교의 삶으로)",
+      "channel": "아이자야씩스티원 Isaiah6tyOne",
+      "duration": "5:38",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "3tS9GKBdqvU",
-      "title": "05 예배합니다(Official Lyrics) | WLC2006",
-      "channel": "ANOINTING",
-      "duration": "6:36",
-      "tag": "은혜 찬양"
+      "videoId": "vt5mir1oXU4",
+      "title": "#65 완전하신 나의 주 의의 길로 날 인도하소서 (예배합니다) -  My perfect Lord Lead me in the path of righteousness",
+      "channel": "WORSHIP ALWAYS",
+      "duration": "4:06",
+      "tag": "워십·라이브"
     },
     {
-      "videoId": "49vbDIn4I7U",
-      "title": "피아노MR / 예배합니다 D Key /I Will Worship You MR - 여자 보컬 솔로를 위한 피아노 MR(가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "4:36",
+      "videoId": "jigHfTU1MAM",
+      "title": "예배합니다 (완전하신 나의 주, I will worship you) -  CCM 피아노 반주는 헤븐피아노 (www.heavenpiano.com)",
+      "channel": "헤븐피아노_HeavenPiano",
+      "duration": "2:31",
       "tag": "반주·MR"
     }
   ],
@@ -5214,40 +4703,40 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "wuhS9Gmd2tY",
-      "title": "예수 사랑해요 PPT 찬양동영상(전하세 예수 1집)(올네이션스 경배와 찬양 All Nations Worship & Praise)",
-      "channel": "남양주수동은혜교회",
-      "duration": "3:14",
-      "tag": "워십·라이브"
+      "videoId": "cxYF4wSZI-I",
+      "title": "예수사랑해요",
+      "channel": "holysound2me",
+      "duration": "4:22",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "sjpEQuj6tm8",
-      "title": "예수 사랑해요 CCM 피아노 반주법",
-      "channel": "반주하는 Samuel Park",
-      "duration": "2:04",
+      "videoId": "saS2TcHEJlI",
+      "title": "[악보집 수록곡] 04. 예수 사랑해요(Alleluia) 건반연주 by 천정아",
+      "channel": "천정아 Jeongah Keys",
+      "duration": "3:22",
       "tag": "반주·MR"
     }
   ],
   "61-3": [
     {
-      "videoId": "iD8CaznuTNM",
-      "title": "예수 믿으세요",
-      "channel": "Release - Topic",
-      "duration": "4:24",
+      "videoId": "jWQJ4YEiIZE",
+      "title": "예수 믿으세요(당신은 지금 어디로 가나요) by 호산나싱어즈",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "4:26",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "2t-dSCynxwQ",
-      "title": "F.I.A LIVE WORSHIP - 예수 믿으세요 (피아버전) / BELIEVE IN JESUS (FIA.ver)",
-      "channel": "F.I.A",
-      "duration": "5:22",
-      "tag": "워십·라이브"
+      "videoId": "EIwRti6nIEI",
+      "title": "예수 믿으세요 (당신은 지금 어디로)",
+      "channel": "하와이행복한교회 찬양 (이남수 목사)",
+      "duration": "2:47",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "wHh1A8pf1HM",
-      "title": "[찬양MR] 예수 믿으세요 (청춘찬양단)",
-      "channel": "하늘소리",
-      "duration": "4:13",
+      "videoId": "Ta3q5FdDWsE",
+      "title": "예수 믿으세요.(당신은 지금 어디로 가나요), 미가엘반주",
+      "channel": "예수님닮기",
+      "duration": "3:57",
       "tag": "반주·MR"
     }
   ],
@@ -5368,24 +4857,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "63-1": [
     {
+      "videoId": "uOuI0zvGpWU",
+      "title": "예수 피 밖에(Nothing But The Blood) - POD Worship 원유경 목사 인도",
+      "channel": "POD CHURCH(Parade of David)",
+      "duration": "8:38",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "N_AE4bkhwh8",
       "title": "09 예수 피밖에 / 10 주의 보혈 능력 있도다 (Official Lyrics) | 어노인팅 7집",
       "channel": "ANOINTING",
       "duration": "8:12",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "Lp1p7P0YMic",
-      "title": "09_예수 피밖에 / 10_죄에서 자유를(후렴) (Official) | 어노인팅 7집",
-      "channel": "ANOINTING",
-      "duration": "8:21",
       "tag": "워십·라이브"
     },
     {
-      "videoId": "r046SDSQBLc",
-      "title": "리빌드워십 - 예수피밖에 (보혈 세상의 모든) INST MR BGM 반주",
-      "channel": "REBUILD WORSHIP ccm INST",
-      "duration": "5:31",
+      "videoId": "Q7017qxwBwo",
+      "title": "예수 피 밖에 Nothing But The Blood / piano cover",
+      "channel": "다미 KIMDAMI",
+      "duration": "5:28",
       "tag": "반주·MR"
     }
   ],
@@ -5444,18 +4933,11 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "uTEenzuBVPg",
-      "title": "[키즈벤처15집 예수님 이야기: 세상의 소금과 빛] 06 예수님처럼",
-      "channel": "온누리교회 차세대",
-      "duration": "3:55",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "0mf4A_GUh-c",
-      "title": "지미선 - 예수님처럼 (Official Instrumental)",
-      "channel": "지미선 | JIMISUN",
+      "videoId": "Z2KikcB_VZ4",
+      "title": "예수님처럼",
+      "channel": "Ki Bbum Lee",
       "duration": "5:19",
-      "tag": "반주·MR"
+      "tag": "은혜 찬양"
     }
   ],
   "64-1": [
@@ -5575,25 +5057,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "65-3": [
     {
-      "videoId": "xmnqyCRBCGI",
-      "title": "393장_오 신실하신 주",
-      "channel": "CTS - Topic",
-      "duration": "4:32",
+      "videoId": "eQ7Jlu2UxhA",
+      "title": "#140 하나님 한번도 나를 실망시킨적 없으시고 (오 신실하신 주) - God never let me down. (O faithful Lord)",
+      "channel": "WORSHIP ALWAYS",
+      "duration": "4:33",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "AVPjPl719mY",
-      "title": "오 신실하신 주 (피아버전) / OH FAITHFUL LORD (FIA.Ver) - 피아워십",
-      "channel": "F.I.A",
-      "duration": "5:42",
+      "videoId": "Ceilnv98oNA",
+      "title": "마커스워십 - 오 신실하신 주 | 하나님 한 번도 나를 (소진영 인도)",
+      "channel": "MARKERS WORSHIP",
+      "duration": "6:46",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "zXy55sZLRTQ",
-      "title": "피아노MR/오 신실하신 주 C Key MR/Great is Thy Faithfulness MR ㅡ 보컬 솔로를 위한 찬양 MR(가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "4:39",
-      "tag": "반주·MR"
     }
   ],
   "65-4": [
@@ -5667,25 +5142,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "66-3": [
     {
-      "videoId": "wtpAIZXtLws",
-      "title": "03 오직 예수 (official) | 어노인팅예배캠프2024",
-      "channel": "ANOINTING",
-      "duration": "5:03",
+      "videoId": "fvnRuggYWoE",
+      "title": "내 영혼에 햇빛 비치니/오직 예수 다른 이름은 없네...-쉐키나찬양단",
+      "channel": "사랑의교회",
+      "duration": "15:15",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "aH28jaCoPe8",
-      "title": "오직예수",
-      "channel": "Kim Myoung Shik - Topic",
-      "duration": "3:53",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "SeNwccC343s",
-      "title": "오직 예수 (MR) - 김명식 Ver. Inst. | 가사포함 (Lyric) | A Key",
-      "channel": "왕같은제사장교회 Royalpriesthood",
-      "duration": "3:55",
-      "tag": "반주·MR"
+      "videoId": "0vKVneoX2tY",
+      "title": "오직 예수 다른 이름은 없네 by 김정석",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "4:44",
+      "tag": "워십·라이브"
     }
   ],
   "66-4": [
@@ -5759,48 +5227,34 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "67-3": [
     {
-      "videoId": "7K8SIpmlZ3U",
-      "title": "마커스워십 - 온전케 되리 (심종호 인도) Complete",
-      "channel": "MARKERS WORSHIP",
-      "duration": "5:27",
+      "videoId": "XGh9oO5qqmk",
+      "title": "온전케되리 (Complete) - 심형진 전도사 @얼바인온누리교회 (전 예수전도단 캠퍼스워십/화요모임)",
+      "channel": "My Worship",
+      "duration": "7:31",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "IJ6spHhjnRM",
-      "title": "[골방라이브] 김상진 - 온전케 되리 (Complete)",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "5:17",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "tH2eLrE0FUQ",
-      "title": "[셀루랄라] 온전케 되리 MR / A key",
-      "channel": "셀루랄라",
-      "duration": "4:38",
-      "tag": "반주·MR"
+      "videoId": "6YIA2vGmIUs",
+      "title": "[악보&찬양] '온전케 되리'   Andrew Ulugia曲, 호산나싱어즈 찬양",
+      "channel": "흰구름머무는곳",
+      "duration": "5:15",
+      "tag": "은혜 찬양"
     }
   ],
   "68-1": [
+    {
+      "videoId": "buQeXNEejWg",
+      "title": "생명 주께 있네+다와서 찬양해+주 우리 아버지+왕의 왕 주의 주+그리 아니하실지라도 - 피아워십",
+      "channel": "F.I.A",
+      "duration": "6:51",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "sBcJ7mLzuUw",
       "title": "왕의 왕 주의 주",
       "channel": "마커스워십 Markers Worship - Topic",
       "duration": "2:08",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "92UF8xi5e7g",
-      "title": "생명 주께 있네 + 왕의 왕 주의 주  (피아버전) - 피아워십",
-      "channel": "F.I.A",
-      "duration": "5:16",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "AIwhlR7yVfg",
-      "title": "[진짜반주] 왕의 왕 주의 주 (Lord of Lords King of Kings) | 반주악보 포함 | 삐른찬양에서 프로처럼 애드립하기 | CCM 건반, 예배반주 따라하기",
-      "channel": "은성피아노 | SILVER PIANO",
-      "duration": "3:06",
-      "tag": "반주·MR"
     }
   ],
   "68-2": [
@@ -5828,56 +5282,42 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "68-3": [
     {
-      "videoId": "7-47NxeEjWE",
-      "title": "왕이 오신다",
-      "channel": "Poetry & Paintings - Topic",
-      "duration": "5:11",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "aAucN7J6Des",
       "title": "[CCM]왕이 오신다 - 시와 그림 7집",
       "channel": "PRAISE G",
       "duration": "5:17",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "Tf890QFaK6Y",
-      "title": "[CCM ON] 왕이 오신다(반주)",
-      "channel": "YesuDream CCMON",
-      "duration": "3:37",
-      "tag": "반주·MR"
+      "tag": "대표 찬양"
     }
   ],
   "68-4": [
     {
-      "videoId": "YxW_TQfxfkY",
-      "title": "[Live Clip] 요게벳의 노래 - 같이걸어가기(염평안,조찬미,임성규)",
+      "videoId": "knI6bsXeg2U",
+      "title": "염평안 - 요게벳의 노래(feat.조찬미) Official Music Video",
       "channel": "HISKINGDOM MUSIC Official",
-      "duration": "6:18",
+      "duration": "6:19",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "N4tYBK6030I",
-      "title": "요게벳의 노래 (Feat. 조찬미)",
-      "channel": "Yum Pyungahn - Topic",
+      "videoId": "cAmq9LH46Xg",
+      "title": "요게벳의 노래 (Feat. 조찬미) - 염평안 2집(IN THE BIBLE)",
+      "channel": "ACTS PAUL",
       "duration": "6:11",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "CKQ_MPO7RK4",
-      "title": "요게벳의 노래 | CCM 피아노 반주 MR | 틀어놓고 부를 수 있는 특송 반주 | A → B♭ Key(가사)",
-      "channel": "바이블리피아노 Biblee Piano",
-      "duration": "4:46",
+      "videoId": "PiYt6MuuE_w",
+      "title": "요게벳의 노래 MR - 염평안",
+      "channel": "Bethel Studio / CCM MR 채널",
+      "duration": "6:13",
       "tag": "반주·MR"
     }
   ],
   "69-1": [
     {
-      "videoId": "1GmHewCxueQ",
-      "title": "욥의 기도 (Feat. 박가희)",
-      "channel": "자캐오나무(황영삼) - Topic",
-      "duration": "5:00",
+      "videoId": "bBQGe-L7dJI",
+      "title": "나무엔 욥의기도 - 작은 숲 콘서트 '청주'",
+      "channel": "나무엔",
+      "duration": "4:31",
       "tag": "대표 찬양"
     },
     {
@@ -5886,13 +5326,6 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "나무엔",
       "duration": "4:35",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "U6t0yBwNJ-c",
-      "title": "[샬롬 My Dear] 욥의 기도_나무엔 Ver.MR (가사포함)",
-      "channel": "Shalom My Dear 샬롬마이디어",
-      "duration": "4:27",
-      "tag": "반주·MR"
     }
   ],
   "69-2": [
@@ -6065,17 +5498,17 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "AC0ZECQEVXI",
-      "title": "03 우리 주안에서 노래하며(Official Lyrics) | WLC2010",
+      "videoId": "4-1OUXrzQgo",
+      "title": "[어노인팅_How To Play] 우리 모여 노래하며(E.Guitar)",
       "channel": "ANOINTING",
-      "duration": "4:13",
-      "tag": "은혜 찬양"
+      "duration": "7:34",
+      "tag": "워십·라이브"
     },
     {
-      "videoId": "4F_OBmBWSfc",
-      "title": "우리 모여 노래하며 어노인팅  Guitarless l 기타 빠진 MR  ㅣBPM 106 l F key   HD 1080p",
-      "channel": "찬양을 부탁해",
-      "duration": "7:18",
+      "videoId": "RqavIbRw870",
+      "title": "[어노인팅_How To Play] 우리 모여 노래하며(Piano)",
+      "channel": "ANOINTING",
+      "duration": "7:34",
       "tag": "반주·MR"
     }
   ],
@@ -6104,25 +5537,11 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "71-3": [
     {
-      "videoId": "Z9Etb-iz1-0",
-      "title": "10_우리의 기도 (Official Lyrics) | 어노인팅예배캠프2016",
-      "channel": "ANOINTING",
-      "duration": "6:32",
+      "videoId": "cIAj9jB3i3c",
+      "title": "오늘 이 자리에 모인 우리, 주님 주시는 은혜와 평안 가득 가득하세요^^",
+      "channel": "눈부신그날",
+      "duration": "9:33",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "2mw8uCH3bkE",
-      "title": "F.I.A LIVE WORSHIP - 나의 고백이 모여 우리의 기도가 되어 | LET MY CONFESSIONS BECOME OUR PRAYERS",
-      "channel": "F.I.A",
-      "duration": "5:42",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "kJ2bvVACo4s",
-      "title": "[어노인팅 예배캠프 2016★MR] 10 우리의 기도",
-      "channel": "ANOINTING",
-      "duration": "6:32",
-      "tag": "반주·MR"
     }
   ],
   "71-4": [
@@ -6173,17 +5592,17 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "72-2": [
     {
-      "videoId": "t9opmaaJ3Sw",
-      "title": "은혜 Grace (feat. 지선 Ji Sun, 이윤화 Lee Yun Hwa, 하니 HANI, 강찬 Kang Chan &...",
-      "channel": "손경민 Son Kyung Min - Topic",
-      "duration": "4:49",
+      "videoId": "D3lwm18SLUo",
+      "title": "은혜 (내가 누려왔던 모든 것들이) | 노래:강찬",
+      "channel": "강찬TV",
+      "duration": "4:44",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "pZuW2CV0mXY",
-      "title": "은혜 - 손경민,  Grace - Son KyungMin  (햇살콩 일러스트 & 캘리)",
-      "channel": "손경민 김정희Son Kyungmin Official",
-      "duration": "4:49",
+      "videoId": "g7YQ9S24A9s",
+      "title": "은혜 (손경민) 쉬운2중창 편곡 by 한빛 | 손경민 | 내가 누려왔던 모든 것들이",
+      "channel": "보컬한빛 - 쉬운2중창",
+      "duration": "4:23",
       "tag": "은혜 찬양"
     },
     {
@@ -6219,25 +5638,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "72-4": [
     {
+      "videoId": "kVOZp4GEdbg",
+      "title": "마커스워십 - 이곳에서 (심종호 인도) Here, now",
+      "channel": "MARKERS WORSHIP",
+      "duration": "5:13",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "sIw4crTCkfc",
       "title": "이곳에서 - 소진영 인도 | 마커스워십 | Here, now",
       "channel": "MARKERS WORSHIP",
       "duration": "5:42",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "OL2iar4X0vU",
-      "title": "이곳에서 Here, Now | 예람워십",
-      "channel": "YERAM WORSHIP [편곡자 NAM D]",
-      "duration": "4:19",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "xEpcQaZAJl4",
-      "title": "이곳에서 MR ㅣ마커스워십ver.",
-      "channel": "감사가넘치는교회",
-      "duration": "4:56",
-      "tag": "반주·MR"
     }
   ],
   "74-1": [
@@ -6249,41 +5661,34 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "IrZcdISKS-I",
-      "title": "이렇게 좋은날 Nice Day",
-      "channel": "YUMDDA - Topic",
-      "duration": "3:21",
+      "videoId": "BYh8XpeTJ3w",
+      "title": "창문 2집 이렇게 좋은날",
+      "channel": "cosmos_sermon",
+      "duration": "5:09",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "XbQBSZ7b7O4",
-      "title": "[CCM] 이렇게 좋은 날 - 최택헌 | 피아노 연주 | Piano Inst | 묵상 | 가사 | 축복송 | 힐링",
-      "channel": "Ellie B",
-      "duration": "4:44",
+      "videoId": "q-fvVGnAqsM",
+      "title": "[악보집 수록곡] 01. 이렇게 좋은 날 건반연주 by 천정아",
+      "channel": "천정아 Jeongah Keys",
+      "duration": "3:36",
       "tag": "반주·MR"
     }
   ],
   "74-2": [
     {
-      "videoId": "JyLO_RvuQFY",
-      "title": "이삭의 축복",
-      "channel": "Classic Choir  - Topic",
-      "duration": "4:02",
+      "videoId": "97poGh6jiyo",
+      "title": "이삭의 축복 by 클래식콰이어",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "4:03",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "lawHl2Q3vLQ",
-      "title": "이삭의 축복",
-      "channel": "김인식 - Topic",
-      "duration": "4:25",
+      "videoId": "w1ZR5MVJMxc",
+      "title": "[CCM축가] 이삭의 축복 - To. Ministry 투 미니스트리",
+      "channel": "To. Ministry 투 미니스트리",
+      "duration": "3:34",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "DLahqET74Jg",
-      "title": "[찬양반주]이삭의 축복(김인식曲) MR 가사포함 short ver. ",
-      "channel": "신금교회 김정윤자매",
-      "duration": "3:32",
-      "tag": "반주·MR"
     }
   ],
   "74-3": [
@@ -6334,23 +5739,23 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "75-1": [
     {
+      "videoId": "14RdV2EugIU",
+      "title": "일상-손경민 (with 아이빅밴드, 하니) ㅣ손으로 쓰는CCMㅣ나의 일상을 통해 하나님께 영광을",
+      "channel": "하쁨habbum",
+      "duration": "4:14",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "2tSN0sQiLe4",
       "title": "일상 -  손경민 (with.아이빅밴드, 하니), (햇살콩 일러스트 &캘리)",
       "channel": "손경민 김정희Son Kyungmin Official",
       "duration": "4:16",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "XwK9eq0h16U",
-      "title": "일상 Daily Life (with 아이빅밴드 IBIG Band & 하니 HANI)",
-      "channel": "손경민 Son Kyung Min - Topic",
-      "duration": "4:19",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "33LMm7M8xfU",
-      "title": "일상 (Day to day)_ 손경민 with 아이빅밴드, 하니 | 특송 MR | 한글 영어 자막",
-      "channel": "크라이스트처치 로고스교회",
+      "videoId": "DfClgo_w6_c",
+      "title": "일상 -MR (반주음악)",
+      "channel": "손경민 김정희Son Kyungmin Official",
       "duration": "4:21",
       "tag": "반주·MR"
     }
@@ -6380,24 +5785,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "75-3": [
     {
-      "videoId": "4VNf2On3dw8",
-      "title": "임재 / HIS PRESENCE - 피아워십",
-      "channel": "F.I.A",
-      "duration": "6:39",
+      "videoId": "_BGJDXu-v8c",
+      "title": "#113 하늘의 문을 여소서 이곳을 주목하소서 (임재) - Open the door of heaven Pay attention to this place.(presence)",
+      "channel": "WORSHIP ALWAYS",
+      "duration": "4:34",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "jk8KgyzvH-s",
-      "title": "임재 - 마커스워십 | 곽현승 인도 | Come Holy Spirit | A Key",
-      "channel": "MARKERS WORSHIP",
-      "duration": "6:33",
-      "tag": "워십·라이브"
+      "videoId": "mRuE0P-M9EM",
+      "title": "임재 (하늘의 문을 여소서) by 시와그림 Come Holy Spirit Poem & Painting (Eng Sub)",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "4:44",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "fRLZIojy9oc",
-      "title": "하늘의 문을 여소서 | 임재 | 반주 시리즈 | MR | Instrumental",
-      "channel": "히스노트_His Note",
-      "duration": "4:37",
+      "videoId": "EUFNwnD7AoE",
+      "title": "시와그림   임재 MR",
+      "channel": "건널목 crossing5110",
+      "duration": "4:40",
       "tag": "반주·MR"
     }
   ],
@@ -6449,25 +5854,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "76-3": [
     {
+      "videoId": "cqOWhWYNb8w",
+      "title": "존귀한 어린 양 (주님께 감사해) | Worthy Is The Lamb | 2026 Isaiah6tyOne Conference | Solus Christus: 예수 그리스도",
+      "channel": "아이자야씩스티원 Isaiah6tyOne",
+      "duration": "7:16",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "RQPvpqGKwP4",
       "title": "[2014 온누리워십 라이브] 존귀한 어린양 (2014 Onnuri Worship)",
       "channel": "CGN",
       "duration": "6:54",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "M4plxmIpalU",
-      "title": "[골방라이브] 짐니 - 존귀한 어린양(Worthy Is The Lamb)",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "5:36",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "_V6DX2MlZzg",
-      "title": "3-5. 존귀한 어린양 (remaster) | Anointing Instrumental Series Vol.3",
-      "channel": "ANOINTING",
-      "duration": "5:31",
-      "tag": "반주·MR"
     }
   ],
   "76-4": [
@@ -6495,25 +5893,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "77-1": [
     {
-      "videoId": "BuBPDziMzlU",
-      "title": "주 말씀 향하여 (하늘에 나는 새도) | WELOVE",
-      "channel": "WELOVE CREATIVE TEAM",
-      "duration": "3:24",
+      "videoId": "-waKRxLgEo0",
+      "title": "#87 하늘의 나는 새도 주 손길 돌보시네 (주 말씀 향하여) - The birds of heaven are taking care of the Lord.",
+      "channel": "WORSHIP ALWAYS",
+      "duration": "8:49",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "e-QFtEnQsdY",
-      "title": "12_주 말씀 향하여 (Official) | 어노인팅 10집",
-      "channel": "ANOINTING",
-      "duration": "6:31",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "HFllLVCxMFc",
-      "title": "[찬양 가사/반주/MR/피아노/CCM] 주 말씀 향하여 (하늘의 나는 새도) I Will Run to You",
-      "channel": "마음나음 - Healing piano worship",
-      "duration": "3:51",
-      "tag": "반주·MR"
+      "videoId": "54MPXRlKRYU",
+      "title": "하늘의 나는 새도 I Will Run To You",
+      "channel": "어노인팅 Anointing - Topic",
+      "duration": "6:01",
+      "tag": "은혜 찬양"
     }
   ],
   "77-2": [
@@ -6649,25 +6040,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "78-4": [
     {
-      "videoId": "kWBxgHqUJe8",
-      "title": "우물가의 여인처럼+주께 가까이 - 소진영 인도 | 마커스워십 | Fill my cup, Lord",
-      "channel": "MARKERS WORSHIP",
-      "duration": "8:11",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "XXEdDeQrH-U",
       "title": "주께 가까이 날 이끄소서 by 김대환",
       "channel": "Beecompany 비컴퍼니",
       "duration": "4:03",
-      "tag": "은혜 찬양"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "jCuT68DSu2U",
-      "title": "주께 가까이 MR ㅣ마커스워십ver.",
-      "channel": "감사가넘치는교회",
-      "duration": "4:36",
-      "tag": "반주·MR"
+      "videoId": "xA_n_PnRKMc",
+      "title": "주께 가까이 날 이끄소서 Lord, draw me closer to You | cover by Gina",
+      "channel": "Gina",
+      "duration": "4:01",
+      "tag": "은혜 찬양"
     }
   ],
   "79-1": [
@@ -6686,10 +6070,10 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "워십·라이브"
     },
     {
-      "videoId": "UCb81t1IU4U",
-      "title": "주께 가오니 (Power of Your Love) MR | CCM 반주 | 작은등불",
-      "channel": "작은등불",
-      "duration": "4:15",
+      "videoId": "jCFhdj_u-cI",
+      "title": "주께 가오니 건반연주 / The Power of your love / Geoff Bullock 사, 곡 by 천정아",
+      "channel": "천정아 Jeongah Keys",
+      "duration": "3:19",
       "tag": "반주·MR"
     }
   ],
@@ -6723,20 +6107,6 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "Pneuma Worship",
       "duration": "5:43",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "F79exVlGWTw",
-      "title": "주께 맡기는 자 I 소리엘 지명현 with 김은정(Diana Kim)",
-      "channel": "소리엘 지명현 SORIEL",
-      "duration": "5:27",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "-9U-De_vivM",
-      "title": "주께 맡기는 자 (주를 사랑함으로) mr",
-      "channel": "이은성",
-      "duration": "5:29",
-      "tag": "반주·MR"
     }
   ],
   "80-1": [
@@ -6771,80 +6141,52 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "kbAeUY46Gjg",
-      "title": "주는토기장이_옹기장이.wmv",
-      "channel": "이홍래",
-      "duration": "5:16",
+      "videoId": "LkP76N081WU",
+      "title": "[유빌라테 46집] 14. Arr. Stewart Harris - 주는 토기장이 (합창음원)",
+      "channel": "유빌라테 TV",
+      "duration": "4:06",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "VBzd2fy9R84",
-      "title": "주는 토기장이 피아노 ver 🎹 | ccm 피아노 찬양 연주",
-      "channel": "옹기장이선교단 Official",
-      "duration": "5:18",
-      "tag": "반주·MR"
     }
   ],
   "80-3": [
     {
-      "videoId": "eBvVwQ8-iRA",
-      "title": "F.I.A LIVE WORSHIP - 주님 같은 반석은 없도다 (피아버전) / ROCK OF AGE (FIA.ver)",
-      "channel": "F.I.A",
-      "duration": "4:35",
+      "videoId": "OAzCnbWPWzY",
+      "title": "내주님같은분없네-수영로교회  금요철야 2015년 3월20일 Jesus' Way",
+      "channel": "Jesus' Way Ministry",
+      "duration": "4:58",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "JfNcy66pemg",
-      "title": "13 내 주 같은 분 없네 /14 이 땅의 오직 (Official Lyrics)  | 어노인팅 2집",
-      "channel": "ANOINTING",
-      "duration": "7:58",
-      "tag": "워십·라이브"
     }
   ],
   "80-4": [
-    {
-      "videoId": "PkRjHApkL4E",
-      "title": "* 여의도순복음교회 5부 임마누엘성가대 헌금송 - 주님을 따르리",
-      "channel": "Immanuel Choir",
-      "duration": "3:42",
-      "tag": "대표 찬양"
-    },
     {
       "videoId": "uyOITu3GGEE",
       "title": "Anywhere I go (부제:주님을 따르리) I 데이빗밴드 Build the Church Live Album",
       "channel": "데이빗밴드 Daybeatband",
       "duration": "5:40",
-      "tag": "워십·라이브"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "YEOUjxRom3I",
-      "title": "주님을 따르리 (Follow Me) MR (Music Recorded)",
-      "channel": "페이스 피아노 (FAITH PIANO)",
-      "duration": "5:03",
-      "tag": "반주·MR"
+      "videoId": "cRexPkL6IpI",
+      "title": "주님을 따르리_I will follow the Lord",
+      "channel": "Jubilee Entertainment",
+      "duration": "4:52",
+      "tag": "은혜 찬양"
     }
   ],
   "81-1": [
-    {
-      "videoId": "RGJx-HUutbQ",
-      "title": "04 주님의 사랑이 나를 붙드시네 (official) | 어노인팅예배캠프2024",
-      "channel": "ANOINTING",
-      "duration": "7:03",
-      "tag": "대표 찬양"
-    },
     {
       "videoId": "CuEKj_mz-YA",
       "title": "[합창] 물 위를 걷는 자(조영준작곡, 홍지열편곡) / 주님 나를 부르시니",
       "channel": "홀리프레이즈",
       "duration": "3:58",
-      "tag": "은혜 찬양"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "zXFe1DPpECU",
-      "title": "물위를 걷는자 피아노 mr 조영준/arryBy홍지열 악보 가사|주님나를 부르시니 피아노반주 #음원 #반주",
-      "channel": "sanco;SATB 파트연습실",
-      "duration": "3:59",
-      "tag": "반주·MR"
+      "videoId": "2eKoZYeVqeo",
+      "title": "[악보&찬양]  '물 위를 걷는 자'  (조영준 曲, 시와그림 )",
+      "channel": "흰구름머무는곳",
+      "duration": "5:24",
+      "tag": "은혜 찬양"
     }
   ],
   "81-2": [
@@ -6918,47 +6260,47 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "82-1": [
     {
+      "videoId": "0gbxutEDm0M",
+      "title": "주님은 아시네 King Of Majesty | 제이어스 J-US | Live Worship [The Beginning]",
+      "channel": "J-US Ministry",
+      "duration": "3:49",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "K0ZyWwMMoDI",
       "title": "11 주님은 아시네 (Official Video) ㅣ 어노인팅예배캠프2022 #Chapter2",
       "channel": "ANOINTING",
       "duration": "5:05",
-      "tag": "대표 찬양"
+      "tag": "워십·라이브"
     },
     {
-      "videoId": "Sq6HyyRqFZI",
-      "title": "16 주님은 아시네(Official Lyrics) | WLC2005",
-      "channel": "ANOINTING",
-      "duration": "4:12",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "e89OxBaIcBM",
-      "title": "주님은 아시네(Inst) l 리바이벌 미니스트리 l CCM Inst",
-      "channel": "리바이벌 미니스트리 Revival Ministry",
-      "duration": "4:51",
+      "videoId": "tlVjy2zTPX8",
+      "title": "주님은 아시네 (King of Majesty) | CCM Piano Cover (악보) | 어노인팅",
+      "channel": "Jedidiah여디디야 피아노",
+      "duration": "5:00",
       "tag": "반주·MR"
     }
   ],
   "82-2": [
     {
-      "videoId": "Lhax7Zwxv5I",
-      "title": "F.I.A LIVE WORSHIP - 주님과 같이 (피아버전) | There Is None Like You (FIA.ver)",
-      "channel": "F.I.A",
-      "duration": "4:18",
+      "videoId": "Uz9xvo_fmfs",
+      "title": "[골방라이브] 김상진 - 주님과 같이 ( There is none like you )",
+      "channel": "달빛마을 (Moonlight Village)",
+      "duration": "5:20",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "GbqoZDvgzHE",
-      "title": "주님과같이-경배와찬양",
-      "channel": "나의찬양 내노래",
-      "duration": "3:04",
-      "tag": "은혜 찬양"
+      "videoId": "ZZSU5J66qq4",
+      "title": "주님과 같이/주님은 내 호흡 There is none like you/Breathe | 제이어스 J-US | WorshipRoom",
+      "channel": "J-US Ministry",
+      "duration": "6:46",
+      "tag": "워십·라이브"
     },
     {
-      "videoId": "IKNEJx_IRpI",
-      "title": "피아노MR/ 주님과 같이 G Key MR/ There is None like You Track ㅡ 보컬 솔로를 위한 찬양 반주 (가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "4:03",
+      "videoId": "QcNlQJRUncU",
+      "title": "주님과 같이 (There is none like you) - 헤븐피아노 실전 반주악보 6집 수록곡/ CCM 피아노 반주 악보는 헤븐피아노",
+      "channel": "헤븐피아노_HeavenPiano",
+      "duration": "3:01",
       "tag": "반주·MR"
     }
   ],
@@ -6976,13 +6318,6 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "Beecompany 비컴퍼니",
       "duration": "4:02",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "UQfRU9ZRtP4",
-      "title": "[MR] 주님은 산 같아서MR | By 아이노스 | 고음질 피아노반주 | 가사포함",
-      "channel": "아이노스 (Ainos)",
-      "duration": "4:57",
-      "tag": "반주·MR"
     }
   ],
   "82-4": [
@@ -6994,11 +6329,11 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "jq-A3_IDiko",
-      "title": "주님의 시선 by 김종섭 [작사, 작곡 이권희] 주의 생각 우주에 가득하니",
-      "channel": "Hi music 이권희",
-      "duration": "4:03",
-      "tag": "은혜 찬양"
+      "videoId": "qq3sloi-hL8",
+      "title": "[월드비전 x 예람투어 in SEOUL] 주님의 시선 Wait On You | 예람워십",
+      "channel": "YERAM WORSHIP [편곡자 NAM D]",
+      "duration": "6:37",
+      "tag": "워십·라이브"
     },
     {
       "videoId": "yaGVYU8jntg",
@@ -7038,20 +6373,6 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "gsoh1130",
       "duration": "2:33",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "VAjkaePhTf8",
-      "title": "우리는 모두 다 주님의 증인",
-      "channel": "하와이행복한교회 찬양 (이남수 목사)",
-      "duration": "3:07",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "zKYyEFOLoak",
-      "title": "[찬양MR] 주님의 증인",
-      "channel": "윤슬의 찬양MR",
-      "duration": "2:30",
-      "tag": "반주·MR"
     }
   ],
   "83-3": [
@@ -7102,41 +6423,27 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "QCC2IGPyPck",
-      "title": "/CCM/생활성가/ 주님의 숲 (Cover by 노래해주리♪)",
-      "channel": "노래해주리 JooriSong",
-      "duration": "4:08",
+      "videoId": "lFWfWN9lP10",
+      "title": "주님의 숲  by. 사랑이야기 [CCM]",
+      "channel": "격공",
+      "duration": "4:14",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "1ID8twJUCeA",
-      "title": "주님의 숲 mr",
-      "channel": "부계정",
-      "duration": "4:35",
-      "tag": "반주·MR"
     }
   ],
   "84-2": [
     {
-      "videoId": "QaWi9n-62CI",
-      "title": "주님의 아파하심으로  ** 소프라노 최정원",
-      "channel": "[소프라노 최정원 찬양 OFFICIAL] ",
-      "duration": "5:29",
+      "videoId": "rZaW9eupCoo",
+      "title": "[악보&찬양]  '주님을 예배하는 것'  (주민정 曲, 제이어스 J-US)",
+      "channel": "흰구름머무는곳",
+      "duration": "5:22",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "op4kI-QipHA",
-      "title": "주님의 아파하심으로 - 소리엘",
-      "channel": "구속사 _ OTNT옽늩",
-      "duration": "5:13",
-      "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "zRhLpPs6vfw",
-      "title": "[사순절 찬양]주님의 아파하심으로 피아노 반주 악보 & MR(F, G, A key) [AmazingPiano]",
-      "channel": "어메이징피아노",
-      "duration": "3:28",
-      "tag": "반주·MR"
+      "videoId": "tJNAg7b91Eg",
+      "title": "주님을 예배하는 것(My Only Hope) | 제이어스 J-US | Live Worship",
+      "channel": "J-US Ministry",
+      "duration": "5:20",
+      "tag": "워십·라이브"
     }
   ],
   "84-3": [
@@ -7233,24 +6540,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "85-3": [
     {
+      "videoId": "nRP4lxWo2bU",
+      "title": "[악보 찬양] 주만 의지해 (의지했던 모든 것 변해가고)",
+      "channel": "남교회 MasanNamChurch",
+      "duration": "4:48",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "Dy82rJfUvNQ",
       "title": "주만 의지해 - 마커스워십 (Official) | Trust Him",
       "channel": "MARKERS WORSHIP",
       "duration": "6:00",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "W23xPsLysaU",
-      "title": "주만 의지해 Trust Him - 예람워십",
-      "channel": "YERAM WORSHIP [편곡자 NAM D]",
-      "duration": "5:09",
       "tag": "워십·라이브"
     },
     {
-      "videoId": "kLhF5N9eJaA",
-      "title": "피아노MR/ 주만 의지해 A Key MR/ Trust Him Piano MR ㅡ 보컬 솔로를 위한 찬양 MR(가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "4:53",
+      "videoId": "Ce2TNn8D9dk",
+      "title": "주만 의지해 MR/INST ㅣ기도음악ㅣ마커스워십ver.",
+      "channel": "감사가넘치는교회",
+      "duration": "6:24",
       "tag": "반주·MR"
     }
   ],
@@ -7272,25 +6579,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "86-2": [
     {
-      "videoId": "uUWqzbWznhc",
-      "title": "주와 함께 살아가야 해 We Must Live With The Lord",
-      "channel": "어노인팅 Anointing - Topic",
-      "duration": "4:52",
+      "videoId": "RvMDOo7EIbQ",
+      "title": "13_주와 함께 가리라 / 14_어린양을 따르리 (Official Lyrics) | 어노인팅예배캠프2015",
+      "channel": "ANOINTING",
+      "duration": "12:00",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "Q6H1JA9rsbs",
-      "title": "19 주와 함께 살아가야 해 (official) | 어노인팅예배캠프2024",
-      "channel": "ANOINTING",
-      "duration": "6:04",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "ikKHdn5hv9o",
-      "title": "[찬양MR] 주와 함께 가리라",
-      "channel": "윤슬의 찬양MR",
-      "duration": "5:09",
-      "tag": "반주·MR"
+      "videoId": "D8ADZTsI8OU",
+      "title": "주와 함께 가리라 20230226 광주교회 주일찬양",
+      "channel": "Sound of LIFE",
+      "duration": "5:12",
+      "tag": "은혜 찬양"
     }
   ],
   "86-3": [
@@ -7341,25 +6641,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "87-1": [
     {
-      "videoId": "Mteo0S_vNkA",
-      "title": "주의 나라가 임할 때 When His Kingdom Comes | 예람워십",
-      "channel": "YERAM WORSHIP [편곡자 NAM D]",
-      "duration": "5:18",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "7I824TYwTGc",
       "title": "주의 나라 세우소서",
       "channel": "마커스워십 Markers Worship - Topic",
       "duration": "5:04",
-      "tag": "워십·라이브"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "-8Rq_HQEDhg",
-      "title": "그리스도의 계절 + 주의 나라 세우소서 MR 가사",
-      "channel": "새울산 조이풀 중창단",
-      "duration": "6:40",
-      "tag": "반주·MR"
+      "videoId": "-EJuwFqBSvM",
+      "title": "(분당우리교회 교역자) - 주의 나라 세우소서 ♫",
+      "channel": "EJ 행복한사역 (EJ Happy Ministry)",
+      "duration": "4:16",
+      "tag": "은혜 찬양"
     }
   ],
   "87-2": [
@@ -7387,25 +6680,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "87-3": [
     {
-      "videoId": "mhWK9pcXbqQ",
-      "title": "[골방라이브] 주의 도를 버리고 (성령의 불로)",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "5:02",
+      "videoId": "Ooe3h5k4Oa8",
+      "title": "주의 도를 by 김정석",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "5:36",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "N0yDrUCYEi4",
-      "title": "[온누리워십] 주의 도를 버리고",
-      "channel": "온누리워십",
-      "duration": "4:20",
+      "videoId": "w822qGiC7nk",
+      "title": "마커스워십 - 주의 도를 Purify my heart (심종호 인도)",
+      "channel": "MARKERS WORSHIP",
+      "duration": "7:31",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "W3QnyFZbgzg",
-      "title": "주의 도를 버리고(성령의 불로) CCM 피아노 반주법",
-      "channel": "반주하는 Samuel Park",
-      "duration": "4:13",
-      "tag": "반주·MR"
     }
   ],
   "88-1": [
@@ -7456,10 +6742,10 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "88-3": [
     {
-      "videoId": "U2jogM783JY",
-      "title": "마커스워십 - 아침에 주의 인자하심을 (소진영 인도) Psalm 92",
-      "channel": "MARKERS WORSHIP",
-      "duration": "6:25",
+      "videoId": "dge4RJQY-LU",
+      "title": "주의 선하심과 인자하심을",
+      "channel": "주리 - Topic",
+      "duration": "5:25",
       "tag": "대표 찬양"
     },
     {
@@ -7518,56 +6804,49 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "89-2": [
     {
-      "videoId": "c2thCaVZNsA",
-      "title": "주의 옷자락 만지며 (가사)- LAMP (CCM)",
-      "channel": "Soo-Kyung Kim",
-      "duration": "5:08",
+      "videoId": "veCyU0oUa2c",
+      "title": "[작은등불] 주 발 앞에 무릎 꿇고 (주의 옷자락 만지며) / by 신선미",
+      "channel": "작은등불",
+      "duration": "4:25",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "MpKbK7P1hkM",
-      "title": "07 주의 옷자락 만지며  (Official Lyrics)| 어노인팅예배캠프2014",
-      "channel": "ANOINTING",
-      "duration": "10:58",
+      "videoId": "V5E2t4qutFo",
+      "title": "[2014 온누리워십 라이브] 주발앞에 무릎꿇고 (2014 Onnuri Worship)",
+      "channel": "CGN",
+      "duration": "5:53",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "v2u7o80owmM",
-      "title": "[MR] LAMP - 주의 옷자락 만지며 with 가사",
-      "channel": "윤예배",
-      "duration": "5:08",
-      "tag": "반주·MR"
     }
   ],
   "89-3": [
     {
-      "videoId": "dcCXRBhz0L4",
-      "title": "[CCM 커버&화음] 주 은혜임을 - 마커스(Cover.by.To.Ministry)",
-      "channel": "To. Ministry 투 미니스트리",
-      "duration": "4:31",
+      "videoId": "TSAI54Yz-9U",
+      "title": "주 은혜임을 - 정선경/소진영",
+      "channel": "리빙 올리브",
+      "duration": "4:06",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "AgzMxtC8YL0",
-      "title": "주 은혜임을 - 심종호 인도 | 마커스워십 | Living in Your grace",
+      "videoId": "7kuBu5Qa3PA",
+      "title": "주 은혜임을 - 소진영 인도 | 마커스워십 | Living in Your grace",
       "channel": "MARKERS WORSHIP",
-      "duration": "5:52",
+      "duration": "9:00",
       "tag": "워십·라이브"
     },
     {
-      "videoId": "Qtbj1nUFCeA",
-      "title": "[찬양 MR] 주 은혜임을(마커스) F Key / 주 은혜임을 반주  (가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "4:11",
+      "videoId": "rD9sjBBzFiQ",
+      "title": "[찬양MR] 주 은혜임을 ( 주 나의 모습 보네 )",
+      "channel": "윤슬의 찬양MR",
+      "duration": "3:42",
       "tag": "반주·MR"
     }
   ],
   "89-4": [
     {
-      "videoId": "uWGEr398UN4",
-      "title": "02 주의 이름 높이며 (Official) | 어노인팅예배캠프2018",
-      "channel": "ANOINTING",
-      "duration": "5:03",
+      "videoId": "11dXtAT_CO8",
+      "title": "#104 주의 이름 높이며 주를 찬양하나이다 - The name of the LORD is high",
+      "channel": "WORSHIP ALWAYS",
+      "duration": "3:08",
       "tag": "대표 찬양"
     },
     {
@@ -7578,10 +6857,10 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "QaZcQERTxIQ",
-      "title": "[샬롬 My Dear] 주의 이름 높이며_제이어스 Ver.MR (가사포함) #찬양mr",
-      "channel": "Shalom My Dear 샬롬마이디어",
-      "duration": "4:08",
+      "videoId": "YkYD1CKwnYo",
+      "title": "주의 이름 높이며 (Rhythm Section & Fill In) - 헤븐피아노 실전 반주악보 6집 수록곡/ Lord I Lift Your Name On High",
+      "channel": "헤븐피아노_HeavenPiano",
+      "duration": "1:46",
       "tag": "반주·MR"
     }
   ],
@@ -7626,25 +6905,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "90-3": [
     {
-      "videoId": "ZcgzXGWQndw",
-      "title": "[❣일상 속 한 곡 찬양❣] 주의 인자하심이 생명보다 | The Lord's love is more than life | 옹기장이, 글로리아중창단",
-      "channel": "abbapraise 아바프레이즈",
-      "duration": "3:48",
+      "videoId": "pBjGMt4TWBA",
+      "title": "주님 한분만으로 + 주의 인자하심이 생명보다 나으므로  - 박지현 [17.05.26]",
+      "channel": "한성교회 Happy People",
+      "duration": "8:09",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "Id9imXR1Gfo",
-      "title": "12. 주의 인자하심이 (Official Lyrics) | 어노인팅 3집",
-      "channel": "ANOINTING",
-      "duration": "3:33",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "V93IDsOoSik",
-      "title": "주의 인자하심이 생명보다 – CCM Piano MR | Jung Jong Won",
-      "channel": "Jedidiah여디디야 피아노",
-      "duration": "4:19",
-      "tag": "반주·MR"
+      "videoId": "zqIJOhVlcfA",
+      "title": "찬양 편곡 / 주의 인자하심이 생명보다 나으므로 (숭실대 CCM 전공 앙상블 수업)",
+      "channel": "숭실대 CCM 앙상블",
+      "duration": "4:47",
+      "tag": "은혜 찬양"
     }
   ],
   "90-4": [
@@ -7672,18 +6944,25 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "91-1": [
     {
-      "videoId": "SnCwEboe1Oc",
-      "title": "주의 전에 나 서 있을 때 feat.주리 _트리니티 2014 워십어게인",
-      "channel": "갓피플 찬양",
-      "duration": "4:52",
+      "videoId": "_uEkfvEwMpk",
+      "title": "CTS기독교방송 - 주성민 목사의 찬양의기도 \"주의 이름 송축하리\"",
+      "channel": "JUTV2",
+      "duration": "7:23",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "O7asIEN1nlg",
-      "title": "주의 전에 나 서 있을 때",
-      "channel": "주리 - Topic",
-      "duration": "4:49",
+      "videoId": "D5o6i41USwI",
+      "title": "주의 이름 송축하리",
+      "channel": "사랑의교회",
+      "duration": "4:15",
       "tag": "은혜 찬양"
+    },
+    {
+      "videoId": "LqaJTAmfTRQ",
+      "title": "#예배를 위한 CCM 반주&연주곡집 #주의 이름 송축하리 #예배 반주를 위한 피아노 3단 악보",
+      "channel": "음악세계",
+      "duration": "1:56",
+      "tag": "반주·MR"
     }
   ],
   "91-2": [
@@ -7757,24 +7036,24 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "92-1": [
     {
-      "videoId": "2nFmqhrLFOo",
-      "title": "찬양하세",
-      "channel": "마커스워십 Markers Worship - Topic",
-      "duration": "2:53",
+      "videoId": "2h3NUvCikYo",
+      "title": "찬양하세 찬양하세 왕께 소리 높여 찬양드리세 (CCM 찬양듣기, 가사포함)",
+      "channel": "찬양의불꽃",
+      "duration": "3:25",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "s8d1rNH7wX8",
-      "title": "우리를 죄에서 구하시려 / 찬양하세 - 예람워십 | 부산시부활절연합예배 | Glory to Jesus He Saves / Come let us sing",
-      "channel": "YERAM WORSHIP [편곡자 NAM D]",
-      "duration": "5:23",
+      "videoId": "zpOif_y_qzw",
+      "title": "찬양하세 찬양하세 PPT 찬양동영상(전하세 예수5집)(올네이션스 경배와 찬양 All Nations Worship & Praise)",
+      "channel": "남양주수동은혜교회",
+      "duration": "4:24",
       "tag": "워십·라이브"
     },
     {
-      "videoId": "m6E_FP5Gadk",
-      "title": "[율다우 반주] 찬양하세 피아노 반주 엠알 MR",
-      "channel": "율다우CCM",
-      "duration": "3:05",
+      "videoId": "0FrmzTmTsMo",
+      "title": "찬양하세 (Come let us sing) -  헤븐피아노 실전 반주악보 6집 수록곡/ CCM 피아노 반주 악보는 헤븐피아노 (www.heavenpiano.com)",
+      "channel": "헤븐피아노_HeavenPiano",
+      "duration": "1:13",
       "tag": "반주·MR"
     }
   ],
@@ -7803,25 +7082,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "92-3": [
     {
+      "videoId": "G87_IA4cEKw",
+      "title": "창조의 아버지 PPT 찬양동영상(전하세 예수 12집)(올네이션스 경배와 찬양 All Nations Worship & Praise)",
+      "channel": "남양주수동은혜교회",
+      "duration": "4:08",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "GQIpjl5BMgM",
       "title": "창조의 아버지-사랑의교회",
       "channel": "사랑의교회",
       "duration": "4:42",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "TUrx5F71_v0",
-      "title": "[예수전도단 화요모임] 창조의 아버지 LET YOUR GLORY FALL",
-      "channel": "예수전도단 화요모임 YWAM Worship Korea",
-      "duration": "9:40",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "W0VPsESxbtQ",
-      "title": "[찬양MR] 창조의 아버지 MR | Worship Piano Accompaniment/ Piano Accompaniment / CCM Instrumental",
-      "channel": "HMPC Praise",
-      "duration": "3:37",
-      "tag": "반주·MR"
+      "tag": "은혜 찬양"
     }
   ],
   "93-1": [
@@ -7838,58 +7110,44 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "ANOINTING",
       "duration": "7:00",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "IAHQuzPOxv8",
-      "title": "채우소서 (내 영이 주를 구하고 내 맘이 주를 향하네) || 피아노로 듣는 찬양 / Worship Piano",
-      "channel": "매일의 호흡 Daily Breath",
-      "duration": "5:03",
-      "tag": "반주·MR"
     }
   ],
   "93-2": [
+    {
+      "videoId": "rJanHSJwSo8",
+      "title": "[처음과나중] SongStory_처음과나중(The beginning and The end)",
+      "channel": "예수전도단 화요모임 YWAM Worship Korea",
+      "duration": "2:11",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "2yQKZnSBQBA",
       "title": "[처음과 나중] Track1_나의 눈 열어(Open My Eyes) / 예수전도단 서울화요모임",
       "channel": "예수전도단 화요모임 YWAM Worship Korea",
       "duration": "8:16",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "Tb_U5DNpeMI",
-      "title": "[처음과 나중] Track7_주는 이 도시의 주(God Of This City) / 예수전도단 서울화요모임",
-      "channel": "예수전도단 화요모임 YWAM Worship Korea",
-      "duration": "6:46",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "XQ9MLt2C-9o",
-      "title": "[반주/가사] 처음과 나중(The Begining and the End) - 예수전도단 서울화요모임🎤 | MR | Instrumental",
-      "channel": "GALPY MUSIC - 갈피 뮤직",
-      "duration": "7:41",
-      "tag": "반주·MR"
     }
   ],
   "93-3": [
+    {
+      "videoId": "285nWZYxa_Q",
+      "title": "천번을 불러도 by 주리 JURI [Produced 이권희]",
+      "channel": "Hi music 이권희",
+      "duration": "4:01",
+      "tag": "대표 찬양"
+    },
     {
       "videoId": "WrwxD2o5hCg",
       "title": "천 번을 불러도  ** 소프라노 최정원",
       "channel": "[소프라노 최정원 찬양 OFFICIAL] ",
       "duration": "4:24",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "j5Z9ZCuOmTM",
-      "title": "천번을 불러도 - 주리",
-      "channel": "100만 크리스천이 사랑하는 CCM 전문채널",
-      "duration": "3:59",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "WJcLd3zkEpk",
-      "title": "[MR] 천 번을 불러도 (I have called a thousand times, but) | 가사 영상(Lyric Video)",
-      "channel": "RAMP W",
-      "duration": "3:59",
+      "videoId": "X79G4v80U_U",
+      "title": "천번을 불러도[뮤비+MR]",
+      "channel": "최용원",
+      "duration": "4:01",
       "tag": "반주·MR"
     }
   ],
@@ -7987,116 +7245,102 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "94-4": [
     {
-      "videoId": "MP1cyD7Y_0w",
-      "title": "[골방라이브] - 충만",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "4:21",
-      "tag": "대표 찬양"
-    },
-    {
       "videoId": "rMflpTyb97U",
       "title": "F.I.A - 충만 (피아버전) | Filled (FIA.ver)",
       "channel": "F.I.A",
       "duration": "4:11",
-      "tag": "은혜 찬양"
+      "tag": "대표 찬양"
     },
     {
-      "videoId": "0cx_vbKstis",
-      "title": "[MR] 충만",
-      "channel": "CCM 반주와 가사",
-      "duration": "4:10",
+      "videoId": "feHJe8uG0eA",
+      "title": "🎶난 예수로 예수로 예수로 충만하네❤️ 충만 / 이세준 👉 찬양테이블",
+      "channel": "CGN SOON",
+      "duration": "2:51",
+      "tag": "워십·라이브"
+    },
+    {
+      "videoId": "ojowKRCa8SE",
+      "title": "[반주 MR]충만 F키 (Live worship) 62 bpm | | Filled",
+      "channel": "낮춘음피아노",
+      "duration": "3:44",
       "tag": "반주·MR"
     }
   ],
   "95-1": [
     {
+      "videoId": "YEuuN_5stFY",
+      "title": "Our GOD 크신 내 주님ㅣNameless Camp (ENG POR SPA SUBS)",
+      "channel": "Team Luke Worship [팀룩워십]",
+      "duration": "4:38",
+      "tag": "대표 찬양"
+    },
+    {
       "videoId": "TzTqKkWcSVM",
       "title": "03 크신 내 주님 (Official Lyrics) | 어노인팅예배캠프2018",
       "channel": "ANOINTING",
       "duration": "5:57",
-      "tag": "대표 찬양"
-    },
-    {
-      "videoId": "uqFpwMzKZ1c",
-      "title": "03 크신 내 주님 (Official) | 어노인팅예배캠프2018",
-      "channel": "ANOINTING",
-      "duration": "6:07",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "tWCV9u33fu8",
-      "title": "🎈크신 내 주님/복음. 찬송가👌Karaoke ,노래방, 악보.가사 🤷‍♂️MR ,songs with lyrics",
-      "channel": "윤카라(Yoonkara)",
-      "duration": "5:02",
-      "tag": "반주·MR"
     }
   ],
   "95-2": [
     {
-      "videoId": "-ahxDLmIr1A",
-      "title": "[악보&찬양] '파송의 노래'   고형원 曲, 예수전도단 찬양",
-      "channel": "흰구름머무는곳",
-      "duration": "6:31",
+      "videoId": "RWwxdmuWC78",
+      "title": "파송의노래 ||너의가는길에 주의평강 있으리||#소프라노임청화",
+      "channel": "임청화티브이tv",
+      "duration": "4:06",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "SrOOk0MpZyU",
-      "title": "Manna Live [만나라이브] | 파송의 노래(A Song of Commission)",
-      "channel": "Manna [만나]",
-      "duration": "4:07",
-      "tag": "워십·라이브"
+      "videoId": "dP68y-5tSq8",
+      "title": "파송의 노래 - 고형원 인도, 부흥한국 Sending Songㅣ2017 부흥 20주년 콘서트",
+      "channel": "고형원의노래공방 SongStudio KOH",
+      "duration": "4:41",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "UF2-S5pZVqw",
-      "title": "[파송의 노래] 성가반주 (가사포함)",
-      "channel": "볼라 피아노",
-      "duration": "5:37",
+      "videoId": "R0MfNQ1y6oo",
+      "title": "[파송의 노래]라고 쓰고, [축복송]이라 읽는다. (너의 가는 길에 주의 평강있으리) - 헤븐피아노 실전 반주악보 5집 수록곡/ CCM 코드 반주",
+      "channel": "헤븐피아노_HeavenPiano",
+      "duration": "4:16",
       "tag": "반주·MR"
     }
   ],
   "95-3": [
     {
-      "videoId": "UcDRHqXZS-4",
-      "title": "평화의 노래 I 소리엘 지명현",
-      "channel": "소리엘 지명현 SORIEL",
-      "duration": "4:13",
+      "videoId": "t2WcVsYDHT8",
+      "title": "평화의 노래 - 노문환 160422 반야월교회 CTS WEEK 헌신예배",
+      "channel": "반야월교회",
+      "duration": "4:59",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "bdabaKqY2y0",
-      "title": "평화의 노래",
-      "channel": "Soriel - Topic",
-      "duration": "3:31",
+      "videoId": "tFtnbDYhQaI",
+      "title": "평화의 노래 (나 어느날 괴로워서..)",
+      "channel": "Kyle Park",
+      "duration": "4:17",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "ZdIXZIC-Dm4",
-      "title": "평화의 노래 MR",
-      "channel": "Tommy blaise young Kim",
-      "duration": "4:12",
-      "tag": "반주·MR"
     }
   ],
   "95-4": [
     {
-      "videoId": "ejhDbsoRqDI",
-      "title": "12 풀은 마르고 (Official Lyrics) | 어노인팅 6집",
-      "channel": "ANOINTING",
-      "duration": "5:39",
+      "videoId": "pWv41AS52po",
+      "title": "에레즈2집 [풀은 마르고 꽃은 시드나] 뮤직비디오!",
+      "channel": "안서경",
+      "duration": "5:47",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "pE37486bH0s",
-      "title": "풀은 마르고 (Live)",
-      "channel": "GIFTED - Topic",
-      "duration": "4:34",
-      "tag": "워십·라이브"
+      "videoId": "PgVN3tAMjCc",
+      "title": "[CCM커버]풀은 마르고 꽃은 시드나 - Cover by Sound of PRAISE",
+      "channel": "사오프 Sound of PRAISE",
+      "duration": "5:31",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "QhIX7-vPeOs",
-      "title": "풀은 마르고 MR/INSTㅣ마커스워십ver.",
-      "channel": "감사가넘치는교회",
-      "duration": "4:46",
+      "videoId": "3JG8hPTxRYU",
+      "title": "마커스워십 - 풀은 마르고 (Piano / 정지영 연주)",
+      "channel": "MARKERS WORSHIP",
+      "duration": "6:37",
       "tag": "반주·MR"
     }
   ],
@@ -8107,13 +7351,6 @@ export const CCM_YOUTUBE_LINKS = {
       "channel": "ANOINTING",
       "duration": "5:08",
       "tag": "대표 찬양"
-    },
-    {
-      "videoId": "uLQJucLLpbo",
-      "title": "07 하나님 날 위해 (Official Lyrics) | 어노인팅 8집",
-      "channel": "ANOINTING",
-      "duration": "3:08",
-      "tag": "워십·라이브"
     }
   ],
   "96-2": [
@@ -8148,10 +7385,10 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "sD6djYZ3CQk",
-      "title": "빛나라 [김석균성가합창곡집2] 21. 하나님만이 해답입니다(arr.백종현) -합창",
-      "channel": "빛나라TV",
-      "duration": "4:28",
+      "videoId": "OZ5rsH4_cXY",
+      "title": "[MV] 유은성 - 하나님만이",
+      "channel": "미디어스코프Mediascope",
+      "duration": "4:50",
       "tag": "은혜 찬양"
     }
   ],
@@ -8272,25 +7509,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "98-2": [
     {
-      "videoId": "Yxl4BzGEDPQ",
-      "title": "하나님의 은혜",
-      "channel": "Jong Ho Park - Topic",
-      "duration": "5:14",
+      "videoId": "uRsorIufY4s",
+      "title": "하나님의 은혜 by 소리엘  \"The Grace of God\" (ENG SUB)",
+      "channel": "Beecompany 비컴퍼니",
+      "duration": "5:30",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "GQZepNyky6E",
-      "title": "[가사비디오] 하나님의 은혜 by 소리엘",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "5:27",
+      "videoId": "K0Tf0U4fe6E",
+      "title": "하나님의 은혜 - 박종호 vol.9",
+      "channel": "박종호 TV",
+      "duration": "5:13",
       "tag": "은혜 찬양"
-    },
-    {
-      "videoId": "rFFQFSq0PRo",
-      "title": "피아노MR / 하나님의 은혜 D Key /나를 지으신 이가 하나님 반주 -  보컬 솔로를 위한 피아노 찬양 MR(가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "6:04",
-      "tag": "반주·MR"
     }
   ],
   "98-3": [
@@ -8456,25 +7686,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "100-2": [
     {
-      "videoId": "TA0qBWcDwZU",
-      "title": "하나님의 세계 - WAYHOME (Official Audio)",
-      "channel": "WAYHOME",
-      "duration": "4:34",
+      "videoId": "nUTvfKu7q3c",
+      "title": "WELOVE - 하나님의 세계 (with 홍이삭)",
+      "channel": "WELOVE CREATIVE TEAM",
+      "duration": "4:16",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "AMMSKHJC8OU",
-      "title": "하나님의 세계 The World My Lord Resides | 예람워십",
-      "channel": "YERAM WORSHIP [편곡자 NAM D]",
-      "duration": "3:58",
+      "videoId": "K9caQYMhaC4",
+      "title": "‘하나님의 세계’ by 홍이삭 (Worship Insight: Rushing Water #016)",
+      "channel": "Kingdomstation by FRETOE",
+      "duration": "3:57",
       "tag": "워십·라이브"
-    },
-    {
-      "videoId": "wfG-x9GPeV4",
-      "title": "피아노MR /하나님의 세계(홍이삭) C Key MR / 반주 - 여자 보컬 솔로를 위한 피아노 MR(가사자막)",
-      "channel": "Worship Flow 워십플로우",
-      "duration": "3:47",
-      "tag": "반주·MR"
     }
   ],
   "100-3": [
@@ -8502,56 +7725,49 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "100-4": [
     {
-      "videoId": "83Gu_WqbGIg",
-      "title": "한 사람 | Isaiah6tyOne Conference 2020 | Live | 아이자야 씩스티원",
-      "channel": "아이자야씩스티원 Isaiah6tyOne",
-      "duration": "6:25",
+      "videoId": "46EampIZ-FA",
+      "title": "한사람 - 손경민, 김정희",
+      "channel": "손경민 김정희Son Kyungmin Official",
+      "duration": "4:47",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "wojWXj5RFcw",
-      "title": "[골방라이브] 짐니 - 한사람 (He knows well)",
-      "channel": "달빛마을 (Moonlight Village)",
-      "duration": "5:06",
-      "tag": "워십·라이브"
-    },
-    {
-      "videoId": "18b-7IAOKuI",
-      "title": "한 사람 - 아이노스 MR 가사",
-      "channel": "새울산 조이풀 중창단",
-      "duration": "4:04",
-      "tag": "반주·MR"
+      "videoId": "Nx-fUDzEYJM",
+      "title": "한 사람 4부 성가합창 - 손경민 성가음반",
+      "channel": "손경민성가음반 Soli Deo gloria",
+      "duration": "4:56",
+      "tag": "은혜 찬양"
     }
   ],
   "101-1": [
     {
-      "videoId": "sF6wGi6oh84",
-      "title": "항해자 by 시와그림",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "5:21",
+      "videoId": "_B0G3W-SJbo",
+      "title": "[ UncleYoungber ] 항해자_바리톤 김영재",
+      "channel": "UncleYoungber [엉클영버]",
+      "duration": "6:04",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "P8QVXIckr1w",
-      "title": "F.I.A LIVE WORSHIP - 항해자 (피아버전) | Navigator (FIA.ver)",
-      "channel": "F.I.A",
-      "duration": "6:41",
-      "tag": "워십·라이브"
+      "videoId": "zk4ntEY7-O4",
+      "title": "항해자,  2025.04.27,  선한목자교회 할렐루야 찬양대,  지휘 신은혜 집사",
+      "channel": "선한목자교회 할렐루야 찬양대",
+      "duration": "4:50",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "DdjA35MZNSo",
-      "title": "[샬롬 My Dear] 항해자_시와 그림 Ver.MR (가사포함)",
-      "channel": "Shalom My Dear 샬롬마이디어",
+      "videoId": "z-iWJuWpT3Q",
+      "title": "[MR] 시와그림 - 항해자 with 가사",
+      "channel": "윤예배",
       "duration": "5:15",
       "tag": "반주·MR"
     }
   ],
   "101-2": [
     {
-      "videoId": "_nLgCzP6Rvs",
-      "title": "[크크므] 해 뜨는 데부터 - 키모키모킴 | 날씨가 다 했다☀️ | 신두리해안사구 | ccm 커버 |",
-      "channel": "키모키모킴 Official",
-      "duration": "2:26",
+      "videoId": "LvfSMit7kJ0",
+      "title": "[어노인팅 예배캠프 2015] 12_해가 뜨는 데부터 (Official Lyrics)",
+      "channel": "ANOINTING",
+      "duration": "8:26",
       "tag": "대표 찬양"
     },
     {
@@ -8562,33 +7778,33 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "CQyR88KUBYM",
-      "title": "[CCM피아노] 손을 높이 들고 + 해 뜨는 데 부터 피아노 반주 - YS MUSIC",
-      "channel": "YS MUSIC",
-      "duration": "2:48",
+      "videoId": "_uxwYwTBjks",
+      "title": "[How to Play] 해가 뜨는 데부터 / 어노인팅 예배캠프 2015 / 메인건반",
+      "channel": "진실한피아노",
+      "duration": "8:25",
       "tag": "반주·MR"
     }
   ],
   "101-3": [
     {
-      "videoId": "tqvaGtNJMo8",
-      "title": "행복 -아이빅밴드(IBIG BAND),지선 (JI SUN)",
-      "channel": "손경민 김정희Son Kyungmin Official",
-      "duration": "4:46",
+      "videoId": "GW0a-2iK6eI",
+      "title": "행복 (화려하지 않아도 정결하게 사는 삶) | 박하루",
+      "channel": "박하대디 워쉽",
+      "duration": "4:35",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "LCscWAAg-lg",
-      "title": "행복 - 손경민(작사,작곡자) 목사, 김정희",
-      "channel": "손경민 김정희Son Kyungmin Official",
-      "duration": "4:30",
+      "videoId": "X_fsGFDZE1o",
+      "title": "행복 -   화려하지 않아도 정결하게 사는 삶",
+      "channel": "하와이행복한교회 찬양 (이남수 목사)",
+      "duration": "4:16",
       "tag": "은혜 찬양"
     },
     {
-      "videoId": "m-rVZsvreGU",
-      "title": "행복 | CCM 피아노 반주 MR | 틀어놓고 부를 수 있는 특송 반주 C → D Key (가사)",
-      "channel": "바이블리피아노 Biblee Piano",
-      "duration": "3:18",
+      "videoId": "qHoJeF694G4",
+      "title": "[찬양MR] 행복 D ( 화려하지 않아도 )",
+      "channel": "윤슬의 찬양MR",
+      "duration": "4:09",
       "tag": "반주·MR"
     }
   ],
@@ -8617,18 +7833,18 @@ export const CCM_YOUTUBE_LINKS = {
   ],
   "102-1": [
     {
-      "videoId": "_Hr-v6LFMeM",
-      "title": "찬양 할렐루야 by 노상신",
-      "channel": "Beecompany 비컴퍼니",
-      "duration": "6:49",
+      "videoId": "q9Q3qzDlikw",
+      "title": "할렐루야 찬양 예수 (예수전도단 화요모임)",
+      "channel": "Faith Guide 더좋은소망",
+      "duration": "3:54",
       "tag": "대표 찬양"
     },
     {
-      "videoId": "deUq7pMTCqI",
-      "title": "09 찬양 할렐루야 (Official Lyrics) | 어노인팅예배캠프2018",
-      "channel": "ANOINTING",
-      "duration": "5:58",
-      "tag": "워십·라이브"
+      "videoId": "J22K6aXeGGE",
+      "title": "할렐루야 찬양 예수",
+      "channel": "Gloria TV",
+      "duration": "3:12",
+      "tag": "은혜 찬양"
     },
     {
       "videoId": "1vcrvJ0U_uY",
@@ -8670,17 +7886,17 @@ export const CCM_YOUTUBE_LINKS = {
       "tag": "대표 찬양"
     },
     {
-      "videoId": "sTYaUXHOtxs",
-      "title": "[나비워십] 희망의 노래 (어노인팅)",
-      "channel": "NaviWorship 나비워십",
-      "duration": "7:57",
-      "tag": "워십·라이브"
+      "videoId": "hiIo8MhKz04",
+      "title": "희망의 노래ㅣAnointing CLIP ㅣ24.0509",
+      "channel": "ANOINTING",
+      "duration": "4:29",
+      "tag": "은혜 찬양"
     },
     {
-      "videoId": "KggBI5YbcWc",
-      "title": "[샬롬 My Dear] 희망의 노래_어노인팅 Ver.MR (가사포함)",
-      "channel": "Shalom My Dear 샬롬마이디어",
-      "duration": "4:35",
+      "videoId": "GVmngG_rhRI",
+      "title": "[어노인팅_How To Play] 희망의 노래(Piano)",
+      "channel": "ANOINTING",
+      "duration": "4:53",
       "tag": "반주·MR"
     }
   ]

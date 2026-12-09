@@ -8,6 +8,7 @@ import { collection, onSnapshot, query, doc, setDoc, serverTimestamp } from 'fir
 import { UserContext } from '../context/UserContext';
 import {
   CCM_SCORES,
+  CCM_EXTRACTED_LYRICS,
   CCM_COLLECTION_PATH,
   normalizeCcmKey,
   findCcmMatch,
@@ -90,13 +91,15 @@ export default function GospelSongs() {
     return () => unsubscribe();
   }, []);
 
-  // 복음성가 v2 382곡 + 내장/사용자 등록 가사·음원·유튜브 병합
+  // 복음성가 v2 382곡 + 악보 추출 가사/사용자 등록 가사·음원·유튜브 병합
   const allSongs = useMemo(() => {
     return CCM_SCORES.map((item) => {
-      const matched = findCcmMatch(item.title, customCcms);
-      const customDoc = customCcms.find((c) => c.code === item.code) || matched;
-      const lyrics = matched?.lyrics || '';
-      const author = matched?.author || '';
+      const ext = CCM_EXTRACTED_LYRICS[item.code];
+      const customByCode = customCcms.find((c) => c.code === item.code);
+      const matched = customByCode || findCcmMatch(`${item.code} ${item.title}`, customCcms);
+      const customDoc = customByCode || matched;
+      const lyrics = (customByCode?.lyrics || matched?.lyrics || ext?.lyrics || '').trim();
+      const author = (customByCode?.author || matched?.author || ext?.author || '').trim();
 
       const customYoutubeLinks = (Array.isArray(customDoc?.youtubeLinks) ? customDoc.youtubeLinks : [])
         .map((t) => normalizeYouTubeTrack({ ...t, isCustom: true }, '직접 등록'))

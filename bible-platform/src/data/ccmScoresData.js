@@ -182,7 +182,7 @@ export const CCM_SCORES = [
   },
   {
     "code": "10-1",
-    "title": "나의 삶의 결의",
+    "title": "나의 삶의 결이",
     "scoreImage": "ccm-scores/10-1.webp"
   },
   {
@@ -627,12 +627,12 @@ export const CCM_SCORES = [
   },
   {
     "code": "32-3",
-    "title": "빛이 없어도",
+    "title": "빛 되신 주",
     "scoreImage": "ccm-scores/32-3.webp"
   },
   {
     "code": "32-4",
-    "title": "빛과소금",
+    "title": "빛이 없어도",
     "scoreImage": "ccm-scores/32-4.webp"
   },
   {
@@ -717,7 +717,7 @@ export const CCM_SCORES = [
   },
   {
     "code": "37-2",
-    "title": "사랑하셔서 오시였네",
+    "title": "사랑하셔서 오시었네",
     "scoreImage": "ccm-scores/37-2.webp"
   },
   {
@@ -1117,7 +1117,7 @@ export const CCM_SCORES = [
   },
   {
     "code": "60-2",
-    "title": "예수 기징 귀한 그 이름",
+    "title": "예수 가장 귀한 그 이름",
     "scoreImage": "ccm-scores/60-2.webp"
   },
   {
@@ -1132,7 +1132,7 @@ export const CCM_SCORES = [
   },
   {
     "code": "61-1",
-    "title": "예수, 늘 함께 계시네",
+    "title": "예수, 늘 함께 하시네",
     "scoreImage": "ccm-scores/61-1.webp"
   },
   {
@@ -1332,7 +1332,7 @@ export const CCM_SCORES = [
   },
   {
     "code": "71-3",
-    "title": "우리의 기도",
+    "title": "오늘 이 자리에 모인 우리",
     "scoreImage": "ccm-scores/71-3.webp"
   },
   {
@@ -1422,7 +1422,7 @@ export const CCM_SCORES = [
   },
   {
     "code": "77-1",
-    "title": "주 말씀 향하여",
+    "title": "하늘의 나는 새도",
     "scoreImage": "ccm-scores/77-1.webp"
   },
   {
@@ -1562,7 +1562,7 @@ export const CCM_SCORES = [
   },
   {
     "code": "84-2",
-    "title": "주님의 아파하심으로",
+    "title": "주님을 예배하는 것",
     "scoreImage": "ccm-scores/84-2.webp"
   },
   {
@@ -1652,7 +1652,7 @@ export const CCM_SCORES = [
   },
   {
     "code": "89-2",
-    "title": "주의 옷자락 만지며",
+    "title": "주 발 앞에 무릎 꿇고",
     "scoreImage": "ccm-scores/89-2.webp"
   },
   {
@@ -1687,7 +1687,7 @@ export const CCM_SCORES = [
   },
   {
     "code": "91-1",
-    "title": "주의 전에 나 서있을때",
+    "title": "주의 이름 송축하리",
     "scoreImage": "ccm-scores/91-1.webp"
   },
   {
