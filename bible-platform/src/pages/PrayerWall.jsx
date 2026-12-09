@@ -257,8 +257,8 @@ export default function PrayerWall() {
       {/* 기도·간증 올리기 모달 (바텀 시트) */}
       <AnimatePresence>
         {isModalOpen && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.75)', display: 'flex', justifyContent: 'center', alignItems: 'flex-end', zIndex: 1000 }} onClick={(e) => { if (e.target === e.currentTarget) setIsModalOpen(false); }}>
-            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} style={{ background: 'var(--bg-secondary)', padding: 'clamp(16px,5vw,28px)', borderRadius: '24px 24px 0 0', width: '100%', maxWidth: '560px', margin: '0 auto', border: '1px solid var(--glass-border)', borderBottom: 'none', maxHeight: '90vh', overflowY: 'auto' }}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.75)', display: 'flex', justifyContent: 'center', alignItems: 'flex-end', zIndex: 2200 }} onClick={(e) => { if (e.target === e.currentTarget) setIsModalOpen(false); }}>
+            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} style={{ background: 'var(--bg-secondary)', padding: 'clamp(16px,5vw,26px)', paddingBottom: 'calc(clamp(20px,5vw,32px) + env(safe-area-inset-bottom, 16px))', borderRadius: '24px 24px 0 0', width: '100%', maxWidth: '560px', margin: '0 auto', border: '1px solid var(--glass-border)', borderBottom: 'none', maxHeight: '88dvh', overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
               <div style={{ width: '36px', height: '4px', borderRadius: '2px', background: 'rgba(255,255,255,0.2)', margin: '0 auto 16px' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                 <h2 style={{ fontSize: 'clamp(1rem,4vw,1.2rem)', fontWeight: 'bold', margin: 0 }}>
@@ -266,7 +266,7 @@ export default function PrayerWall() {
                 </h2>
                 <button onClick={() => setIsModalOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '4px' }}><X size={22} /></button>
               </div>
-              <form onSubmit={handlePostPrayer} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <form onSubmit={handlePostPrayer} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {/* 글 유형 선택 */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                   <button
@@ -295,7 +295,7 @@ export default function PrayerWall() {
                   </button>
                 </div>
 
-                <textarea required placeholder={newPrayer.postType === 'testimony' ? '하나님께서 응답해 주신 일이나 감사한 은혜를 나누어 주세요...' : '기도 제목을 나누어주세요...'} value={newPrayer.text} onChange={(e) => setNewPrayer({ ...newPrayer, text: e.target.value })} style={{ width: '100%', minHeight: '110px', padding: '12px', borderRadius: '10px', background: 'var(--bg-primary)', border: '1px solid var(--glass-border)', color: 'var(--text-primary)', resize: 'vertical', boxSizing: 'border-box', fontSize: '16px', lineHeight: 1.65 }} />
+                <textarea required placeholder={newPrayer.postType === 'testimony' ? '하나님께서 응답해 주신 일이나 감사한 은혜를 나누어 주세요...' : '기도 제목을 나누어주세요...'} value={newPrayer.text} onChange={(e) => setNewPrayer({ ...newPrayer, text: e.target.value })} style={{ width: '100%', minHeight: '95px', padding: '12px', borderRadius: '10px', background: 'var(--bg-primary)', border: '1px solid var(--glass-border)', color: 'var(--text-primary)', resize: 'vertical', boxSizing: 'border-box', fontSize: '16px', lineHeight: 1.65 }} />
                 <input type="text" placeholder="관련 말씀 구절 (선택 · 예: 시편 50:23)" value={newPrayer.verse} onChange={(e) => setNewPrayer({ ...newPrayer, verse: e.target.value })} style={{ width: '100%', padding: '12px', borderRadius: '10px', background: 'var(--bg-primary)', border: '1px solid var(--glass-border)', color: 'var(--text-primary)', boxSizing: 'border-box', fontSize: '16px' }} />
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', fontSize: 'clamp(0.82rem,2.8vw,0.9rem)', color: 'var(--text-secondary)' }}>
                   <input type="checkbox" checked={newPrayer.isAnonymous} onChange={(e) => setNewPrayer({ ...newPrayer, isAnonymous: e.target.checked })} style={{ width: '16px', height: '16px', flexShrink: 0 }} />

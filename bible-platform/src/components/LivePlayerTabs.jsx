@@ -36,8 +36,37 @@ export const DEFAULT_CCM_TRACKS = [
   { id: '19', title: '산뜻한 하루를 시작할 때 듣는 아침 찬양 플레이리스트', category: '아침/새벽', artist: '아침 찬양', url: 'https://www.youtube.com/watch?v=crrfujNlEL8' },
   { id: '20', title: '마음이 지치고 힘들 때 힘이 되는 위로와 회복의 찬양 모음', category: '위로/평안', artist: '위로와 회복', url: 'https://www.youtube.com/watch?v=D9b_SBEv_XY' },
   { id: '21', title: '은혜의 찬송가 피아노 연주 베스트 모음 (묵상/기도/일할 때)', category: '찬송가', artist: '찬송가 연주', url: 'https://www.youtube.com/watch?v=BeoPMcAS3JA' },
-  { id: '22', title: '잠들기 전 듣는 클래식 기타 찬송가 3시간 (수면/평안/묵상)', category: '수면/평안', artist: '수면 묵상', url: 'https://www.youtube.com/watch?v=dNntR1kU6ec' }
+  { id: '22', title: '잠들기 전 듣는 클래식 기타 찬송가 3시간 (수면/평안/묵상)', category: '수면/평안', artist: '수면 묵상', url: 'https://www.youtube.com/watch?v=dNntR1kU6ec' },
+  // ─── 🌎 영어 인기 CCM 베스트 모음 ───
+  { id: 'en-1', title: '🌎 Top Praise & Worship Songs 2026 — 은혜로운 영어 인기 CCM 베스트 연속듣기', category: '영어 CCM', artist: 'DonMoenTV', url: 'https://www.youtube.com/watch?v=rOmTINlRhxM' },
+  { id: 'en-2', title: '🌎 Best Hillsong Worship Songs of All Time — 힐송 역대 최고 인기 워십 베스트', category: '영어 CCM', artist: 'Hillsong Mix', url: 'https://www.youtube.com/watch?v=8YKJVx4qxcs' },
+  { id: 'en-3', title: '🌎 Worship Music 2026 Oceans & Hits — 글로벌 인기 영어 찬양 베스트 모음', category: '영어 CCM', artist: 'Worship Best', url: 'https://www.youtube.com/watch?v=t9FnJSY_EsQ' },
+  { id: 'en-4', title: '🌎 Top Elevation Worship Songs — 엘리베이션 워십 인기 찬양 모음 (O Come to the Altar)', category: '영어 CCM', artist: 'Elevation Mix', url: 'https://www.youtube.com/watch?v=7_u-XzqxjKY' },
+  { id: 'en-5', title: '🌎 Way Maker · Top Christian Praise & Worship 2026 — 영어 찬양 인기차트 모음', category: '영어 CCM', artist: 'Praise Best', url: 'https://www.youtube.com/watch?v=7mgye93HHRI' },
+  { id: 'en-6', title: '💙 요즘 제일 많이 듣는 감성 영어찬양 CCM 플레이리스트 (First Love with God)', category: '영어 CCM', artist: 'Power Praise', url: 'https://www.youtube.com/watch?v=J-LcwxM8MxI' },
+  // ─── 🎄 크리스마스 찬양 베스트 모음 ───
+  { id: 'xmas-1', title: '🎄 성탄절을 기다리며 듣는 따뜻한 성탄 CCM 모음 베스트 (1시간 50분)', category: '크리스마스', artist: 'JesusRoad', url: 'https://www.youtube.com/watch?v=7Xa1KZr-EOc' },
+  { id: 'xmas-2', title: '🎄 크리스마스 찬송가 연속듣기 2시간 베스트 (중간광고 없음·가사 포함)', category: '크리스마스', artist: 'ALL THAT HYMN', url: 'https://www.youtube.com/watch?v=nliFmYYt1AQ' },
+  { id: 'xmas-3', title: '🎄 [베스트 성탄찬양] 하늘에는 영광, 땅에는 평화 — 크리스마스 찬양 모음', category: '크리스마스', artist: '비컴퍼니', url: 'https://www.youtube.com/watch?v=fuoaQ5s5mVo' },
+  { id: 'xmas-4', title: '❄️ 성탄을 기다리며 Merry Christmas — 은혜로운 성탄 CCM 플레이리스트', category: '크리스마스', artist: '예닮청년회', url: 'https://www.youtube.com/watch?v=psneqHE0ovE' },
+  { id: 'xmas-5', title: '🎹 크리스마스 찬양 피아노 연주 베스트 모음 (중간광고 없음·가사 자막)', category: '크리스마스', artist: '워십플로우', url: 'https://www.youtube.com/watch?v=qb6HWeYBhag' },
+  { id: 'xmas-6', title: '🌟 Top English Christmas Worship & Carols 2026 — 영어 성탄절 찬양 베스트', category: '크리스마스', artist: 'Christmas Worship', url: 'https://www.youtube.com/watch?v=28AJBfKXC50' }
 ];
+
+export function mergeWithDefaultCcmTracks(savedList = [], deletedDefaultIds = []) {
+  const base = Array.isArray(savedList) && savedList.length > 0 ? [...savedList] : [...DEFAULT_CCM_TRACKS];
+  const existingIds = new Set(base.map((t) => String(t?.id || '')));
+  const existingUrls = new Set(base.map((t) => String(t?.url || '').trim()));
+  const deletedSet = new Set(Array.isArray(deletedDefaultIds) ? deletedDefaultIds.map(String) : []);
+
+  for (const track of DEFAULT_CCM_TRACKS) {
+    const isNewSeasonTrack = track.id.startsWith('en-') || track.id.startsWith('xmas-');
+    if (isNewSeasonTrack && !existingIds.has(track.id) && !existingUrls.has(track.url) && !deletedSet.has(track.id)) {
+      base.push(track);
+    }
+  }
+  return base;
+}
 
 const STATIC_INFO = {
   basicLife: [

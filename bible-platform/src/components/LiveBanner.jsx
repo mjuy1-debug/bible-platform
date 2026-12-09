@@ -8,7 +8,7 @@ import {
 import { UserContext } from '../context/UserContext';
 import { db } from '../services/firebase';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import LivePlayerTabs, { DEFAULT_CCM_TRACKS } from './LivePlayerTabs';
+import LivePlayerTabs, { DEFAULT_CCM_TRACKS, mergeWithDefaultCcmTracks } from './LivePlayerTabs';
 
 // 기본 벧엘교회(유정파파) 유튜브 채널 고정 라이브 URL
 const DEFAULT_YOUTUBE_LIVE_URL = 'https://www.youtube.com/@유정파파-n6e/live';
@@ -139,6 +139,7 @@ export default function LiveBanner() {
   // CCM 찬양곡 링크 리스트 관리 상태
   const [ccmPlaylists, setCcmPlaylists] = useState(DEFAULT_CCM_TRACKS);
   const [inputCcmPlaylists, setInputCcmPlaylists] = useState(DEFAULT_CCM_TRACKS);
+  const [deletedDefaultCcmIds, setDeletedDefaultCcmIds] = useState([]);
   const [newCcmTitle, setNewCcmTitle] = useState('');
   const [newCcmUrl, setNewCcmUrl] = useState('');
   const [newCcmCategory, setNewCcmCategory] = useState('은혜/워십');
@@ -202,10 +203,16 @@ export default function LiveBanner() {
           setInputCoverNoticeText(data.coverNoticeText);
         }
 
-        // CCM 찬양곡 리스트 설정
+        // CCM 찬양곡 리스트 설정 (신규 영어 CCM / 크리스마스 베스트 자동 병합)
+        const deletedIds = Array.isArray(data.deletedDefaultCcmIds) ? data.deletedDefaultCcmIds : [];
+        setDeletedDefaultCcmIds(deletedIds);
         if (data.ccmPlaylists && Array.isArray(data.ccmPlaylists) && data.ccmPlaylists.length > 0) {
-          setCcmPlaylists(data.ccmPlaylists);
-          setInputCcmPlaylists(data.ccmPlaylists);
+          const mergedPlaylists = mergeWithDefaultCcmTracks(data.ccmPlaylists, deletedIds);
+          setCcmPlaylists(mergedPlaylists);
+          setInputCcmPlaylists(mergedPlaylists);
+        } else {
+          setCcmPlaylists(mergeWithDefaultCcmTracks([], deletedIds));
+          setInputCcmPlaylists(mergeWithDefaultCcmTracks([], deletedIds));
         }
       } else {
         setIsLive(false);
@@ -351,6 +358,9 @@ export default function LiveBanner() {
   // CCM 찬양곡 삭제 핸들러
   const handleDeleteCcmTrack = (id) => {
     setInputCcmPlaylists(prev => prev.filter(t => t.id !== id));
+    if (String(id).startsWith('en-') || String(id).startsWith('xmas-')) {
+      setDeletedDefaultCcmIds(prev => (prev.includes(id) ? prev : [...prev, id]));
+    }
   };
 
   // 관리자 설정 전체 저장 (Firestore)
@@ -369,6 +379,7 @@ export default function LiveBanner() {
         coverImageUrl: inputCoverImageUrl,
         coverNoticeText: inputCoverNoticeText,
         ccmPlaylists: inputCcmPlaylists,
+        deletedDefaultCcmIds,
         updatedBy: currentUser?.displayName || '관리자',
         updatedAt: new Date().toISOString()
       };
@@ -1377,6 +1388,8 @@ export default function LiveBanner() {
                         <option value="기도/묵상">기도/묵상</option>
                         <option value="위로/평안">위로/평안</option>
                         <option value="베스트">베스트</option>
+                        <option value="영어 CCM">영어 CCM</option>
+                        <option value="크리스마스">크리스마스</option>
                         <option value="아침/새벽">아침/새벽</option>
                         <option value="수면/평안">수면/평안</option>
                       </select>
