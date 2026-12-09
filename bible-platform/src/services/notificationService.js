@@ -1,7 +1,7 @@
 // src/services/notificationService.js
 // FCM Web Push 알림 및 브라우저 알림 서비스
 
-import { messaging, getToken, VAPID_KEY, db } from './firebase';
+import { getMessagingInstance, getToken, VAPID_KEY, db } from './firebase';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { getTodayVerse } from '../data/dailyVerses';
 
@@ -202,8 +202,9 @@ export async function requestNotificationPermission(currentUser = null, isAdmin 
     // 3. FCM 토큰 획득
     let token = null;
     try {
-      if (messaging) {
-        token = await getToken(messaging, {
+      const msg = await getMessagingInstance();
+      if (msg) {
+        token = await getToken(msg, {
           vapidKey: VAPID_KEY,
           serviceWorkerRegistration: swReg || undefined
         });
@@ -254,9 +255,10 @@ export async function syncActiveFcmOnLogin(currentUser = null, isAdmin = false) 
     } catch { /* ignore */ }
 
     let token = localStorage.getItem('fcm_token');
-    if (messaging) {
+    const msg = await getMessagingInstance();
+    if (msg) {
       try {
-        const freshToken = await getToken(messaging, {
+        const freshToken = await getToken(msg, {
           vapidKey: VAPID_KEY,
           serviceWorkerRegistration: swReg || undefined
         });

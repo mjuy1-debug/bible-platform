@@ -34,9 +34,53 @@ import ScrollToTop from './components/ScrollToTop';
 import { CHURCH_DEPARTMENT_NAMES } from './data/churchDepartments';
 import { ThemeProvider } from './context/ThemeContext';
 import { UserProvider, UserContext } from './context/UserContext';
-import { messaging, onMessage, db } from './services/firebase';
+import { getMessagingInstance, onMessage, db } from './services/firebase';
 import { collection, doc, query, where, onSnapshot, orderBy, limit } from 'firebase/firestore';
 import { checkAndTriggerDailyVerseNotification } from './services/notificationService';
+import { detectInAppBrowser, openInExternalBrowser, copyUrlSafely } from './utils/inAppBrowser';
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err) {
+    console.error('App render error:', err);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0f172a', color: '#f8fafc', padding: '24px', textAlign: 'center' }}>
+          <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>⛪</div>
+          <h2 style={{ margin: '0 0 8px', color: '#ffd700' }}>화면을 불러오는 중 문제가 발생했습니다</h2>
+          <p style={{ margin: '0 0 18px', fontSize: '0.9rem', color: '#cbd5e1', lineHeight: 1.5, wordBreak: 'keep-all' }}>
+            카카오톡 등 인앱 브라우저에서는 연결이 제한될 수 있습니다.<br />Safari 또는 Chrome으로 열어주세요.
+          </p>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button
+              type="button"
+              onClick={() => { if (!openInExternalBrowser()) window.location.reload(); }}
+              style={{ padding: '10px 18px', borderRadius: '12px', border: 'none', background: '#fbbf24', color: '#111827', fontWeight: 700, cursor: 'pointer' }}
+            >
+              Safari / 외부 브라우저로 열기
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              style={{ padding: '10px 18px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.25)', background: 'transparent', color: '#f8fafc', fontWeight: 600, cursor: 'pointer' }}
+            >
+              새로고침
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // ── 독립 직분/구역 수정 모달 (입력 포커스 유지) ──
 const ProfileEditModal = ({ initialName = '', initialPosition = '', initialDistrict = '', onSave, onClose }) => {
@@ -149,6 +193,19 @@ const AppInner = () => {
     isInstallModalOpen, closeInstallModal, openInstallModal, deferredPrompt, isStandalone
   } = useContext(UserContext);
   const [showProfileEdit, setShowProfileEdit] = useState(false);
+  const [{ isKakao, isInApp, isIOS }] = useState(() => detectInAppBrowser());
+
+  // ── 0-A. 카카오톡 등 인앱 브라우저 외부 브라우저(Safari/Chrome) 자동 전환 시도 ──
+  useEffect(() => {
+    if (!isKakao) return;
+    try {
+      if (sessionStorage.getItem('kakao_ext_attempted')) return;
+      sessionStorage.setItem('kakao_ext_attempted', '1');
+    } catch {
+      // ignore storage failure in private webview
+    }
+    openInExternalBrowser();
+  }, [isKakao]);
 
   // ── 0. 오디오 잠금 해제 ──
   useEffect(() => {
@@ -166,12 +223,18 @@ const AppInner = () => {
 
   // ── 1. FCM 포그라운드 푸시 수신 ──
   useEffect(() => {
-    if (messaging) {
-      const unsubscribe = onMessage(messaging, (payload) => {
+    let active = true;
+    let unsubscribe = () => {};
+    getMessagingInstance().then((msg) => {
+      if (!active || !msg) return;
+      unsubscribe = onMessage(msg, (payload) => {
         if (payload.notification) showToast(`${payload.notification.title} - ${payload.notification.body}`);
       });
-      return () => unsubscribe();
-    }
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [showToast]);
 
   // ── 2. 긴급 기도 실시간 감시 ──
@@ -511,6 +574,72 @@ const AppInner = () => {
                 </>
               )}
             </p>
+            {isInApp && (
+              <div style={{
+                width: '100%',
+                marginBottom: '1rem',
+                padding: '14px',
+                borderRadius: '16px',
+                background: 'rgba(251, 191, 36, 0.14)',
+                border: '1px solid rgba(251, 191, 36, 0.45)',
+                textAlign: 'left',
+              }}>
+                <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#fde68a', marginBottom: '6px' }}>
+                  📱 {isIOS ? '아이폰 카카오톡' : '인앱 브라우저'} 접속 안내
+                </div>
+                <p style={{ margin: '0 0 10px', fontSize: '0.8rem', color: '#e2e8f0', lineHeight: 1.5, wordBreak: 'keep-all' }}>
+                  카카오톡 내부 창에서는 보안 정책으로 구글 로그인이 차단될 수 있습니다. 아래 버튼으로 <strong>{isIOS ? 'Safari(사파리)' : '외부 브라우저'}</strong>에서 열어주세요.
+                </p>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const launched = openInExternalBrowser();
+                      if (!launched && showToast) {
+                        showToast(isIOS ? '화면 오른쪽 아래 [···] → [Safari로 열기]를 눌러주세요.' : '메뉴에서 [다른 브라우저로 열기]를 선택해 주세요.');
+                      }
+                    }}
+                    style={{
+                      flex: '1 1 160px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      background: '#fbbf24',
+                      color: '#111827',
+                      fontSize: '0.84rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    🧭 {isIOS ? 'Safari로 바로 열기' : '외부 브라우저로 열기'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const ok = await copyUrlSafely();
+                      if (showToast) showToast(ok ? '주소가 복사되었습니다! Safari 주소창에 붙여넣어 주세요.' : '주소 복사에 실패했습니다.');
+                    }}
+                    style={{
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      border: '1px solid rgba(255,255,255,0.28)',
+                      background: 'rgba(15,23,42,0.55)',
+                      color: '#f8fafc',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    📋 주소 복사
+                  </button>
+                </div>
+                {isIOS && (
+                  <div style={{ marginTop: '8px', fontSize: '0.75rem', color: '#fcd34d' }}>
+                    * 버튼이 반응하지 않으면 화면 오른쪽 아래 <strong>[ ··· ] → [Safari로 열기]</strong>를 눌러주세요.
+                  </div>
+                )}
+              </div>
+            )}
             <button
               onClick={loginWithGoogle}
               style={{
@@ -693,7 +822,9 @@ function App() {
       <UserProvider>
         <Router>
           <ScrollToTop />
-          <AppInner />
+          <AppErrorBoundary>
+            <AppInner />
+          </AppErrorBoundary>
         </Router>
       </UserProvider>
     </ThemeProvider>

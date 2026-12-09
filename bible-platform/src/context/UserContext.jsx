@@ -3,6 +3,7 @@ import { DEFAULT_PLAN, generatePlan } from '../data/readingPlanData';
 import { SAMPLE_EVENTS } from '../data/scheduleData';
 import { syncActiveFcmOnLogin } from '../services/notificationService';
 import { auth, db, googleProvider } from '../services/firebase';
+import { detectInAppBrowser } from '../utils/inAppBrowser';
 import { signInWithPopup, signOut, onAuthStateChanged, updateProfile } from 'firebase/auth';
 import {
   collection, addDoc, serverTimestamp, doc, deleteDoc,
@@ -256,7 +257,11 @@ export const UserProvider = ({ children }) => {
 
   // ── 로컬 스토리지 자동 저장 ──
   useEffect(() => {
-    localStorage.setItem('luxverbi_user', JSON.stringify(state));
+    try {
+      localStorage.setItem('luxverbi_user', JSON.stringify(state));
+    } catch {
+      // ignore iOS WebView/private mode storage quota errors
+    }
   }, [state]);
 
   // ── Firestore에 저장 (debounce 500ms) ──
@@ -532,7 +537,18 @@ export const UserProvider = ({ children }) => {
       showToast('로그인에 성공했습니다! 🎉');
     } catch (error) {
       console.error('Google Login Error:', error);
-      showToast(`로그인 실패: ${error.message}`, 'error');
+      const { isInApp, isIOS } = detectInAppBrowser();
+      const errText = `${error?.code || ''} ${error?.message || ''}`.toLowerCase();
+      if (isInApp || errText.includes('disallowed_useragent') || errText.includes('popup-blocked')) {
+        showToast(
+          isIOS
+            ? '카카오톡 안에서는 구글 로그인이 차단됩니다. 아래 "Safari로 열기" 또는 우측 하단 [···] → [Safari로 열기]를 이용해 주세요.'
+            : '인앱 브라우저에서는 구글 로그인이 제한될 수 있습니다. Chrome 등 외부 브라우저로 열어주세요.',
+          'error'
+        );
+      } else {
+        showToast(`로그인 실패: ${error.message}`, 'error');
+      }
     }
   };
 

@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   base: '/bible-platform/',   // GitHub Pages 레포 이름과 일치
   build: {
+    target: ['es2020', 'safari14'],
     chunkSizeWarningLimit: 2000,
   },
   server: {

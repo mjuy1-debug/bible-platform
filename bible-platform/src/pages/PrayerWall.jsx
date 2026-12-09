@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { db } from '../services/firebase';
 import { collection, addDoc, onSnapshot, orderBy, query, serverTimestamp, updateDoc, doc, increment, deleteDoc, setDoc } from 'firebase/firestore';
 import { UserContext } from '../context/UserContext';
-import { messaging, getToken, VAPID_KEY } from '../services/firebase';
+import { getMessagingInstance, getToken, VAPID_KEY } from '../services/firebase';
 
 export default function PrayerWall() {
   const { currentUser, isAdmin, showToast } = useContext(UserContext);
@@ -39,7 +39,13 @@ export default function PrayerWall() {
         if (permission !== 'granted') { showToast('알림 권한이 거부되었습니다.', 'error'); setRegisteringPush(false); return; }
         const swUrl = `${import.meta.env.BASE_URL}firebase-messaging-sw.js`;
         const swReg = await navigator.serviceWorker.register(swUrl);
-        const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: swReg });
+        const msg = await getMessagingInstance();
+        if (!msg) {
+          showToast('이 브라우저에서는 푸시 알림 토큰 발급이 지원되지 않습니다.', 'error');
+          setRegisteringPush(false);
+          return;
+        }
+        const token = await getToken(msg, { vapidKey: VAPID_KEY, serviceWorkerRegistration: swReg });
         if (token) {
           await setDoc(doc(db, 'fcmTokens', uid), {
             token, notifHour: 6, notifMinute: 0, enabled: true,

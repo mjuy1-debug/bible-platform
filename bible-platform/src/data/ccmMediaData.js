@@ -7951,6 +7951,6 @@ export function normalizeAudioTrack(item, fallbackTitle = '자체 음원 (MP3)')
 }
 
 export function buildYouTubeSearchUrl(title, suffix = '복음성가 찬양') {
-  const clean = String(title || '').replace(/(?<=[가-힣])\s*[12]$/, '').trim();
+  const clean = String(title || '').replace(/([가-힣])\s*[12]$/, '$1').trim();
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${clean} ${suffix}`.trim())}`;
 }
