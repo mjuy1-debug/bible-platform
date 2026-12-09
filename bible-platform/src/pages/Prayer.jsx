@@ -7,12 +7,11 @@ import { db } from '../services/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import {
   calculateGratitudeStats,
-  getGratitudeOwnerToken,
   getLocalDateKey,
   loadGoalDays,
   loadMaskMode,
-  resolvePublicGratitudeAuthor,
 } from '../utils/gratitudeChallenge';
+import { publishPublicGratitude } from '../utils/gratitudeSync';
 
 const getTodayKey = () => {
   const d = new Date();
@@ -39,6 +38,7 @@ const Prayer = () => {
     deletePrayer,
     gratitudes = [],
     addGratitude,
+    updateGratitude,
     deleteGratitude,
     showToast,
   } = useContext(UserContext);
@@ -84,30 +84,25 @@ const Prayer = () => {
 
   const handleShareTestimony = async (item, kind) => {
     if (kind === 'gratitude') {
+      if (item.sharedAnonymously) {
+        if (showToast) showToast('이미 익명 감사챌린지에 공개된 기록입니다 🌿');
+        return;
+      }
       if (!window.confirm('이름과 아이디를 가린 익명으로 [한줄감사 & 감사챌린지]에 함께 나누시겠습니까?')) return;
       setSharingId(item.id);
       try {
         const stats = calculateGratitudeStats(gratitudes, loadGoalDays());
-        const maskMode = loadMaskMode();
-        const maskedAuthor = resolvePublicGratitudeAuthor(
-          maskMode,
-          currentUser?.displayName || currentUser?.email || ''
-        );
-        await addDoc(collection(db, 'prayerWall'), {
-          postType: 'gratitude',
+        const { publicDocId, maskedAuthor } = await publishPublicGratitude({
           text: item.text,
           verse: item.verse || '',
-          author: maskedAuthor,
-          authorId: 'anonymous_masked',
-          ownerToken: getGratitudeOwnerToken(currentUser?.uid),
-          isAnonymous: true,
-          identityHidden: true,
+          tag: item.tag || '',
           streakDay: Math.max(1, stats.currentStreak),
+          personalTotal: gratitudes.length,
           dateKey: item.dateKey || getLocalDateKey(),
-          isUrgent: false,
-          prayCount: 0,
-          createdAt: serverTimestamp(),
+          currentUser,
+          maskMode: loadMaskMode(),
         });
+        updateGratitude(item.id, { sharedAnonymously: true, publicDocId });
         if (showToast) showToast(`🌿 익명(${maskedAuthor})으로 감사챌린지에 나뉘어졌습니다!`);
       } catch (err) {
         console.error('익명 감사 공유 오류:', err);

@@ -110,7 +110,9 @@ export default function PrayerWall() {
     }
   };
 
-  const nonGratitudePosts = prayers.filter((p) => p.postType !== 'gratitude');
+  const nonGratitudePosts = prayers.filter(
+    (p) => p.postType !== 'gratitude' && p.postType !== 'gratitude_milestone'
+  );
   const filteredPrayers = nonGratitudePosts.filter((p) => {
     const pType = p.postType === 'testimony' ? 'testimony' : 'prayer';
     if (activeFilter === 'all') return true;

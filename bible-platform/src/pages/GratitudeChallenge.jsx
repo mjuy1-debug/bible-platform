@@ -3,50 +3,45 @@ import { Link } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  increment,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
-import {
   Check,
+  Flag,
   Flame,
   Heart,
   Lock,
-  Plus,
-  ShieldCheck,
+  MoreVertical,
+  Share2,
   Sparkles,
   Trash2,
   Trophy,
-  Users,
+  Unlock,
 } from 'lucide-react';
-import { db } from '../services/firebase';
 import { UserContext } from '../context/UserContext';
+import GratitudeScoreboardTicker from '../components/GratitudeScoreboardTicker';
 import {
+  GRATITUDE_BANNER_VERSES,
   GRATITUDE_CHALLENGE_GOALS,
   GRATITUDE_QUICK_PROMPTS,
+  GRATITUDE_TAGS,
   GRATITUDE_VERSES,
   calculateGratitudeStats,
-  formatGratitudeTimestamp,
+  formatRelativeTimeAgo,
   getGratitudeOwnerToken,
   getLocalDateKey,
   loadAmenedIds,
   loadGoalDays,
   loadMaskMode,
-  markAmenedId,
+  loadReportedIds,
   resolvePublicGratitudeAuthor,
   saveGoalDays,
   saveMaskMode,
 } from '../utils/gratitudeChallenge';
-
-const CHALLENGE_MILESTONES = [50, 100, 300, 500, 1000, 2000, 5000];
+import {
+  deletePublicGratitudeDoc,
+  publishPublicGratitude,
+  reportPublicGratitude,
+  sendGratitudeAmen,
+  subscribeChurchGratitudeBoard,
+} from '../utils/gratitudeSync';
 
 export default function GratitudeChallenge() {
   const {
@@ -55,62 +50,92 @@ export default function GratitudeChallenge() {
     isAdmin,
     gratitudes = [],
     addGratitude,
+    updateGratitude,
     deleteGratitude,
     showToast,
   } = useContext(UserContext);
 
+  const [mainTab, setMainTab] = useState('note'); // 'note' (한줄감사) | 'challenge' (감사챌린지)
   const [goalDays, setGoalDays] = useState(() => loadGoalDays());
+  const [challengeViewMode, setChallengeViewMode] = useState('streak'); // 'streak' | '100'
   const [maskMode, setMaskMode] = useState(() => loadMaskMode());
   const [sharePublicly, setSharePublicly] = useState(true);
+
   const [text, setText] = useState('');
   const [verse, setVerse] = useState('');
+  const [selectedTag, setSelectedTag] = useState('#일상');
   const [submitting, setSubmitting] = useState(false);
 
-  const [feedItems, setFeedItems] = useState([]);
-  const [feedFilter, setFeedFilter] = useState('all'); // 'all' | 'today' | 'mine' | 'personal'
+  const [noteTagFilter, setNoteTagFilter] = useState('전체');
+  const [publicFeedFilter, setPublicFeedFilter] = useState('all'); // 'all' | 'today' | 'mine'
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
+
+  const [boardData, setBoardData] = useState({
+    publicGratitudes: [],
+    milestones: [],
+    totalPublicCount: 0,
+    participantCount: 0,
+  });
   const [amenedIds, setAmenedIds] = useState(() => loadAmenedIds());
+  const [reportedIds, setReportedIds] = useState(() => loadReportedIds());
 
   const ownerToken = useMemo(() => getGratitudeOwnerToken(currentUser?.uid), [currentUser?.uid]);
   const stats = useMemo(() => calculateGratitudeStats(gratitudes, goalDays), [gratitudes, goalDays]);
   const todayKey = stats.todayKey;
+  const nextPersonalNth = gratitudes.length + 1;
 
-  const myIdentitySource = memberProfile?.displayName || currentUser?.displayName || currentUser?.email || '';
+  // 오늘의 말씀 배너 (날짜 기준 순환)
+  const bannerVerse = useMemo(() => {
+    const dayIndex = Math.floor(Date.now() / 86400000) % GRATITUDE_BANNER_VERSES.length;
+    return GRATITUDE_BANNER_VERSES[dayIndex];
+  }, []);
+
   const previewPublicAuthor = useMemo(
-    () => resolvePublicGratitudeAuthor(maskMode, myIdentitySource),
-    [maskMode, myIdentitySource]
+    () =>
+      resolvePublicGratitudeAuthor(maskMode, {
+        email: currentUser?.email || '',
+        displayName: memberProfile?.displayName || currentUser?.displayName || '',
+        ownerToken,
+      }),
+    [maskMode, currentUser, memberProfile, ownerToken]
   );
 
   useEffect(() => {
-    const q = query(
-      collection(db, 'prayerWall'),
-      where('postType', '==', 'gratitude'),
-      orderBy('createdAt', 'desc')
-    );
-    const fallbackQ = query(collection(db, 'prayerWall'), orderBy('createdAt', 'desc'));
-
-    let unsubFallback = null;
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setFeedItems(items);
-      },
-      () => {
-        // 복합 인덱스가 아직 없는 경우 전체 구독 후 클라이언트 필터로 안전 폴백
-        unsubFallback = onSnapshot(fallbackQ, (snap) => {
-          const items = snap.docs
-            .map((d) => ({ id: d.id, ...d.data() }))
-            .filter((d) => d.postType === 'gratitude');
-          setFeedItems(items);
-        });
-      }
-    );
-
-    return () => {
-      unsub();
-      if (unsubFallback) unsubFallback();
-    };
+    const unsub = subscribeChurchGratitudeBoard(setBoardData, (err) => {
+      console.error('감사 챌린지 보드 구독 오류:', err);
+    });
+    return () => unsub();
   }, []);
+
+  // 개인 감사에 1번째, 2번째 순번 부여 (오래된 글이 1번째, 최신 글이 N번째)
+  const numberedPersonalGratitudes = useMemo(() => {
+    const total = gratitudes.length;
+    return gratitudes.map((item, idx) => ({
+      ...item,
+      personalNth: total - idx,
+    }));
+  }, [gratitudes]);
+
+  const filteredPersonalNotes = useMemo(() => {
+    if (noteTagFilter === '전체') return numberedPersonalGratitudes;
+    return numberedPersonalGratitudes.filter((item) => item.tag === noteTagFilter);
+  }, [numberedPersonalGratitudes, noteTagFilter]);
+
+  const visiblePublicGratitudes = useMemo(() => {
+    return boardData.publicGratitudes.filter((item) => {
+      if (reportedIds.includes(item.id)) return false;
+      if (Number(item.reportCount) >= 5 && item.ownerToken !== ownerToken && !isAdmin) return false;
+      if (publicFeedFilter === 'today') {
+        const key = item.dateKey || (item.createdAt?.toDate ? getLocalDateKey(item.createdAt.toDate()) : '');
+        return key === todayKey;
+      }
+      if (publicFeedFilter === 'mine') {
+        return item.ownerToken === ownerToken;
+      }
+      return true;
+    });
+  }, [boardData.publicGratitudes, reportedIds, publicFeedFilter, todayKey, ownerToken, isAdmin]);
 
   const handleSelectGoal = (days) => {
     setGoalDays(days);
@@ -128,39 +153,43 @@ export default function GratitudeChallenge() {
     if (!cleanText || submitting) return;
 
     setSubmitting(true);
-    const cleanVerse = verse.trim();
     const nextStreak = stats.doneToday ? Math.max(1, stats.currentStreak) : stats.currentStreak + 1;
+    const nextTotal = gratitudes.length + 1;
 
     try {
-      // 1) 개인 챌린지 기록 저장 (도장판 & 연속 일수 계산용)
-      addGratitude(
+      const createdEntry = addGratitude(
         {
           text: cleanText,
-          verse: cleanVerse,
+          verse: verse.trim(),
+          tag: selectedTag,
           sharedAnonymously: sharePublicly,
+          publicDocId: null,
         },
         { silent: sharePublicly }
       );
 
-      // 2) 익명 감사챌린지 공동 담벼락 공유 (이름·이메일·UID 절대 저장 안 함)
       if (sharePublicly) {
-        await addDoc(collection(db, 'prayerWall'), {
-          postType: 'gratitude',
+        const { publicDocId, maskedAuthor, achievedMilestone } = await publishPublicGratitude({
           text: cleanText,
-          verse: cleanVerse,
-          author: previewPublicAuthor,
-          authorId: 'anonymous_masked',
-          ownerToken,
-          isAnonymous: true,
-          identityHidden: true,
+          verse: verse.trim(),
+          tag: selectedTag,
           streakDay: nextStreak,
+          personalTotal: nextTotal,
           dateKey: getLocalDateKey(),
-          isUrgent: false,
-          prayCount: 0,
-          createdAt: serverTimestamp(),
+          currentUser,
+          memberProfile,
+          maskMode,
+          existingMilestones: boardData.milestones,
         });
+        if (createdEntry?.id && publicDocId) {
+          updateGratitude(createdEntry.id, { publicDocId, sharedAnonymously: true });
+        }
         if (showToast) {
-          showToast(`🌿 익명(${previewPublicAuthor})으로 한줄감사가 나뉘어졌습니다!`);
+          if (achievedMilestone) {
+            showToast(`🏆 축하합니다! ${achievedMilestone}감사 성공으로 명예의 전당에 올랐습니다!`);
+          } else {
+            showToast(`🌿 ${nextTotal}번째 감사가 ${maskedAuthor} 이름으로 공개되었습니다!`);
+          }
         }
       }
 
@@ -168,621 +197,963 @@ export default function GratitudeChallenge() {
       setVerse('');
     } catch (err) {
       console.error('한줄감사 등록 오류:', err);
-      if (showToast) showToast('감사 나눔 등록 중 잠시 오류가 발생했습니다.');
+      if (showToast) showToast('감사 등록 중 잠시 오류가 발생했습니다.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleAmen = async (id) => {
-    if (amenedIds.includes(id)) {
-      if (showToast) showToast('이미 아멘으로 함께 감사하셨습니다 💛');
-      return;
-    }
+  // 개인 카드에서 원터치 공개 ↔ 비공개 전환
+  const handleToggleCardVisibility = async (item) => {
+    if (togglingId) return;
+    setTogglingId(item.id);
     try {
-      setAmenedIds(markAmenedId(id));
-      await updateDoc(doc(db, 'prayerWall', id), { prayCount: increment(1) });
+      if (item.sharedAnonymously) {
+        if (item.publicDocId) {
+          try {
+            await deletePublicGratitudeDoc(item.publicDocId);
+          } catch {
+            // 이미 삭제된 경우 무시
+          }
+        }
+        updateGratitude(item.id, { sharedAnonymously: false, publicDocId: null });
+        if (showToast) showToast('🔒 나만 보기(비공개)로 전환되었습니다.');
+      } else {
+        const { publicDocId, maskedAuthor } = await publishPublicGratitude({
+          text: item.text,
+          verse: item.verse || '',
+          tag: item.tag || '',
+          streakDay: Math.max(1, stats.currentStreak),
+          personalTotal: item.personalNth || gratitudes.length,
+          dateKey: item.dateKey || getLocalDateKey(),
+          currentUser,
+          memberProfile,
+          maskMode,
+          existingMilestones: boardData.milestones,
+        });
+        updateGratitude(item.id, { sharedAnonymously: true, publicDocId });
+        if (showToast) showToast(`🔓 ${maskedAuthor} 이름으로 감사챌린지에 공개되었습니다!`);
+      }
+    } catch (err) {
+      console.error('공개/비공개 전환 오류:', err);
+      if (showToast) showToast('상태 전환 중 오류가 발생했습니다.');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const handleDeletePersonal = async (item) => {
+    setOpenMenuId(null);
+    if (!window.confirm('이 한줄감사 기록을 삭제하시겠습니까?')) return;
+    if (item.publicDocId) {
+      try {
+        await deletePublicGratitudeDoc(item.publicDocId);
+      } catch {
+        // ignore
+      }
+    }
+    deleteGratitude(item.id);
+  };
+
+  const handleAmen = async (id) => {
+    try {
+      const { alreadyAmened, nextAmenedIds } = await sendGratitudeAmen(id, amenedIds);
+      if (alreadyAmened) {
+        if (showToast) showToast('이미 아멘으로 함께 감사하셨습니다 💛');
+        return;
+      }
+      setAmenedIds(nextAmenedIds);
     } catch (err) {
       console.error('아멘 오류:', err);
     }
   };
 
   const handleDeletePublic = async (item) => {
-    if (!window.confirm('감사 챌린지 담벼락에서 이 글을 삭제하시겠습니까?')) return;
+    setOpenMenuId(null);
+    if (!window.confirm('공개 감사 피드에서 이 글을 삭제하시겠습니까?')) return;
     try {
-      await deleteDoc(doc(db, 'prayerWall', item.id));
-      if (showToast) showToast('익명 감사 나눔이 삭제되었습니다.');
+      await deletePublicGratitudeDoc(item.id);
+      const linkedLocal = gratitudes.find((g) => g.publicDocId === item.id);
+      if (linkedLocal) {
+        updateGratitude(linkedLocal.id, { sharedAnonymously: false, publicDocId: null });
+      }
+      if (showToast) showToast('삭제되었습니다.');
     } catch {
       if (showToast) showToast('삭제할 수 없습니다.');
     }
   };
 
-  const todayPublicCount = useMemo(
-    () =>
-      feedItems.filter((item) => {
-        if (item.dateKey) return item.dateKey === todayKey;
-        const dt = item.createdAt?.toDate ? item.createdAt.toDate() : null;
-        return dt ? getLocalDateKey(dt) === todayKey : false;
-      }).length,
-    [feedItems, todayKey]
-  );
+  const handleReportPublic = async (item) => {
+    setOpenMenuId(null);
+    if (!window.confirm('이 글을 부적절한 글로 신고하고 내 화면에서 숨기시겠습니까?')) return;
+    const nextReported = await reportPublicGratitude(item.id);
+    setReportedIds(nextReported);
+    if (showToast) showToast('신고가 접수되어 목록에서 숨겨졌습니다.');
+  };
 
-  const churchMilestoneTarget = useMemo(() => {
-    const count = feedItems.length;
-    return CHALLENGE_MILESTONES.find((m) => count < m) || Math.ceil((count + 100) / 500) * 500;
-  }, [feedItems.length]);
-
-  const churchProgressPct = Math.min(100, Math.round((feedItems.length / churchMilestoneTarget) * 100));
-
-  const filteredPublicFeed = useMemo(() => {
-    if (feedFilter === 'today') {
-      return feedItems.filter((item) => {
-        if (item.dateKey) return item.dateKey === todayKey;
-        const dt = item.createdAt?.toDate ? item.createdAt.toDate() : null;
-        return dt ? getLocalDateKey(dt) === todayKey : false;
-      });
+  const handleShareChallenge = async () => {
+    const shareText = `🌿 BethelChurch #100감사챌린지\n현재 ${stats.totalCount}번째 감사 (${stats.currentStreak}일 연속 도전중!)\n우리 교회 누적 ${boardData.totalPublicCount}번째 감사와 함께 해요 💛`;
+    const shareUrl = `${window.location.origin}${window.location.pathname}#/gratitude`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'BethelChurch 감사챌린지', text: shareText, url: shareUrl });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+        if (showToast) showToast('📋 감사챌린지 공유 문구가 복사되었습니다! 카카오톡 등에 붙여넣어 보세요.');
+      }
+    } catch {
+      // 사용자가 공유 취소
     }
-    if (feedFilter === 'mine') {
-      return feedItems.filter((item) => item.ownerToken === ownerToken);
-    }
-    return feedItems;
-  }, [feedItems, feedFilter, todayKey, ownerToken]);
+  };
 
   const activeGoalMeta = GRATITUDE_CHALLENGE_GOALS.find((g) => g.days === goalDays) || GRATITUDE_CHALLENGE_GOALS[1];
+  const hundredMilestones = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
   return (
-    <div style={{ paddingBottom: '4rem', maxWidth: '820px', margin: '0 auto' }}>
-      {/* ─── 상단 헤더 ─── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px', marginBottom: '1.25rem' }}>
-        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-          <h1 style={{ fontSize: 'clamp(1.25rem, 4.8vw, 1.7rem)', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
-            <Sparkles size={22} color="#4ade80" style={{ flexShrink: 0 }} />
-            한줄감사 &amp; 감사챌린지
-          </h1>
-          <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: '6px 0 0', lineHeight: 1.55, wordBreak: 'keep-all' }}>
-            작성자의 이름과 아이디는 가린 채 순수한 감사만 나누며, 매일 감사 습관을 세워가는 공동체 챌린지입니다.
-          </p>
-        </div>
-        <Link
-          to="/prayer"
-          style={{
-            padding: '7px 14px',
-            borderRadius: '20px',
-            background: 'var(--glass-bg)',
-            border: '1px solid var(--glass-border)',
-            color: 'var(--text-primary)',
-            fontSize: '0.8rem',
-            fontWeight: 700,
-            textDecoration: 'none',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          🙏 내 기도·감사 노트
-        </Link>
-      </div>
-
-      {/* ─── 공동체 챌린지 실시간 목표 게이지 ─── */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="glass-card"
+    <div style={{ paddingBottom: '4.5rem', maxWidth: '820px', margin: '0 auto' }}>
+      {/* ─── 상단 갓피플 스타일 2단 헤더 탭 ─── */}
+      <div
         style={{
-          padding: '1.1rem 1.25rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '10px',
+          borderBottom: '1px solid var(--glass-border)',
           marginBottom: '1rem',
-          border: '1px solid rgba(74, 222, 128, 0.35)',
-          background: 'linear-gradient(135deg, rgba(74, 222, 128, 0.10), rgba(212, 175, 55, 0.08))',
+          paddingBottom: '2px',
+          flexWrap: 'wrap',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '0.92rem', color: '#4ade80' }}>
-            <Users size={16} />
-            <span>우리 교회 함께 모은 감사</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}>
-            <span style={{ padding: '2px 9px', borderRadius: '12px', background: 'rgba(74,222,128,0.18)', color: '#4ade80', fontWeight: 700 }}>
-              오늘 +{todayPublicCount}건
-            </span>
-            <span style={{ fontWeight: 800, color: 'var(--accent-gold)' }}>
-              {feedItems.length} / {churchMilestoneTarget}건
-            </span>
-          </div>
-        </div>
-        <div style={{ width: '100%', height: '9px', borderRadius: '999px', background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
-          <div
-            style={{
-              width: `${churchProgressPct}%`,
-              height: '100%',
-              borderRadius: '999px',
-              background: 'linear-gradient(90deg, #4ade80, #d4af37)',
-              transition: 'width 0.4s ease',
-            }}
-          />
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
-          <span>목표 {churchMilestoneTarget}건 달성률 {churchProgressPct}%</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <ShieldCheck size={12} color="#4ade80" /> 익명 보호 적용 중
-          </span>
-        </div>
-      </motion.div>
-
-      {/* ─── 나의 감사 챌린지 도장판 ─── */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.05 }}
-        className="glass-card"
-        style={{ padding: '1.15rem 1.25rem', marginBottom: '1.15rem' }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Flame size={19} color={stats.currentStreak > 0 ? '#f97316' : 'var(--text-secondary)'} />
-            <div>
-              <div style={{ fontWeight: 800, fontSize: '0.96rem', color: 'var(--text-primary)' }}>
-                나의 {activeGoalMeta.emoji} {activeGoalMeta.label}
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{stats.badge}</div>
-            </div>
-          </div>
-
-          {/* 7일 / 21일 / 40일 목표 전환 */}
-          <div style={{ display: 'flex', gap: '4px', background: 'rgba(0,0,0,0.2)', padding: '3px', borderRadius: '999px', border: '1px solid var(--glass-border)' }}>
-            {GRATITUDE_CHALLENGE_GOALS.map((g) => (
-              <button
-                key={g.days}
-                type="button"
-                onClick={() => handleSelectGoal(g.days)}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: '0.74rem',
-                  fontWeight: 700,
-                  background: goalDays === g.days ? '#4ade80' : 'transparent',
-                  color: goalDays === g.days ? '#052e16' : 'var(--text-secondary)',
-                }}
-              >
-                {g.days}일
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* 요약 수치 3칸 */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '12px' }}>
-          <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '10px', padding: '8px 6px', textAlign: 'center', border: '1px solid var(--glass-border)' }}>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>연속 도전</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f97316' }}>{stats.currentStreak}일</div>
-          </div>
-          <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '10px', padding: '8px 6px', textAlign: 'center', border: '1px solid var(--glass-border)' }}>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>오늘 상태</div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 800, color: stats.doneToday ? '#4ade80' : 'var(--accent-gold)' }}>
-              {stats.doneToday ? '완료 ✓' : '대기중'}
-            </div>
-          </div>
-          <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '10px', padding: '8px 6px', textAlign: 'center', border: '1px solid var(--glass-border)' }}>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>누적 감사</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{stats.totalCount}건</div>
-          </div>
-        </div>
-
-        {/* 스탬프 도장판 */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: goalDays === 7 ? 'repeat(7, 1fr)' : 'repeat(auto-fill, minmax(34px, 1fr))',
-            gap: '6px',
-          }}
-        >
-          {Array.from({ length: goalDays }, (_, idx) => {
-            const dayNum = idx + 1;
-            const stamped = dayNum <= stats.activeStepInGoal;
-            const isNextTarget = !stats.doneToday && dayNum === stats.activeStepInGoal + 1;
+        <div style={{ display: 'flex', gap: '4px' }}>
+          {[
+            { id: 'note', label: `한줄감사 (${gratitudes.length})` },
+            { id: 'challenge', label: `감사챌린지 (${boardData.totalPublicCount})` },
+          ].map((tab) => {
+            const active = mainTab === tab.id;
             return (
-              <div
-                key={dayNum}
-                title={`${dayNum}일차`}
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setMainTab(tab.id)}
                 style={{
-                  height: '34px',
-                  borderRadius: '10px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  border: stamped
-                    ? '1px solid #4ade80'
-                    : isNextTarget
-                    ? '1px dashed var(--accent-gold)'
-                    : '1px solid var(--glass-border)',
-                  background: stamped
-                    ? 'rgba(74, 222, 128, 0.22)'
-                    : isNextTarget
-                    ? 'rgba(212, 175, 55, 0.12)'
-                    : 'rgba(255,255,255,0.02)',
-                  color: stamped ? '#4ade80' : isNextTarget ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  padding: '10px 16px',
+                  border: 'none',
+                  borderBottom: active ? '3px solid #4ade80' : '3px solid transparent',
+                  background: 'transparent',
+                  color: active ? '#4ade80' : 'var(--text-secondary)',
+                  fontSize: '1rem',
+                  fontWeight: active ? 800 : 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
                 }}
               >
-                {stamped ? <Check size={14} strokeWidth={3} /> : dayNum}
-              </div>
+                {tab.label}
+              </button>
             );
           })}
         </div>
 
-        {stats.completedCycles > 0 && (
-          <div style={{ marginTop: '10px', padding: '7px 10px', borderRadius: '10px', background: 'rgba(212,175,55,0.14)', border: '1px solid rgba(212,175,55,0.35)', fontSize: '0.78rem', fontWeight: 700, color: 'var(--accent-gold)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Trophy size={15} />
-            축하합니다! {goalDays}일 감사챌린지를 {stats.completedCycles}회 완주하셨습니다!
-          </div>
-        )}
-      </motion.div>
-
-      {/* ─── 한줄감사 작성 폼 ─── */}
-      <form
-        onSubmit={handleSubmit}
-        className="glass-card"
-        style={{
-          padding: '1.15rem 1.25rem',
-          marginBottom: '1.35rem',
-          border: '1px solid rgba(74, 222, 128, 0.28)',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
-          <span style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-            ✍️ 오늘의 한줄감사 남기기
-          </span>
-          <span style={{ fontSize: '0.74rem', color: '#4ade80', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Lock size={12} /> 이름·아이디 비공개 보장
-          </span>
-        </div>
-
-        {/* 추천 한줄 칩 */}
-        <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '8px', marginBottom: '6px' }}>
-          {GRATITUDE_QUICK_PROMPTS.map((item, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => {
-                setText(item.text);
-                setVerse(item.verse);
-              }}
-              style={{
-                flexShrink: 0,
-                padding: '4px 10px',
-                borderRadius: '16px',
-                border: '1px solid var(--glass-border)',
-                background: 'rgba(255,255,255,0.04)',
-                color: 'var(--text-secondary)',
-                fontSize: '0.74rem',
-                cursor: 'pointer',
-              }}
-            >
-              ✨ {item.text.slice(0, 18)}…
-            </button>
-          ))}
-        </div>
-
-        <textarea
-          rows={2}
-          maxLength={220}
-          placeholder="오늘 하나님께 감사한 한 가지를 짧게 적어보세요 (예: 오늘 하루 무사히 마칠 수 있어 감사합니다)"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
+        <Link
+          to="/prayer"
           style={{
-            width: '100%',
-            boxSizing: 'border-box',
-            padding: '0.78rem',
-            borderRadius: '10px',
+            padding: '5px 12px',
+            borderRadius: '18px',
+            background: 'var(--glass-bg)',
             border: '1px solid var(--glass-border)',
-            background: 'rgba(0,0,0,0.2)',
-            color: 'var(--text-primary)',
-            fontSize: '16px',
-            resize: 'vertical',
-            fontFamily: 'inherit',
-            marginBottom: '8px',
-          }}
-        />
-
-        {/* 말씀 선택 + 직접 입력 */}
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '10px' }}>
-          <input
-            type="text"
-            placeholder="함께 붙든 말씀 (선택 · 예: 살전 5:18)"
-            value={verse}
-            onChange={(e) => setVerse(e.target.value)}
-            style={{
-              flex: '1 1 180px',
-              padding: '0.55rem 0.75rem',
-              borderRadius: '9px',
-              border: '1px solid var(--glass-border)',
-              background: 'rgba(0,0,0,0.2)',
-              color: 'var(--text-primary)',
-              fontSize: '16px',
-            }}
-          />
-          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-            {GRATITUDE_VERSES.map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setVerse(v)}
-                style={{
-                  padding: '4px 8px',
-                  borderRadius: '8px',
-                  border: verse === v ? '1px solid var(--accent-gold)' : '1px solid var(--glass-border)',
-                  background: verse === v ? 'rgba(212,175,55,0.18)' : 'transparent',
-                  color: verse === v ? 'var(--accent-gold)' : 'var(--text-secondary)',
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* 익명 공개 / 이름 가림 설정 */}
-        <div
-          style={{
-            padding: '9px 11px',
-            borderRadius: '10px',
-            background: 'rgba(255,255,255,0.03)',
-            border: '1px solid var(--glass-border)',
-            marginBottom: '10px',
+            color: 'var(--text-secondary)',
+            fontSize: '0.76rem',
+            fontWeight: 700,
+            textDecoration: 'none',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '7px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-              <input
-                type="checkbox"
-                checked={sharePublicly}
-                onChange={(e) => setSharePublicly(e.target.checked)}
-              />
-              <span>우리 교회 감사챌린지 담벼락에 함께 나누기</span>
-            </label>
-            <span style={{ fontSize: '0.73rem', color: sharePublicly ? '#4ade80' : 'var(--text-secondary)', fontWeight: 700 }}>
-              {sharePublicly ? `표시 이름: ${previewPublicAuthor}` : '🔒 나만 보기 (개인 일기만 저장)'}
-            </span>
+          🙏 기도 노트
+        </Link>
+      </div>
+
+      {/* ══════════════════════════════════════════════════ */}
+      {/* 탭 1: 한줄감사 (개인 노트 + 원터치 공개/비공개 + 넘버링) */}
+      {/* ══════════════════════════════════════════════════ */}
+      {mainTab === 'note' && (
+        <div>
+          {/* 상단 말씀 배너 */}
+          <div
+            className="glass-card"
+            style={{
+              padding: '1.35rem 1.25rem',
+              marginBottom: '0.9rem',
+              textAlign: 'center',
+              background: 'linear-gradient(145deg, rgba(168, 85, 247, 0.12), rgba(74, 222, 128, 0.08))',
+              border: '1px solid rgba(168, 85, 247, 0.25)',
+            }}
+          >
+            <p className="serif-font" style={{ margin: '0 0 8px', fontSize: 'clamp(0.95rem, 3.2vw, 1.12rem)', lineHeight: 1.75, color: 'var(--text-primary)', fontWeight: 700, wordBreak: 'keep-all' }}>
+              {bannerVerse.text}
+            </p>
+            <div style={{ fontSize: '0.78rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
+              {bannerVerse.ref}
+            </div>
           </div>
 
-          {sharePublicly && (
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
-              {[
-                { id: 'anon', label: '완전 익명 (익명의 성도)' },
-                { id: 'alias', label: '따뜻한 별칭' },
-                { id: 'masked', label: '이름* 가림' },
-              ].map((opt) => (
+          {/* 실시간 미니 전광판 */}
+          <GratitudeScoreboardTicker
+            compact
+            publicGratitudes={boardData.publicGratitudes}
+            milestones={boardData.milestones}
+            totalPublicCount={boardData.totalPublicCount}
+            participantCount={boardData.participantCount}
+          />
+
+          {/* 한줄감사 입력 카드 (N번째 감사 라벨) */}
+          <form
+            onSubmit={handleSubmit}
+            className="glass-card"
+            style={{
+              padding: '1rem 1.1rem',
+              marginBottom: '1rem',
+              border: '1px solid rgba(74, 222, 128, 0.3)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
+              <span
+                style={{
+                  padding: '3px 10px',
+                  borderRadius: '10px',
+                  background: 'rgba(168, 85, 247, 0.18)',
+                  color: '#c084fc',
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                }}
+              >
+                {nextPersonalNth}번째 감사
+              </span>
+              <span style={{ fontSize: '0.73rem', color: sharePublicly ? '#4ade80' : 'var(--text-secondary)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                {sharePublicly ? <Unlock size={12} /> : <Lock size={12} />}
+                {sharePublicly ? `공개 표시: ${previewPublicAuthor} (아이디 가림)` : '나만 보기 (비공개)'}
+              </span>
+            </div>
+
+            {/* 추천 감사 문구 칩 */}
+            <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '8px' }}>
+              {GRATITUDE_QUICK_PROMPTS.map((item, idx) => (
                 <button
-                  key={opt.id}
+                  key={idx}
                   type="button"
-                  onClick={() => handleSelectMaskMode(opt.id)}
+                  onClick={() => {
+                    setText(item.text);
+                    setVerse(item.verse);
+                    setSelectedTag(item.tag);
+                  }}
                   style={{
+                    flexShrink: 0,
                     padding: '4px 10px',
                     borderRadius: '14px',
-                    border: maskMode === opt.id ? '1px solid #4ade80' : '1px solid var(--glass-border)',
-                    background: maskMode === opt.id ? 'rgba(74, 222, 128, 0.16)' : 'transparent',
-                    color: maskMode === opt.id ? '#4ade80' : 'var(--text-secondary)',
+                    border: '1px solid var(--glass-border)',
+                    background: 'rgba(255,255,255,0.04)',
+                    color: 'var(--text-secondary)',
+                    fontSize: '0.73rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  ✨ {item.text.slice(0, 17)}…
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              rows={2}
+              maxLength={1000}
+              placeholder="여호와께 감사하라 그는 선하시며 그 인자하심이 영원함이로다..."
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '0.75rem',
+                borderRadius: '10px',
+                border: '1px solid var(--glass-border)',
+                background: 'rgba(0,0,0,0.2)',
+                color: 'var(--text-primary)',
+                fontSize: '16px',
+                resize: 'vertical',
+                fontFamily: 'inherit',
+                marginBottom: '8px',
+              }}
+            />
+
+            {/* #태그 + 말씀 입력 */}
+            <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', marginBottom: '8px' }}>
+              {GRATITUDE_TAGS.map((tg) => (
+                <button
+                  key={tg}
+                  type="button"
+                  onClick={() => setSelectedTag(tg)}
+                  style={{
+                    padding: '3px 9px',
+                    borderRadius: '12px',
+                    border: selectedTag === tg ? '1px solid #c084fc' : '1px solid var(--glass-border)',
+                    background: selectedTag === tg ? 'rgba(192, 132, 252, 0.16)' : 'transparent',
+                    color: selectedTag === tg ? '#c084fc' : 'var(--text-secondary)',
                     fontSize: '0.73rem',
                     fontWeight: 700,
                     cursor: 'pointer',
                   }}
                 >
-                  {opt.label}
+                  {tg}
                 </button>
               ))}
             </div>
-          )}
-        </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <button
-            type="submit"
-            disabled={!text.trim() || submitting}
-            style={{
-              padding: '0.7rem 1.35rem',
-              borderRadius: '12px',
-              border: 'none',
-              background: text.trim() ? '#4ade80' : 'rgba(255,255,255,0.12)',
-              color: text.trim() ? '#052e16' : 'var(--text-secondary)',
-              fontWeight: 800,
-              fontSize: '0.9rem',
-              cursor: text.trim() && !submitting ? 'pointer' : 'not-allowed',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <Plus size={17} />
-            {submitting ? '올리는 중...' : sharePublicly ? '익명으로 감사 챌린지 올리기' : '내 감사 일기에 저장'}
-          </button>
-        </div>
-      </form>
-
-      {/* ─── 피드 필터 탭 ─── */}
-      <div style={{ display: 'flex', gap: '6px', marginBottom: '14px', overflowX: 'auto', paddingBottom: '2px' }}>
-        {[
-          { id: 'all', label: `전체 감사 나눔 (${feedItems.length})` },
-          { id: 'today', label: `오늘의 감사 (${todayPublicCount})` },
-          { id: 'mine', label: '내가 올린 나눔' },
-          { id: 'personal', label: `내 개인 감사 일기 (${gratitudes.length})` },
-        ].map((tab) => {
-          const active = feedFilter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFeedFilter(tab.id)}
-              style={{
-                padding: '6px 13px',
-                borderRadius: '20px',
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: '0.78rem',
-                whiteSpace: 'nowrap',
-                border: `1px solid ${active ? '#4ade80' : 'var(--glass-border)'}`,
-                background: active ? 'rgba(74, 222, 128, 0.2)' : 'var(--glass-bg)',
-                color: active ? '#4ade80' : 'var(--text-secondary)',
-              }}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ─── 피드 목록 ─── */}
-      {feedFilter === 'personal' ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {gratitudes.length === 0 ? (
-            <div className="glass-card" style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-              아직 기록된 개인 감사 일기가 없습니다. 위에서 오늘 첫 한줄감사를 적어보세요!
-            </div>
-          ) : (
-            gratitudes.map((item) => (
-              <div
-                key={item.id}
-                className="glass-card"
-                style={{ padding: '1rem 1.15rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}
-              >
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ margin: '0 0 6px', fontSize: '0.95rem', lineHeight: 1.55, color: 'var(--text-primary)', wordBreak: 'keep-all' }}>
-                    {item.text}
-                  </p>
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                    <span>{(item.dateKey || '').replace(/-/g, '.')}</span>
-                    {item.verse && <span style={{ color: 'var(--accent-gold)', fontWeight: 700 }}>📖 {item.verse}</span>}
-                    {item.sharedAnonymously && <span style={{ color: '#4ade80' }}>· 익명 챌린지 나눔 완료</span>}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm('이 개인 감사 기록을 삭제하시겠습니까?')) {
-                      deleteGratitude(item.id);
-                    }
-                  }}
-                  style={{ background: 'rgba(239,68,68,0.12)', border: 'none', borderRadius: '50%', padding: '6px', color: '#ef4444', cursor: 'pointer', display: 'flex' }}
-                  title="삭제"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <AnimatePresence>
-            {filteredPublicFeed.length === 0 ? (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="glass-card"
-                style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}
-              >
-                {feedFilter === 'today'
-                  ? '오늘 첫 번째 익명 감사의 주인공이 되어보세요!'
-                  : feedFilter === 'mine'
-                  ? '내가 익명으로 나눈 감사가 아직 없습니다.'
-                  : '첫 번째 한줄감사를 올려 서로에게 은혜의 도전을 전해보세요!'}
-              </motion.div>
-            ) : (
-              filteredPublicFeed.map((item) => {
-                const isMine = item.ownerToken && item.ownerToken === ownerToken;
-                const canDelete = isMine || isAdmin;
-                const amened = amenedIds.includes(item.id);
-                const displayName = item.author || '익명의 성도';
-
-                return (
-                  <motion.div
-                    key={item.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="glass-card"
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '10px' }}>
+              <input
+                type="text"
+                placeholder="함께 붙든 말씀 (선택)"
+                value={verse}
+                onChange={(e) => setVerse(e.target.value)}
+                style={{
+                  flex: '1 1 160px',
+                  padding: '0.5rem 0.7rem',
+                  borderRadius: '9px',
+                  border: '1px solid var(--glass-border)',
+                  background: 'rgba(0,0,0,0.2)',
+                  color: 'var(--text-primary)',
+                  fontSize: '16px',
+                }}
+              />
+              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                {GRATITUDE_VERSES.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setVerse(v)}
                     style={{
-                      padding: '1rem 1.15rem',
-                      border: isMine ? '1px solid rgba(74, 222, 128, 0.35)' : '1px solid var(--glass-border)',
+                      padding: '4px 8px',
+                      borderRadius: '8px',
+                      border: verse === v ? '1px solid var(--accent-gold)' : '1px solid var(--glass-border)',
+                      background: verse === v ? 'rgba(212,175,55,0.16)' : 'transparent',
+                      color: verse === v ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '7px', flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 800, fontSize: '0.82rem', color: 'var(--text-primary)' }}>
-                          🕊️ {displayName}
-                        </span>
-                        <span style={{ fontSize: '0.67rem', padding: '1px 7px', borderRadius: '10px', background: 'rgba(255,255,255,0.06)', color: 'var(--text-secondary)', border: '1px solid var(--glass-border)' }}>
-                          🔒 비공개
-                        </span>
-                        {Number(item.streakDay) > 0 && (
-                          <span style={{ fontSize: '0.69rem', padding: '1px 7px', borderRadius: '10px', background: 'rgba(249, 115, 22, 0.16)', color: '#fb923c', fontWeight: 800 }}>
-                            🔥 {item.streakDay}일째 도전중
-                          </span>
-                        )}
-                        {isMine && (
-                          <span style={{ fontSize: '0.68rem', padding: '1px 6px', borderRadius: '8px', background: 'rgba(74,222,128,0.16)', color: '#4ade80', fontWeight: 700 }}>
-                            내 글
-                          </span>
-                        )}
-                      </div>
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                          {formatGratitudeTimestamp(item)}
+            {/* 마스킹 선택 + 하단 툴바 (#, 🔒, 0/1000, 올림) */}
+            {sharePublicly && (
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '9px' }}>
+                {[
+                  { id: 'id_mask', label: `아이디 가림 (${resolvePublicGratitudeAuthor('id_mask', { email: currentUser?.email, displayName: memberProfile?.displayName || currentUser?.displayName, ownerToken })})` },
+                  { id: 'anon', label: '완전 익명 (익명의 성도)' },
+                  { id: 'alias', label: '따뜻한 별칭' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleSelectMaskMode(opt.id)}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '14px',
+                      border: maskMode === opt.id ? '1px solid #4ade80' : '1px solid var(--glass-border)',
+                      background: maskMode === opt.id ? 'rgba(74, 222, 128, 0.16)' : 'transparent',
+                      color: maskMode === opt.id ? '#4ade80' : 'var(--text-secondary)',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid var(--glass-border)' }}>
+              <button
+                type="button"
+                onClick={() => setSharePublicly((v) => !v)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '5px 11px',
+                  borderRadius: '16px',
+                  border: `1px solid ${sharePublicly ? 'rgba(74, 222, 128, 0.45)' : 'var(--glass-border)'}`,
+                  background: sharePublicly ? 'rgba(74, 222, 128, 0.15)' : 'rgba(255,255,255,0.05)',
+                  color: sharePublicly ? '#4ade80' : 'var(--text-secondary)',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {sharePublicly ? <Unlock size={13} /> : <Lock size={13} />}
+                {sharePublicly ? '익명 공개' : '나만 보기'}
+              </button>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span style={{ fontSize: '0.73rem', color: 'var(--text-secondary)' }}>
+                  <span style={{ color: '#ef4444', fontWeight: 700 }}>{text.length}</span> / 1000
+                </span>
+                <button
+                  type="submit"
+                  disabled={!text.trim() || submitting}
+                  style={{
+                    padding: '6px 16px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    background: text.trim() ? '#4ade80' : 'rgba(255,255,255,0.12)',
+                    color: text.trim() ? '#052e16' : 'var(--text-secondary)',
+                    fontWeight: 800,
+                    fontSize: '0.86rem',
+                    cursor: text.trim() && !submitting ? 'pointer' : 'not-allowed',
+                  }}
+                >
+                  {submitting ? '등록 중...' : '올림'}
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {/* 태그 필터 */}
+          <div style={{ display: 'flex', gap: '5px', overflowX: 'auto', paddingBottom: '8px', marginBottom: '6px' }}>
+            {['전체', ...GRATITUDE_TAGS].map((tg) => (
+              <button
+                key={tg}
+                type="button"
+                onClick={() => setNoteTagFilter(tg)}
+                style={{
+                  flexShrink: 0,
+                  padding: '4px 11px',
+                  borderRadius: '16px',
+                  border: `1px solid ${noteTagFilter === tg ? '#c084fc' : 'var(--glass-border)'}`,
+                  background: noteTagFilter === tg ? 'rgba(192, 132, 252, 0.2)' : 'transparent',
+                  color: noteTagFilter === tg ? '#c084fc' : 'var(--text-secondary)',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {tg}
+              </button>
+            ))}
+          </div>
+
+          {/* 나의 N번째 감사 타임라인 */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
+            {filteredPersonalNotes.length === 0 ? (
+              <div className="glass-card" style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+                아직 기록된 감사가 없습니다. 오늘 1번째 감사를 적어보세요!
+              </div>
+            ) : (
+              filteredPersonalNotes.map((item) => (
+                <div key={item.id} className="glass-card" style={{ padding: '0.95rem 1.1rem', position: 'relative' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#c084fc' }}>
+                        {item.personalNth} 번째 감사
+                      </span>
+                      {item.tag && (
+                        <span style={{ fontSize: '0.7rem', padding: '1px 7px', borderRadius: '8px', background: 'rgba(255,255,255,0.06)', color: 'var(--text-secondary)' }}>
+                          {item.tag}
                         </span>
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeletePublic(item)}
-                            title="삭제"
-                            style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '2px', display: 'flex' }}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <p style={{ margin: '0 0 8px', fontSize: '0.96rem', lineHeight: 1.6, color: 'var(--text-primary)', whiteSpace: 'pre-wrap', wordBreak: 'keep-all' }}>
-                      {item.text}
-                    </p>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                      {item.verse ? (
-                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent-gold)', background: 'rgba(212,175,55,0.12)', padding: '2px 9px', borderRadius: '8px' }}>
+                      )}
+                      {item.verse && (
+                        <span style={{ fontSize: '0.7rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
                           📖 {item.verse}
                         </span>
-                      ) : (
-                        <span />
                       )}
+                    </div>
 
+                    <div style={{ position: 'relative' }}>
                       <button
                         type="button"
-                        onClick={() => handleAmen(item.id)}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          padding: '5px 12px',
-                          borderRadius: '18px',
-                          border: amened ? '1px solid rgba(250, 204, 21, 0.5)' : '1px solid var(--glass-border)',
-                          background: amened ? 'rgba(250, 204, 21, 0.16)' : 'rgba(255,255,255,0.05)',
-                          color: amened ? '#facc15' : 'var(--text-secondary)',
-                          fontSize: '0.78rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
+                        onClick={() => setOpenMenuId(openMenuId === item.id ? null : item.id)}
+                        style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '2px' }}
+                        title="메뉴"
                       >
-                        <Heart size={13} fill={amened ? '#facc15' : 'none'} />
-                        아멘 · 나도 감사 ({item.prayCount || 0})
+                        <MoreVertical size={15} />
                       </button>
+                      {openMenuId === item.id && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            right: 0,
+                            top: '22px',
+                            zIndex: 20,
+                            background: 'var(--bg-secondary)',
+                            border: '1px solid var(--glass-border)',
+                            borderRadius: '10px',
+                            padding: '4px',
+                            boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+                            minWidth: '105px',
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePersonal(item)}
+                            style={{ width: '100%', padding: '6px 8px', background: 'none', border: 'none', color: '#ef4444', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                          >
+                            <Trash2 size={13} /> 삭제하기
+                          </button>
+                        </div>
+                      )}
                     </div>
-                  </motion.div>
-                );
-              })
+                  </div>
+
+                  <p style={{ margin: '0 0 8px', fontSize: '0.96rem', lineHeight: 1.58, color: 'var(--text-primary)', whiteSpace: 'pre-wrap', wordBreak: 'keep-all' }}>
+                    {item.text}
+                  </p>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.73rem', color: 'var(--text-secondary)' }}>
+                    <button
+                      type="button"
+                      disabled={togglingId === item.id}
+                      onClick={() => handleToggleCardVisibility(item)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '3px 9px',
+                        borderRadius: '12px',
+                        border: `1px solid ${item.sharedAnonymously ? 'rgba(74, 222, 128, 0.4)' : 'var(--glass-border)'}`,
+                        background: item.sharedAnonymously ? 'rgba(74, 222, 128, 0.14)' : 'transparent',
+                        color: item.sharedAnonymously ? '#4ade80' : 'var(--text-secondary)',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {item.sharedAnonymously ? <Unlock size={11} /> : <Lock size={11} />}
+                      {item.sharedAnonymously ? '익명 공개 중 (누르면 비공개)' : '나만 보기 (누르면 공개)'}
+                    </button>
+                    <span>{formatRelativeTimeAgo(item)}</span>
+                  </div>
+                </div>
+              ))
             )}
-          </AnimatePresence>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════ */}
+      {/* 탭 2: 감사챌린지 (전광판 + 새싹 성장 + 명예의 전당 + 공개 피드) */}
+      {/* ══════════════════════════════════════════════════ */}
+      {mainTab === 'challenge' && (
+        <div>
+          {/* 1) 초대형 누적 감사 카운터 + 실시간 전광판 */}
+          <GratitudeScoreboardTicker
+            publicGratitudes={boardData.publicGratitudes}
+            milestones={boardData.milestones}
+            totalPublicCount={boardData.totalPublicCount}
+            participantCount={boardData.participantCount}
+          />
+
+          {/* 2) 새싹 → 나무 성장 비주얼 & #100감사챌린지 */}
+          <div
+            className="glass-card"
+            style={{
+              padding: '1.2rem',
+              marginBottom: '1rem',
+              background: 'linear-gradient(180deg, rgba(56, 189, 248, 0.12) 0%, rgba(74, 222, 128, 0.14) 72%, rgba(22, 101, 52, 0.25) 100%)',
+              border: '1px solid rgba(74, 222, 128, 0.35)',
+              textAlign: 'center',
+            }}
+          >
+            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+              {stats.totalCount}번째 감사
+            </div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#4ade80', marginTop: '2px' }}>
+              #100감사챌린지 도전중!
+            </div>
+
+            <div style={{ fontSize: '3rem', margin: '12px 0 6px', lineHeight: 1 }}>
+              {stats.growthStage.emoji}
+            </div>
+            <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '10px' }}>
+              {stats.growthStage.title} ({Math.min(100, stats.totalCount)} / 100)
+            </div>
+
+            {/* 성장 게이지 */}
+            <div style={{ maxWidth: '340px', margin: '0 auto 10px', height: '8px', borderRadius: '999px', background: 'rgba(0,0,0,0.28)', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${Math.min(100, stats.growthStage.progressPct)}%`,
+                  height: '100%',
+                  borderRadius: '999px',
+                  background: 'linear-gradient(90deg, #4ade80, #facc15)',
+                  transition: 'width 0.4s ease',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', paddingTop: '8px', borderTop: '1px dashed rgba(255,255,255,0.18)' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                🔥 현재 {stats.currentStreak}일 연속 · 최장 {stats.longestStreak}일
+              </span>
+              <button
+                type="button"
+                onClick={handleShareChallenge}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '5px 12px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  background: '#a855f7',
+                  color: '#fff',
+                  fontSize: '0.76rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                <Share2 size={12} /> #감사챌린지 공유
+              </button>
+            </div>
+          </div>
+
+          {/* 3) 도장판 (연속 출석 7·21·40일 ↔ 100감사 마일스톤) */}
+          <div className="glass-card" style={{ padding: '1rem 1.15rem', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+              <div style={{ display: 'flex', gap: '5px' }}>
+                <button
+                  type="button"
+                  onClick={() => setChallengeViewMode('streak')}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: '14px',
+                    border: `1px solid ${challengeViewMode === 'streak' ? '#4ade80' : 'var(--glass-border)'}`,
+                    background: challengeViewMode === 'streak' ? 'rgba(74, 222, 128, 0.18)' : 'transparent',
+                    color: challengeViewMode === 'streak' ? '#4ade80' : 'var(--text-secondary)',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  연속 출석 도장판
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChallengeViewMode('100')}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: '14px',
+                    border: `1px solid ${challengeViewMode === '100' ? '#c084fc' : 'var(--glass-border)'}`,
+                    background: challengeViewMode === '100' ? 'rgba(192, 132, 252, 0.18)' : 'transparent',
+                    color: challengeViewMode === '100' ? '#c084fc' : 'var(--text-secondary)',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  100감사 단계
+                </button>
+              </div>
+
+              {challengeViewMode === 'streak' && (
+                <div style={{ display: 'flex', gap: '4px' }}>
+                  {GRATITUDE_CHALLENGE_GOALS.map((g) => (
+                    <button
+                      key={g.days}
+                      type="button"
+                      onClick={() => handleSelectGoal(g.days)}
+                      style={{
+                        padding: '3px 9px',
+                        borderRadius: '12px',
+                        border: 'none',
+                        background: goalDays === g.days ? '#4ade80' : 'rgba(255,255,255,0.06)',
+                        color: goalDays === g.days ? '#052e16' : 'var(--text-secondary)',
+                        fontSize: '0.72rem',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {g.days}일
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {challengeViewMode === 'streak' ? (
+              <div style={{ display: 'grid', gridTemplateColumns: goalDays === 7 ? 'repeat(7, 1fr)' : 'repeat(auto-fill, minmax(32px, 1fr))', gap: '5px' }}>
+                {Array.from({ length: goalDays }, (_, idx) => {
+                  const dayNum = idx + 1;
+                  const stamped = dayNum <= stats.activeStepInGoal;
+                  return (
+                    <div
+                      key={dayNum}
+                      style={{
+                        height: '32px',
+                        borderRadius: '9px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                        border: stamped ? '1px solid #4ade80' : '1px solid var(--glass-border)',
+                        background: stamped ? 'rgba(74, 222, 128, 0.22)' : 'rgba(255,255,255,0.02)',
+                        color: stamped ? '#4ade80' : 'var(--text-secondary)',
+                      }}
+                    >
+                      {stamped ? <Check size={13} strokeWidth={3} /> : dayNum}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '6px' }}>
+                {hundredMilestones.map((m) => {
+                  const reached = stats.totalCount >= m;
+                  return (
+                    <div
+                      key={m}
+                      style={{
+                        padding: '7px 4px',
+                        borderRadius: '10px',
+                        textAlign: 'center',
+                        border: reached ? '1px solid #c084fc' : '1px solid var(--glass-border)',
+                        background: reached ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255,255,255,0.02)',
+                        color: reached ? '#e9d5ff' : 'var(--text-secondary)',
+                        fontSize: '0.73rem',
+                        fontWeight: 800,
+                      }}
+                    >
+                      {reached ? '🐑' : '⚪'} {m}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '8px' }}>
+              {activeGoalMeta.emoji} 목표 {goalDays}일 중 {stats.activeStepInGoal}일 완료
+              {stats.completedCycles > 0 ? ` (${stats.completedCycles}회차 완주 🏆)` : ''}
+            </div>
+          </div>
+
+          {/* 4) 감사 챌린지 명예의 전당 전광판 */}
+          <div
+            className="glass-card"
+            style={{
+              padding: '1rem 1.15rem',
+              marginBottom: '1.15rem',
+              border: '1px solid rgba(250, 204, 21, 0.3)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontWeight: 800, fontSize: '0.92rem', color: '#facc15', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Trophy size={16} /> 감사 챌린지 명예의 전당
+              </span>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                도전성공 {boardData.milestones.length}건
+              </span>
+            </div>
+
+            {boardData.milestones.length === 0 ? (
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', padding: '6px 0' }}>
+                5감사·10감사·21감사·100감사를 달성하면 여기에 익명으로 명예의 전당 축하 메시지가 올라옵니다!
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '185px', overflowY: 'auto' }}>
+                {boardData.milestones.slice(0, 12).map((m) => (
+                  <div
+                    key={m.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      padding: '6px 9px',
+                      borderRadius: '9px',
+                      background: 'rgba(255,255,255,0.03)',
+                      fontSize: '0.78rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                      <span style={{ flexShrink: 0, padding: '2px 7px', borderRadius: '8px', background: 'rgba(168,85,247,0.2)', color: '#d8b4fe', fontWeight: 800, fontSize: '0.7rem' }}>
+                        {m.milestone}감사 성공
+                      </span>
+                      <span style={{ color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <strong>{m.author || '성도***'}</strong> 축하합니다.
+                      </span>
+                    </div>
+                    <span style={{ flexShrink: 0, fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
+                      {formatRelativeTimeAgo(m)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 5) 공개 한줄감사 피드 */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: '#c084fc', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Sparkles size={16} /> 공개 한줄감사
+              </h2>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                감사를 🔒→🔓 공개하면 나눔이 풍성해집니다. 부적절한 글은 ⋮ 눌러 신고해 주세요.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '5px' }}>
+              {[
+                { id: 'all', label: '전체' },
+                { id: 'today', label: '오늘' },
+                { id: 'mine', label: '내 공개글' },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setPublicFeedFilter(f.id)}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: '14px',
+                    border: `1px solid ${publicFeedFilter === f.id ? '#4ade80' : 'var(--glass-border)'}`,
+                    background: publicFeedFilter === f.id ? 'rgba(74, 222, 128, 0.18)' : 'transparent',
+                    color: publicFeedFilter === f.id ? '#4ade80' : 'var(--text-secondary)',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
+            <AnimatePresence>
+              {visiblePublicGratitudes.length === 0 ? (
+                <div className="glass-card" style={{ textAlign: 'center', padding: '2.2rem 1rem', color: 'var(--text-secondary)', fontSize: '0.86rem' }}>
+                  공개된 한줄감사가 없습니다. &lsquo;한줄감사&rsquo; 탭에서 첫 감사를 나눠보세요!
+                </div>
+              ) : (
+                visiblePublicGratitudes.map((item) => {
+                  const isMine = item.ownerToken && item.ownerToken === ownerToken;
+                  const canDelete = isMine || isAdmin;
+                  const amened = amenedIds.includes(item.id);
+
+                  return (
+                    <motion.div
+                      key={item.id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="glass-card"
+                      style={{ padding: '0.95rem 1.1rem', position: 'relative' }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#c084fc' }}>
+                            {(item.churchNth || 1).toLocaleString()}번째 감사
+                          </span>
+                          {Number(item.streakDay) > 0 && (
+                            <span style={{ fontSize: '0.68rem', padding: '1px 7px', borderRadius: '8px', background: 'rgba(249,115,22,0.16)', color: '#fb923c', fontWeight: 800 }}>
+                              <Flame size={10} style={{ verticalAlign: 'middle' }} /> {item.streakDay}일째
+                            </span>
+                          )}
+                          {item.tag && (
+                            <span style={{ fontSize: '0.69rem', padding: '1px 7px', borderRadius: '8px', background: 'rgba(255,255,255,0.06)', color: 'var(--text-secondary)' }}>
+                              {item.tag}
+                            </span>
+                          )}
+                        </div>
+
+                        <div style={{ position: 'relative' }}>
+                          <button
+                            type="button"
+                            onClick={() => setOpenMenuId(openMenuId === `pub_${item.id}` ? null : `pub_${item.id}`)}
+                            style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '2px' }}
+                            title="옵션"
+                          >
+                            <MoreVertical size={15} />
+                          </button>
+                          {openMenuId === `pub_${item.id}` && (
+                            <div
+                              style={{
+                                position: 'absolute',
+                                right: 0,
+                                top: '22px',
+                                zIndex: 20,
+                                background: 'var(--bg-secondary)',
+                                border: '1px solid var(--glass-border)',
+                                borderRadius: '10px',
+                                padding: '4px',
+                                boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+                                minWidth: '115px',
+                              }}
+                            >
+                              {canDelete && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePublic(item)}
+                                  style={{ width: '100%', padding: '6px 8px', background: 'none', border: 'none', color: '#ef4444', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                                >
+                                  <Trash2 size={13} /> 삭제하기
+                                </button>
+                              )}
+                              {!isMine && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleReportPublic(item)}
+                                  style={{ width: '100%', padding: '6px 8px', background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                                >
+                                  <Flag size={13} /> 신고·숨김
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <p style={{ margin: '0 0 8px', fontSize: '0.96rem', lineHeight: 1.58, color: 'var(--text-primary)', whiteSpace: 'pre-wrap', wordBreak: 'keep-all' }}>
+                        {item.text}
+                      </p>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleAmen(item.id)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '4px 10px',
+                              borderRadius: '14px',
+                              border: amened ? '1px solid rgba(250, 204, 21, 0.5)' : '1px solid var(--glass-border)',
+                              background: amened ? 'rgba(250, 204, 21, 0.16)' : 'rgba(255,255,255,0.04)',
+                              color: amened ? '#facc15' : 'var(--text-secondary)',
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Heart size={12} fill={amened ? '#facc15' : 'none'} />
+                            아멘 ({item.prayCount || 0})
+                          </button>
+                          {item.verse && (
+                            <span style={{ fontSize: '0.71rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
+                              📖 {item.verse}
+                            </span>
+                          )}
+                        </div>
+
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                          {item.author || '익명***'} · {formatRelativeTimeAgo(item)}
+                        </span>
+                      </div>
+                    </motion.div>
+                  );
+                })
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       )}
     </div>

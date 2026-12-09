@@ -724,6 +724,15 @@ export const UserProvider = ({ children }) => {
     return newEntry;
   }, [showToast]);
 
+  const updateGratitude = useCallback((id, patch) => {
+    setState(prev => ({
+      ...prev,
+      gratitudes: (prev.gratitudes || []).map(g =>
+        String(g.id) === String(id) ? { ...g, ...patch } : g
+      ),
+    }));
+  }, []);
+
   const deleteGratitude = useCallback((id) => {
     setState(prev => ({ ...prev, gratitudes: (prev.gratitudes || []).filter(g => String(g.id) !== String(id)) }));
     showToast('감사 기록이 삭제되었습니다.');
@@ -1065,6 +1074,7 @@ export const UserProvider = ({ children }) => {
       togglePrayerAnswered,
       deletePrayer,
       addGratitude,
+      updateGratitude,
       deleteGratitude,
       addEvent,
       deleteEvent,

@@ -2,97 +2,80 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'framer-motion';
-import {
-  addDoc,
-  collection,
-  doc,
-  increment,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
-import { ArrowRight, Flame, Heart, Lock, Send, Sparkles } from 'lucide-react';
-import { db } from '../services/firebase';
+import { ArrowRight, Flame, Heart, Lock, Send, Sparkles, Unlock } from 'lucide-react';
 import { UserContext } from '../context/UserContext';
+import GratitudeScoreboardTicker from './GratitudeScoreboardTicker';
 import {
   calculateGratitudeStats,
-  formatGratitudeTimestamp,
+  formatRelativeTimeAgo,
   getGratitudeOwnerToken,
   getLocalDateKey,
   loadAmenedIds,
   loadGoalDays,
   loadMaskMode,
-  markAmenedId,
+  loadReportedIds,
   resolvePublicGratitudeAuthor,
 } from '../utils/gratitudeChallenge';
+import {
+  publishPublicGratitude,
+  sendGratitudeAmen,
+  subscribeChurchGratitudeBoard,
+} from '../utils/gratitudeSync';
 
 export default function HomeGratitudeCard() {
-  const { currentUser, memberProfile, gratitudes = [], addGratitude, showToast } = useContext(UserContext);
+  const {
+    currentUser,
+    memberProfile,
+    gratitudes = [],
+    addGratitude,
+    updateGratitude,
+    showToast,
+  } = useContext(UserContext);
 
   const [quickText, setQuickText] = useState('');
   const [sharePublicly, setSharePublicly] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [recentFeed, setRecentFeed] = useState([]);
-  const [totalPublicCount, setTotalPublicCount] = useState(0);
-  const [todayPublicCount, setTodayPublicCount] = useState(0);
+  const [showFeedPreview, setShowFeedPreview] = useState(true);
+  const [boardData, setBoardData] = useState({
+    publicGratitudes: [],
+    milestones: [],
+    totalPublicCount: 0,
+    participantCount: 0,
+  });
   const [amenedIds, setAmenedIds] = useState(() => loadAmenedIds());
+  const [reportedIds] = useState(() => loadReportedIds());
 
   const goalDays = useMemo(() => loadGoalDays(), []);
   const maskMode = useMemo(() => loadMaskMode(), []);
   const stats = useMemo(() => calculateGratitudeStats(gratitudes, goalDays), [gratitudes, goalDays]);
   const ownerToken = useMemo(() => getGratitudeOwnerToken(currentUser?.uid), [currentUser?.uid]);
+  const nextPersonalNth = gratitudes.length + 1;
 
-  const identitySource = memberProfile?.displayName || currentUser?.displayName || currentUser?.email || '';
   const publicAuthorLabel = useMemo(
-    () => resolvePublicGratitudeAuthor(maskMode, identitySource),
-    [maskMode, identitySource]
+    () =>
+      resolvePublicGratitudeAuthor(maskMode, {
+        email: currentUser?.email || '',
+        displayName: memberProfile?.displayName || currentUser?.displayName || '',
+        ownerToken,
+      }),
+    [maskMode, currentUser, memberProfile, ownerToken]
   );
 
   useEffect(() => {
-    const q = query(
-      collection(db, 'prayerWall'),
-      where('postType', '==', 'gratitude'),
-      orderBy('createdAt', 'desc')
-    );
-    const fallbackQ = query(collection(db, 'prayerWall'), orderBy('createdAt', 'desc'));
-    const todayKey = getLocalDateKey();
-
-    const applyItems = (items) => {
-      setTotalPublicCount(items.length);
-      setTodayPublicCount(
-        items.filter((item) => {
-          if (item.dateKey) return item.dateKey === todayKey;
-          const dt = item.createdAt?.toDate ? item.createdAt.toDate() : null;
-          return dt ? getLocalDateKey(dt) === todayKey : false;
-        }).length
-      );
-      setRecentFeed(items.slice(0, 3));
-    };
-
-    let unsubFallback = null;
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        applyItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      },
-      () => {
-        unsubFallback = onSnapshot(fallbackQ, (snap) => {
-          const items = snap.docs
-            .map((d) => ({ id: d.id, ...d.data() }))
-            .filter((d) => d.postType === 'gratitude');
-          applyItems(items);
-        });
-      }
-    );
-
-    return () => {
-      unsub();
-      if (unsubFallback) unsubFallback();
-    };
+    const unsub = subscribeChurchGratitudeBoard(setBoardData, (err) => {
+      console.error('홈 감사 전광판 구독 오류:', err);
+    });
+    return () => unsub();
   }, []);
+
+  // 홈 화면 세로 길이 고정을 위해 최대 2건만 미리보기로 표시
+  const previewFeed = useMemo(
+    () =>
+      boardData.publicGratitudes
+        .filter((item) => !reportedIds.includes(item.id) && Number(item.reportCount) < 5)
+        .slice(0, 2),
+    [boardData.publicGratitudes, reportedIds]
+  );
 
   const handleQuickSubmit = async (e) => {
     e.preventDefault();
@@ -101,35 +84,42 @@ export default function HomeGratitudeCard() {
 
     setSubmitting(true);
     const nextStreak = stats.doneToday ? Math.max(1, stats.currentStreak) : stats.currentStreak + 1;
+    const nextTotal = gratitudes.length + 1;
 
     try {
-      addGratitude(
+      const created = addGratitude(
         {
           text: cleanText,
           verse: '',
+          tag: '#일상',
           sharedAnonymously: sharePublicly,
+          publicDocId: null,
         },
         { silent: sharePublicly }
       );
 
       if (sharePublicly) {
-        await addDoc(collection(db, 'prayerWall'), {
-          postType: 'gratitude',
+        const { publicDocId, maskedAuthor, achievedMilestone } = await publishPublicGratitude({
           text: cleanText,
           verse: '',
-          author: publicAuthorLabel,
-          authorId: 'anonymous_masked',
-          ownerToken,
-          isAnonymous: true,
-          identityHidden: true,
+          tag: '#일상',
           streakDay: nextStreak,
+          personalTotal: nextTotal,
           dateKey: getLocalDateKey(),
-          isUrgent: false,
-          prayCount: 0,
-          createdAt: serverTimestamp(),
+          currentUser,
+          memberProfile,
+          maskMode,
+          existingMilestones: boardData.milestones,
         });
+        if (created?.id && publicDocId) {
+          updateGratitude(created.id, { publicDocId, sharedAnonymously: true });
+        }
         if (showToast) {
-          showToast(`🌿 익명(${publicAuthorLabel})으로 오늘의 한줄감사가 올라갔습니다!`);
+          if (achievedMilestone) {
+            showToast(`🏆 축하합니다! ${achievedMilestone}감사 성공으로 전광판 명예의 전당에 올랐습니다!`);
+          } else {
+            showToast(`🌿 ${nextTotal}번째 감사가 ${maskedAuthor} 이름으로 올라갔습니다!`);
+          }
         }
       }
 
@@ -143,13 +133,13 @@ export default function HomeGratitudeCard() {
   };
 
   const handleAmen = async (id) => {
-    if (amenedIds.includes(id)) {
-      if (showToast) showToast('이미 아멘으로 함께 감사하셨습니다 💛');
-      return;
-    }
     try {
-      setAmenedIds(markAmenedId(id));
-      await updateDoc(doc(db, 'prayerWall', id), { prayCount: increment(1) });
+      const { alreadyAmened, nextAmenedIds } = await sendGratitudeAmen(id, amenedIds);
+      if (alreadyAmened) {
+        if (showToast) showToast('이미 아멘으로 함께 감사하셨습니다 💛');
+        return;
+      }
+      setAmenedIds(nextAmenedIds);
     } catch (err) {
       console.error('홈 아멘 오류:', err);
     }
@@ -164,13 +154,13 @@ export default function HomeGratitudeCard() {
       style={{
         maxWidth: '760px',
         margin: '0 auto 2.2rem',
-        padding: '1.15rem 1.25rem',
+        padding: '1.1rem 1.2rem',
         border: '1px solid rgba(74, 222, 128, 0.3)',
-        background: 'linear-gradient(145deg, rgba(74, 222, 128, 0.08), rgba(212, 175, 55, 0.05))',
+        background: 'linear-gradient(145deg, rgba(74, 222, 128, 0.08), rgba(168, 85, 247, 0.05))',
       }}
     >
       {/* 헤더 */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '0.8rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '0.65rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
           <Sparkles size={18} color="#4ade80" style={{ flexShrink: 0 }} />
           <h3 className="serif-font" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
@@ -187,35 +177,45 @@ export default function HomeGratitudeCard() {
           to="/gratitude"
           style={{ fontSize: '0.8rem', color: '#4ade80', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}
         >
-          챌린지 도장판 · 전체보기 <ArrowRight size={13} />
+          명예의 전당 · 전체보기 <ArrowRight size={13} />
         </Link>
       </div>
 
-      {/* 공동체/개인 상태 바 */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '0.85rem', fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+      {/* 실시간 감사 전광판 (최신 공개글 + 명예의 전당 축하 티커) */}
+      <GratitudeScoreboardTicker
+        compact
+        publicGratitudes={boardData.publicGratitudes}
+        milestones={boardData.milestones}
+        totalPublicCount={boardData.totalPublicCount}
+        participantCount={boardData.participantCount}
+      />
+
+      {/* 개인 상태 바 */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '0.65rem', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
         <span>
+          {stats.growthStage.emoji} 나의 {gratitudes.length}번째 감사 ·{' '}
           {stats.doneToday
-            ? `✅ 오늘 나의 감사 ${stats.todayCount}건 기록 완료 (${stats.activeStepInGoal}/${goalDays}일차)`
-            : `🌱 오늘 첫 한줄감사를 남기고 ${goalDays}일 챌린지를 이어가 보세요`}
+            ? `오늘 완료 (${stats.activeStepInGoal}/${goalDays}일차)`
+            : `#100감사챌린지 도전중!`}
         </span>
         <span style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>
-          오늘 교회 감사 +{todayPublicCount}건 · 누적 {totalPublicCount}건
+          {boardData.participantCount}명 참여중
         </span>
       </div>
 
       {/* 한줄 입력 폼 */}
-      <form onSubmit={handleQuickSubmit} style={{ marginBottom: recentFeed.length > 0 ? '0.95rem' : 0 }}>
+      <form onSubmit={handleQuickSubmit} style={{ marginBottom: previewFeed.length > 0 ? '0.8rem' : 0 }}>
         <div style={{ display: 'flex', gap: '7px', alignItems: 'stretch' }}>
           <input
             type="text"
-            maxLength={200}
-            placeholder="오늘 감사한 한 가지를 적어주세요..."
+            maxLength={1000}
+            placeholder={`${nextPersonalNth}번째 감사를 남겨보세요...`}
             value={quickText}
             onChange={(e) => setQuickText(e.target.value)}
             style={{
               flex: 1,
               minWidth: 0,
-              padding: '0.62rem 0.85rem',
+              padding: '0.6rem 0.85rem',
               borderRadius: '11px',
               border: '1px solid var(--glass-border)',
               background: 'rgba(0,0,0,0.2)',
@@ -242,30 +242,47 @@ export default function HomeGratitudeCard() {
               whiteSpace: 'nowrap',
             }}
           >
-            <Send size={14} /> 올리기
+            <Send size={14} /> 올림
           </button>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginTop: '7px', fontSize: '0.73rem' }}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', color: 'var(--text-secondary)' }}>
-            <input
-              type="checkbox"
-              checked={sharePublicly}
-              onChange={(e) => setSharePublicly(e.target.checked)}
-            />
-            <span>익명으로 우리 교회 감사 담벼락에 함께 나누기</span>
-          </label>
-          <span style={{ color: '#4ade80', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Lock size={11} />
-            {sharePublicly ? `표시: ${publicAuthorLabel} (이름·ID 비공개)` : '나만 보기 (비공개 저장)'}
-          </span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginTop: '7px', fontSize: '0.72rem' }}>
+          <button
+            type="button"
+            onClick={() => setSharePublicly((v) => !v)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '3px 9px',
+              borderRadius: '12px',
+              border: `1px solid ${sharePublicly ? 'rgba(74, 222, 128, 0.4)' : 'var(--glass-border)'}`,
+              background: sharePublicly ? 'rgba(74, 222, 128, 0.12)' : 'transparent',
+              color: sharePublicly ? '#4ade80' : 'var(--text-secondary)',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            {sharePublicly ? <Unlock size={11} /> : <Lock size={11} />}
+            {sharePublicly ? `익명 공개 (${publicAuthorLabel})` : '나만 보기 (비공개)'}
+          </button>
+
+          {previewFeed.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowFeedPreview((v) => !v)}
+              style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+            >
+              {showFeedPreview ? '미리보기 접기 ▲' : `최신 나눔 보기 (${previewFeed.length}건) ▼`}
+            </button>
+          )}
         </div>
       </form>
 
-      {/* 최근 익명 감사 피드 미리보기 */}
-      {recentFeed.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '0.75rem', borderTop: '1px dashed rgba(255,255,255,0.12)' }}>
-          {recentFeed.map((item) => {
+      {/* 최근 공개 감사 미리보기 (최대 2건 + 2줄 제한으로 홈 화면 높이 고정) */}
+      {showFeedPreview && previewFeed.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '0.7rem', borderTop: '1px dashed rgba(255,255,255,0.12)' }}>
+          {previewFeed.map((item) => {
             const amened = amenedIds.includes(item.id);
             return (
               <div
@@ -283,13 +300,24 @@ export default function HomeGratitudeCard() {
               >
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.7rem', color: 'var(--text-secondary)', marginBottom: '2px', flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>🕊️ {item.author || '익명의 성도'}</span>
-                    {Number(item.streakDay) > 0 && (
-                      <span style={{ color: '#fb923c', fontWeight: 700 }}>🔥 {item.streakDay}일째</span>
-                    )}
-                    <span>· {formatGratitudeTimestamp(item)}</span>
+                    <span style={{ fontWeight: 800, color: '#c084fc' }}>
+                      {(item.churchNth || 1).toLocaleString()}번째 감사
+                    </span>
+                    <span>· {item.author || '성도***'}</span>
+                    <span>· {formatRelativeTimeAgo(item)}</span>
                   </div>
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-primary)', lineHeight: 1.45, wordBreak: 'keep-all' }}>
+                  <div
+                    style={{
+                      fontSize: '0.84rem',
+                      color: 'var(--text-primary)',
+                      lineHeight: 1.4,
+                      wordBreak: 'keep-all',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                    }}
+                  >
                     {item.text}
                   </div>
                 </div>
