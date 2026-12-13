@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const HYMN_ABC_SOURCES = [
-  { num: 1, keyOverride: 'Ab', tempo: 102, path: 'Complete/Praise_God_From_Whom_All_Blessings_Flow/Praise_God_From_Whom_All_Blessings_Flow-Old_100th.abc' },
+  { num: 1, keyOverride: 'Ab', isometric44Amen: true, tempo: 76, path: 'Complete/Praise_God_From_Whom_All_Blessings_Flow/Praise_God_From_Whom_All_Blessings_Flow-Old_100th.abc' },
   { num: 9, tempo: 84, path: 'Complete/Holy_Holy_Holy/Holy_Holy_Holy-Nicaea.abc' },
   { num: 21, tempo: 92, path: 'Complete/Praise_To_The_Lord_The_Almighty/Praise_To_The_Lord_The_Almighty-Lobe_Den_Herren.abc' },
   { num: 23, tempo: 108, path: 'Complete/O_For_A_Thousand_Tongues/O_For_A_Thousand_Tongues-Azmon.abc' },
@@ -120,6 +120,7 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
   let pendingBrokenMul = 1;
   let sintroBeat = null;
   let eintroBeat = null;
+  let firstBarlineBeat = null;
   const tiedIndices = new Map();
 
   let i = 0;
@@ -137,6 +138,9 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
 
     const ch = s[i];
     if (ch === '|') {
+      if (firstBarlineBeat === null && beat > 0) {
+        firstBarlineBeat = Number(beat.toFixed(4));
+      }
       barAcc = {};
       i += 1;
       continue;
@@ -182,7 +186,7 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
     }
 
     const sub = s.slice(i);
-    const m = sub.match(/^(\^{1,2}|_{1,2}|=)?([A-Ga-g])([,']*)([0-9]*(?:\/[0-9]*)?)?([><])?(-)?/);
+    const m = sub.match(/^(\^{1,2}|_{1,2}|=)?([A-Ga-g])([,']*)(\/+|[0-9]+(?:\/[0-9]*)?)?([><])?(-)?/);
     if (!m) {
       i += 1;
       continue;
@@ -234,7 +238,7 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
     beat += dur;
   }
 
-  return { notes, sintroBeat, eintroBeat };
+  return { notes, sintroBeat, eintroBeat, firstBarlineBeat };
 }
 
 function splitStaffIntoUpperAndLower(parsed) {
@@ -256,6 +260,7 @@ function splitStaffIntoUpperAndLower(parsed) {
     lowerNotes,
     sintroBeat: parsed.sintroBeat,
     eintroBeat: parsed.eintroBeat,
+    firstBarlineBeat: parsed.firstBarlineBeat,
   };
 }
 
@@ -314,6 +319,7 @@ function parseAbcHymn(abcText, entry) {
 
   let voices;
   let introRange = null;
+  let firstBarlineBeat = null;
   if (voiceBuffers.s.length === 0 && voiceBuffers.s1.length > 0) {
     const p1 = splitStaffIntoUpperAndLower(parseAbcVoice(voiceBuffers.s1.join(' '), keyMap, unitQuarterBeats));
     const p2 = splitStaffIntoUpperAndLower(parseAbcVoice(voiceBuffers.s2.join(' '), keyMap, unitQuarterBeats));
@@ -323,6 +329,7 @@ function parseAbcHymn(abcText, entry) {
       t: p2.upperNotes,
       b: p2.lowerNotes,
     };
+    firstBarlineBeat = p1.firstBarlineBeat;
     if (p1.sintroBeat !== null && p1.eintroBeat !== null && p1.eintroBeat > p1.sintroBeat) {
       introRange = [p1.sintroBeat, p1.eintroBeat];
     }
@@ -334,6 +341,7 @@ function parseAbcHymn(abcText, entry) {
       t: parseAbcVoice(voiceBuffers.t.join(' '), keyMap, unitQuarterBeats).notes,
       b: parseAbcVoice(voiceBuffers.b.join(' '), keyMap, unitQuarterBeats).notes,
     };
+    firstBarlineBeat = ps.firstBarlineBeat;
     if (ps.sintroBeat !== null && ps.eintroBeat !== null && ps.eintroBeat > ps.sintroBeat) {
       introRange = [ps.sintroBeat, ps.eintroBeat];
     }
@@ -346,6 +354,33 @@ function parseAbcHymn(abcText, entry) {
     });
   }
 
+  // 통일찬송가 1장 (만복의 근원 하나님): 한국 교회 정통 4/4 등박(8마디 32박 + 아멘 4박 = 36박) 정규화
+  if (entry.isometric44Amen) {
+    const iso = (arr) => {
+      const clean = [];
+      let bIdx = 0;
+      for (const [m, , dur] of arr) {
+        if (bIdx < 32) {
+          clean.push([m, bIdx, 1]);
+          bIdx += 1;
+        }
+      }
+      return clean;
+    };
+    // 32박 정박 변환 (OpenHymnal 32음절 4성부 화음) + 33~36박 아멘 (Db -> Ab Plagal)
+    voices.s = [...iso(voices.s.slice(0, 32)), [68, 32, 2], [68, 34, 2]]; // 아-멘 (Ab4)
+    voices.a = [...iso(voices.a.slice(0, 32)), [65, 32, 2], [63, 34, 2]]; // F4 -> Eb4
+    voices.t = [...iso(voices.t.slice(0, 32)), [61, 32, 2], [60, 34, 2]]; // Db4 -> C4
+    voices.b = [...iso(voices.b.slice(0, 32)), [49, 32, 2], [44, 34, 2]]; // Db3 -> Ab2
+    firstBarlineBeat = 4;
+    introRange = [24, 32]; // 마지막 2마디(찬송 성부 성자 성령, 8박)를 깔끔한 전주로 사용
+  }
+
+  const pickupBeats =
+    firstBarlineBeat !== null && firstBarlineBeat < beatsPerBar - 0.01
+      ? Number(firstBarlineBeat.toFixed(4))
+      : 0;
+
   const allEnds = [...voices.s, ...voices.a, ...voices.t, ...voices.b].map((n) => n[1] + n[2]);
   const totalBeats = Number(Math.max(beatsPerBar, ...allEnds).toFixed(4));
 
@@ -354,6 +389,7 @@ function parseAbcHymn(abcText, entry) {
     originalKey: entry.keyOverride || keyName,
     timeSignature: meter,
     beatsPerBar: Number(beatsPerBar.toFixed(4)),
+    pickupBeats,
     totalBeats,
     introRange,
     tempo: entry.tempo || 72,

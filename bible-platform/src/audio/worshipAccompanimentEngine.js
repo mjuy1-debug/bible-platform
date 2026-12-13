@@ -82,12 +82,19 @@ class WorshipAccompanimentEngine {
       drums: { enabled: false, volume: 55 },
     };
 
-    // 스케줄러 커서
+    // 스케줄러 커서 (Web Audio hardware clock anchor)
     this.currentBeat = 0;
-    this.lastTickPerfMs = 0;
+    this.anchorAudioTime = 0;
+    this.anchorBeat = 0;
     this.nextEventIndex = 0;
     this.timerId = null;
     this.listeners = new Set();
+  }
+
+  reanchorClock(beat = this.currentBeat, leadInSec = 0) {
+    this.anchorBeat = beat;
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this.anchorAudioTime = now + Math.max(0, leadInSec);
   }
 
   subscribe(fn) {
@@ -385,7 +392,7 @@ class WorshipAccompanimentEngine {
       this.currentBeat = 0;
     }
     this.syncEventCursorToBeat(this.currentBeat);
-    this.lastTickPerfMs = performance.now();
+    this.reanchorClock(this.currentBeat, 0.06);
     this.state = 'playing';
     this.startSchedulerLoop();
     this.emit('play');
@@ -393,6 +400,12 @@ class WorshipAccompanimentEngine {
 
   pause() {
     if (this.state !== 'playing') return;
+    if (this.ctx && this.ctx.currentTime >= this.anchorAudioTime) {
+      const beatsPerSec = Math.max(30, this.bpm) / 60;
+      const elapsedBeats = (this.ctx.currentTime - this.anchorAudioTime) * beatsPerSec;
+      const total = this.performance?.totalBeats || Infinity;
+      this.currentBeat = Math.min(total, this.anchorBeat + elapsedBeats);
+    }
     this.stopSchedulerLoop();
     this.stopAllVoices();
     this.state = 'paused';
@@ -403,6 +416,8 @@ class WorshipAccompanimentEngine {
     this.stopSchedulerLoop();
     this.stopAllVoices();
     this.currentBeat = 0;
+    this.anchorBeat = 0;
+    this.anchorAudioTime = 0;
     this.nextEventIndex = 0;
     this.state = 'stopped';
     this.emit('stop');
@@ -414,7 +429,7 @@ class WorshipAccompanimentEngine {
     this.stopAllVoices();
     this.currentBeat = clamped;
     this.syncEventCursorToBeat(clamped);
-    this.lastTickPerfMs = performance.now();
+    this.reanchorClock(clamped, this.state === 'playing' ? 0.04 : 0);
     this.emit('seek');
   }
 
@@ -427,7 +442,19 @@ class WorshipAccompanimentEngine {
 
   setBpm(nextBpm) {
     const clamped = Math.max(40, Math.min(150, Number(nextBpm) || 72));
-    this.bpm = clamped;
+    if (clamped === this.bpm) return;
+    if (this.state === 'playing' && this.ctx) {
+      const oldBeatsPerSec = Math.max(30, this.bpm) / 60;
+      if (this.ctx.currentTime >= this.anchorAudioTime) {
+        this.currentBeat = this.anchorBeat + (this.ctx.currentTime - this.anchorAudioTime) * oldBeatsPerSec;
+      }
+      this.bpm = clamped;
+      this.stopAllVoices();
+      this.syncEventCursorToBeat(this.currentBeat);
+      this.reanchorClock(this.currentBeat, 0.025);
+    } else {
+      this.bpm = clamped;
+    }
     this.emit('settings');
   }
 
@@ -437,8 +464,13 @@ class WorshipAccompanimentEngine {
     this.transpose = clamped;
     if (this.state === 'playing') {
       // 즉시 키 반영: 울리던 화음을 정리하고 현재 박자부터 새 키로 이어 연주
+      const beatsPerSec = Math.max(30, this.bpm) / 60;
+      if (this.ctx && this.ctx.currentTime >= this.anchorAudioTime) {
+        this.currentBeat = this.anchorBeat + (this.ctx.currentTime - this.anchorAudioTime) * beatsPerSec;
+      }
       this.stopAllVoices();
       this.syncEventCursorToBeat(this.currentBeat);
+      this.reanchorClock(this.currentBeat, 0.02);
     }
     this.emit('settings');
   }
@@ -546,47 +578,52 @@ class WorshipAccompanimentEngine {
   flushSchedule() {
     if (this.state !== 'playing' || !this.performance || !this.ctx) return;
 
-    const nowMs = performance.now();
-    const dtSec = Math.min(0.25, Math.max(0, (nowMs - this.lastTickPerfMs) / 1000));
-    this.lastTickPerfMs = nowMs;
-
+    const ctxNow = this.ctx.currentTime;
     const beatsPerSec = Math.max(30, this.bpm) / 60;
-    this.currentBeat += dtSec * beatsPerSec;
+    if (ctxNow >= this.anchorAudioTime) {
+      this.currentBeat = this.anchorBeat + (ctxNow - this.anchorAudioTime) * beatsPerSec;
+    } else {
+      this.currentBeat = this.anchorBeat;
+    }
 
     // 절별 반복 처리
-    if (this.repeatMode === 'verse') {
-      const targetSec =
-        (this.performance.sections || []).find((s) => s.id === this.lockedSectionId) ||
-        this.getActiveSection(this.currentBeat);
-      if (targetSec && this.currentBeat >= targetSec.endBeat) {
-        this.stopAllVoices();
-        this.currentBeat = targetSec.startBeat;
-        this.syncEventCursorToBeat(targetSec.startBeat);
-        this.emit('tick');
-        return;
-      }
+    const lockedVerseSec =
+      this.repeatMode === 'verse'
+        ? (this.performance.sections || []).find((s) => s.id === this.lockedSectionId) ||
+          this.getActiveSection(this.currentBeat)
+        : null;
+    if (lockedVerseSec && this.currentBeat >= lockedVerseSec.endBeat) {
+      this.stopAllVoices();
+      this.currentBeat = lockedVerseSec.startBeat;
+      this.syncEventCursorToBeat(lockedVerseSec.startBeat);
+      this.reanchorClock(lockedVerseSec.startBeat, 0.03);
+      this.emit('tick');
+      return;
     }
 
     const totalBeats = this.performance.totalBeats || 0;
     const lookaheadSec = 0.14;
-    const lookaheadBeats = lookaheadSec * beatsPerSec;
-    const windowEndBeat = this.currentBeat + lookaheadBeats;
+    const scheduleHorizonSec = Math.max(ctxNow, this.anchorAudioTime) + lookaheadSec;
+    const windowEndBeat =
+      this.anchorBeat + Math.max(0, scheduleHorizonSec - this.anchorAudioTime) * beatsPerSec;
 
     const events = this.performance.events || [];
-    const ctxNow = this.ctx.currentTime;
 
     while (this.nextEventIndex < events.length && events[this.nextEventIndex].startBeat <= windowEndBeat) {
       const ev = events[this.nextEventIndex];
+      if (lockedVerseSec && ev.startBeat >= lockedVerseSec.endBeat) break;
       this.nextEventIndex += 1;
 
-      if (ev.startBeat < this.currentBeat - 0.08) continue;
+      const rawAudioTime = this.anchorAudioTime + (ev.startBeat - this.anchorBeat) / beatsPerSec;
+      if (rawAudioTime < ctxNow - 0.05) continue;
+
       const trackCfg = this.trackSettings[ev.track];
       if (!trackCfg || !trackCfg.enabled) continue;
 
       const inst = this.instruments[ev.track];
       if (!inst) continue;
 
-      const offsetSec = Math.max(0, (ev.startBeat - this.currentBeat) / beatsPerSec);
+      const noteTime = Math.max(ctxNow + 0.002, rawAudioTime);
       const durSec = Math.max(0.08, (ev.durationBeats || 0.5) / beatsPerSec);
       const velocity = Math.round(Math.max(15, Math.min(122, (ev.velocity || 0.72) * 127)));
 
@@ -595,14 +632,14 @@ class WorshipAccompanimentEngine {
           const drumName = mapMidiDrumToGroupName(ev);
           inst.start({
             note: drumName,
-            time: ctxNow + offsetSec,
+            time: noteTime,
             velocity,
           });
         } else {
           const midiNote = Math.max(21, Math.min(108, (ev.midi || 60) + this.transpose));
           inst.start({
             note: midiNote,
-            time: ctxNow + offsetSec,
+            time: noteTime,
             duration: durSec,
             velocity,
           });
@@ -617,6 +654,7 @@ class WorshipAccompanimentEngine {
         this.stopAllVoices();
         this.currentBeat = 0;
         this.nextEventIndex = 0;
+        this.reanchorClock(0, 0.04);
         this.emit('loop');
         return;
       }
