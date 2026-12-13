@@ -332,6 +332,11 @@ export default function WorshipAccompanimentPanel({
               {snap.activeSectionLabel} · {snap.currentBar}/{snap.totalBars}마디
             </span>
           )}
+          {snap.activeChord && (
+            <span style={{ padding: '1px 7px', borderRadius: '8px', background: 'rgba(168,85,247,0.2)', color: '#d8b4fe', fontSize: '0.72rem', fontWeight: 800 }}>
+              코드 {snap.activeChord}
+            </span>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

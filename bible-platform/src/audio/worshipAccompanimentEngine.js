@@ -1,5 +1,22 @@
 import { CacheStorage, DrumMachine, Reverb, Soundfont, SplendidGrandPiano } from 'smplr';
 import { WORSHIP_AUDIO_CACHE_NAME } from './offlineWorshipStorage';
+import { transposeChordSymbol } from './chordArrangementEngine';
+
+function createFallbackHallConvolver(ctx) {
+  const sampleRate = ctx.sampleRate || 44100;
+  const length = Math.floor(sampleRate * 1.9);
+  const impulse = ctx.createBuffer(2, length, sampleRate);
+  for (let ch = 0; ch < 2; ch += 1) {
+    const data = impulse.getChannelData(ch);
+    for (let i = 0; i < length; i += 1) {
+      const decay = Math.pow(1 - i / length, 2.8);
+      data[i] = (Math.random() * 2 - 1) * decay * 0.45;
+    }
+  }
+  const convolver = ctx.createConvolver();
+  convolver.buffer = impulse;
+  return convolver;
+}
 
 // 초기 로딩 속도를 높이면서 전 음역대(C2~C6) 자연스러운 피아노 음색을 유지하기 위한 샘플 분포
 const PIANO_NOTE_SPREAD = [
@@ -96,11 +113,20 @@ class WorshipAccompanimentEngine {
     return found || sections[sections.length - 1];
   }
 
+  getActiveChord(beat = this.currentBeat) {
+    const chordEvents = this.performance?.chordEvents || [];
+    if (chordEvents.length === 0) return '';
+    const found = chordEvents.find((c) => beat >= c.startBeat - 0.01 && beat < c.endBeat);
+    const target = found || chordEvents[chordEvents.length - 1];
+    return target?.chord ? transposeChordSymbol(target.chord, this.transpose) : '';
+  }
+
   getSnapshot() {
     const totalBeats = this.performance?.totalBeats || 0;
     const beatsPerBar = this.performance?.beatsPerBar || 4;
     const totalBars = this.performance?.totalBars || 1;
     const activeSec = this.getActiveSection(this.currentBeat);
+    const activeChord = this.getActiveChord(this.currentBeat);
     const currentBar = Math.min(totalBars, Math.max(1, Math.floor(this.currentBeat / beatsPerBar) + 1));
     const secPerBeat = 60 / Math.max(30, this.bpm || 72);
 
@@ -116,6 +142,7 @@ class WorshipAccompanimentEngine {
       transpose: this.transpose,
       style: this.style,
       repeatMode: this.repeatMode,
+      activeChord,
       activeSectionId: activeSec?.id || null,
       activeSectionLabel: activeSec?.label || '',
       activeSectionLyricIndex: activeSec?.lyricIndex ?? null,
@@ -134,15 +161,27 @@ class WorshipAccompanimentEngine {
       this.masterGain.gain.value = (this.masterVolume / 100) * 1.1;
       this.masterGain.connect(this.ctx.destination);
 
+      let reverbReady = false;
       try {
         const rev = Reverb(this.ctx);
         await rev.ready();
         if (rev.isReady) {
           rev.connect(this.masterGain);
           this.reverb = rev;
+          reverbReady = true;
         }
       } catch {
-        this.reverb = null;
+        reverbReady = false;
+      }
+
+      if (!reverbReady) {
+        try {
+          const conv = createFallbackHallConvolver(this.ctx);
+          conv.connect(this.masterGain);
+          this.reverb = conv;
+        } catch {
+          this.reverb = null;
+        }
       }
     }
     if (this.ctx.state === 'suspended') {

@@ -7,6 +7,7 @@ import { WORSHIP_CREEDS, RESPONSIVE_READINGS } from '../data/worshipTextsData';
 import { getHymnDisplayList } from '../utils/worshipHelpers';
 import { UserContext } from '../context/UserContext';
 import WorshipAccompanimentPanel from '../components/WorshipAccompanimentPanel';
+import { hasCuratedHymnTrack } from '../data/worshipTracksData';
 
 function resolveInitialNavigation(st) {
   if (!st) {
@@ -535,9 +536,16 @@ export default function Hymns() {
 
                 {/* 찬송가 제목 & 가사 미리보기 */}
                 <div style={{ minWidth: 0 }}>
-                  <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {hymn.title}
-                  </h4>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', minWidth: 0 }}>
+                    <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {hymn.title}
+                    </h4>
+                    {hasCuratedHymnTrack(hymn.num) && (
+                      <span style={{ flexShrink: 0, fontSize: '10px', fontWeight: 800, padding: '1px 6px', borderRadius: '8px', background: 'rgba(74, 222, 128, 0.16)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.35)' }}>
+                        🎹 반주
+                      </span>
+                    )}
+                  </div>
                   <p style={{ margin: '3px 0 0 0', fontSize: '0.75rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {hymn.lyrics[0] ? hymn.lyrics[0].replace(/^[0-9]\.\s*/, '') : hymn.engTitle}
                   </p>

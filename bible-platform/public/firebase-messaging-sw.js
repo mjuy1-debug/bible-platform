@@ -27,7 +27,11 @@ self.addEventListener('activate', (event) => {
   console.log('[SW] 활성화됨:', SW_VERSION);
   event.waitUntil(
     caches.keys().then((keys) => {
-      return Promise.all(keys.map((key) => caches.delete(key)));
+      return Promise.all(
+        keys
+          .filter((key) => key !== 'bethel-worship-audio-v1')
+          .map((key) => caches.delete(key))
+      );
     }).then(() => clients.claim())
   );
 });

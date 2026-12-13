@@ -26,6 +26,20 @@ export function transposeKeyName(baseKey = 'C', semitones = 0) {
   return `${SHARP_KEYS[nextPc]}${isMinor ? 'm' : ''}`;
 }
 
+export function transposeChordSymbol(symbol = 'C', semitones = 0) {
+  if (!symbol || semitones === 0) return symbol;
+  const raw = String(symbol).trim();
+  const [mainPart, slashPart] = raw.split('/');
+  const m = mainPart.match(/^([A-G][#b]?)(.*)$/);
+  if (!m) return raw;
+  const transposedRoot = transposeKeyName(m[1], semitones);
+  if (slashPart && NOTE_NAME_TO_PC[slashPart.trim()] !== undefined) {
+    const transposedBass = transposeKeyName(slashPart.trim(), semitones);
+    return `${transposedRoot}${m[2]}/${transposedBass}`;
+  }
+  return `${transposedRoot}${m[2]}`;
+}
+
 export function parseChordSymbol(symbol) {
   const raw = String(symbol || 'C').trim();
   const [mainPart, slashPart] = raw.split('/');
@@ -378,6 +392,7 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
 
     return {
       events: rawEvents,
+      chordEvents: [],
       totalBeats,
       totalBars,
       beatsPerBar,
@@ -408,6 +423,7 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
       ];
 
   const allEvents = [];
+  const chordEvents = [];
   const mappedSections = [];
   let cursorBeat = 0;
   let barCounter = 0;
@@ -433,8 +449,14 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
       let innerBeatOffset = 0;
       parts.forEach((part, pIdx) => {
         const dur = Number(part?.beats) || beatsPerBar / parts.length;
+        const chordSymbol = part?.chord || 'C';
+        chordEvents.push({
+          chord: chordSymbol,
+          startBeat: barStartBeat + innerBeatOffset,
+          endBeat: barStartBeat + innerBeatOffset + dur,
+        });
         const measureEvents = buildChordMeasureEvents({
-          chordSymbol: part?.chord || 'C',
+          chordSymbol,
           startBeat: barStartBeat + innerBeatOffset,
           durationBeats: dur,
           beatsPerBar,
@@ -468,6 +490,7 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
 
   return {
     events: allEvents,
+    chordEvents,
     totalBeats: cursorBeat,
     totalBars: barCounter,
     beatsPerBar,
