@@ -7,7 +7,7 @@ import { WORSHIP_CREEDS, RESPONSIVE_READINGS } from '../data/worshipTextsData';
 import { getHymnDisplayList } from '../utils/worshipHelpers';
 import { UserContext } from '../context/UserContext';
 import WorshipAccompanimentPanel from '../components/WorshipAccompanimentPanel';
-import { hasCuratedHymnTrack } from '../data/worshipTracksData';
+import { hasCuratedHymnTrack, hasSatbHymnTrack } from '../data/worshipTracksData';
 
 function resolveInitialNavigation(st) {
   if (!st) {
@@ -540,11 +540,15 @@ export default function Hymns() {
                     <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {hymn.title}
                     </h4>
-                    {hasCuratedHymnTrack(hymn.num) && (
+                    {hasSatbHymnTrack(hymn.num) ? (
                       <span style={{ flexShrink: 0, fontSize: '10px', fontWeight: 800, padding: '1px 6px', borderRadius: '8px', background: 'rgba(74, 222, 128, 0.16)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.35)' }}>
-                        🎹 반주
+                        🎼 원곡반주
                       </span>
-                    )}
+                    ) : hasCuratedHymnTrack(hymn.num) ? (
+                      <span style={{ flexShrink: 0, fontSize: '10px', fontWeight: 800, padding: '1px 6px', borderRadius: '8px', background: 'rgba(56, 189, 248, 0.16)', color: '#7dd3fc', border: '1px solid rgba(56, 189, 248, 0.35)' }}>
+                        🎹 코드반주
+                      </span>
+                    ) : null}
                   </div>
                   <p style={{ margin: '3px 0 0 0', fontSize: '0.75rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {hymn.lyrics[0] ? hymn.lyrics[0].replace(/^[0-9]\.\s*/, '') : hymn.engTitle}

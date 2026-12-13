@@ -304,8 +304,10 @@ export default function WorshipAccompanimentPanel({
       ? { text: '🎹 내 MIDI 연결', bg: 'rgba(168,85,247,0.2)', color: '#d8b4fe' }
       : resolvedTrack?.sourceType === 'user_chords'
       ? { text: '🎼 내 코드 반주', bg: 'rgba(56,189,248,0.2)', color: '#7dd3fc' }
+      : resolvedTrack?.sourceType === 'satb_score'
+      ? { text: '🎼 4성부 원곡 반주', bg: 'rgba(74,222,128,0.2)', color: '#4ade80' }
       : resolvedTrack?.sourceType === 'curated'
-      ? { text: '🎵 원곡 반주', bg: 'rgba(74,222,128,0.18)', color: '#4ade80' }
+      ? { text: '🎹 코드 반주', bg: 'rgba(56,189,248,0.18)', color: '#7dd3fc' }
       : { text: '🕊️ 묵상 반주 프리셋', bg: 'rgba(212,175,55,0.18)', color: 'var(--accent-gold)' };
 
   return (

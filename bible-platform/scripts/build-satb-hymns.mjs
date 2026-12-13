@@ -1,0 +1,389 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const HYMN_ABC_SOURCES = [
+  { num: 1, keyOverride: 'Ab', tempo: 102, path: 'Complete/Praise_God_From_Whom_All_Blessings_Flow/Praise_God_From_Whom_All_Blessings_Flow-Old_100th.abc' },
+  { num: 9, tempo: 84, path: 'Complete/Holy_Holy_Holy/Holy_Holy_Holy-Nicaea.abc' },
+  { num: 21, tempo: 92, path: 'Complete/Praise_To_The_Lord_The_Almighty/Praise_To_The_Lord_The_Almighty-Lobe_Den_Herren.abc' },
+  { num: 23, tempo: 108, path: 'Complete/O_For_A_Thousand_Tongues/O_For_A_Thousand_Tongues-Azmon.abc' },
+  { num: 25, tempo: 92, path: 'Complete/Crown_Him_With_Many_Crowns/Crown_Him_With_Many_Crowns-Diademata.abc' },
+  { num: 28, tempo: 88, path: 'Complete/Come_Thou_Fount/Come_Thou_Fount-Nettleton.abc' },
+  { num: 34, tempo: 84, path: 'Complete/God_Whose_Almighty_Word/God_Whose_Almighty_Word-Italian_Hymn.abc' },
+  { num: 36, tempo: 86, path: 'Complete/All_Hail_The_Power_Of_Jesus_Name/All_Hail_The_Power_Of_Jesus_Name-Coronation.abc' },
+  { num: 41, tempo: 118, path: 'Complete/To_God_Be_the_Glory/To_God_Be_the_Glory-To_God_Be_the_Glory.abc' },
+  { num: 88, tempo: 124, path: 'Complete/The_Lily_of_the_Valley/The_Lily_of_the_Valley-Salvation-The_Lily_of_the_Valley.abc' },
+  { num: 109, tempo: 74, path: 'Complete/Silent_Night/Silent_Night-Stille_Nacht.abc' },
+  { num: 115, tempo: 90, path: 'Complete/Joy_To_The_World/Joy_To_The_World-Antioch.abc' },
+  { num: 120, tempo: 84, path: 'Complete/O_Little_Town_Of_Bethlehem/O_Little_Town_Of_Bethlehem-St_Louis.abc' },
+  { num: 122, tempo: 92, path: 'Complete/O_Come_All_Ye_Faithful/O_Come_All_Ye_Faithful-Adeste_Fideles-Portugese_Hymn.abc' },
+  { num: 123, tempo: 92, path: 'Complete/The_First_Noel/The_First_Noel-The_First_Noel.abc' },
+  { num: 126, tempo: 96, path: 'Complete/Hark_The_Herald_Angels_Sing/Hark_The_Herald_Angels_Sing-Mendelssohn.abc' },
+  { num: 135, tempo: 112, path: 'Complete/The_Old_Rugged_Cross/The_Old_Rugged_Cross-Old_Rugged_Cross.abc' },
+  { num: 145, tempo: 76, path: 'Complete/O_Sacred_Head_Now_Wounded/O_Sacred_Head_Now_Wounded-Passion_Chorale-Herzlich_Tut_Mich_Verlangen.abc' },
+  { num: 147, tempo: 80, path: 'Complete/When_I_Survey_The_Wondrous_Cross/When_I_Survey_The_Wondrous_Cross-Hamburg.abc' },
+  { num: 150, tempo: 94, path: 'Complete/Christ_Arose/Christ_Arose-Christ_Arose.abc' },
+  { num: 188, tempo: 104, path: 'Complete/Rock_of_Ages/Rock_of_Ages-Toplady.abc' },
+  { num: 204, tempo: 110, path: 'Complete/Blessed_Assurance/Blessed_Assurance-Blessed_Assurance-Assurance.abc' },
+  { num: 364, tempo: 108, path: 'Complete/Nearer_My_God_To_Thee/Nearer_My_God_To_Thee-Bethany.abc' },
+  { num: 384, tempo: 84, path: 'Complete/A_Mighty_Fortress_Is_Our_God/A_Mighty_Fortress_Is_Our_God-Ein_Feste_Burg_Isorhythmic.abc' },
+  { num: 404, tempo: 88, path: 'Complete/The_Love_Of_God/The_Love_Of_God-The_Love_Of_God.abc' },
+  { num: 405, tempo: 72, path: 'Complete/Amazing_Grace/Amazing_Grace-New_Britain.abc' },
+  { num: 410, tempo: 84, path: 'Complete/I_Know_Whom_I_Have_Believed/I_Know_Whom_I_Have_Believed-I_Know_Whom_I_Have_Believed.abc' },
+  { num: 411, tempo: 92, path: 'Complete/Jesus_Loves_Me/Jesus_Loves_Me-untitled.abc' },
+  { num: 442, tempo: 86, path: 'Complete/Savior_Like_A_Shepherd_Lead_Us/Savior_Like_A_Shepherd_Lead_Us-Bradbury.abc' },
+  { num: 470, tempo: 88, path: 'Complete/It_Is_Well_With_My_Soul/It_Is_Well_With_My_Soul-It_Is_Well-Ville_Du_Havre.abc' },
+  { num: 478, tempo: 112, path: 'Complete/Under_His_Wings/Under_His_Wings-Under_His_Wings.abc' },
+  { num: 487, tempo: 84, path: 'Complete/What_A_Friend_We_Have_In_Jesus/What_A_Friend_We_Have_In_Jesus-untitled.abc' },
+  { num: 500, tempo: 78, path: 'Complete/I_Need_Thee_Every_Hour/I_Need_Thee_Every_Hour-I_Need_Thee_Every_Hour.abc' },
+  { num: 511, tempo: 80, path: 'Complete/More_Love_To_Thee/More_Love_To_Thee-More_Love_To_Thee.abc' },
+  { num: 531, tempo: 78, path: 'Complete/Abide_With_Me/Abide_With_Me-Eventide.abc' },
+];
+
+const SHARP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B'];
+const FLAT_ORDER = ['B', 'E', 'A', 'D', 'G', 'C', 'F'];
+
+const KEY_ACCIDENTALS = {
+  C: 0, Am: 0,
+  G: 1, Em: 1,
+  D: 2, Bm: 2,
+  A: 3, 'F#m': 3,
+  E: 4, 'C#m': 4,
+  B: 5, 'G#m': 5,
+  'F#': 6, 'D#m': 6,
+  F: -1, Dm: -1,
+  Bb: -2, Gm: -2,
+  Eb: -3, Cm: -3,
+  Ab: -4, Fm: -4,
+  Db: -5, Bbm: -5,
+  Gb: -6, Ebm: -6,
+};
+
+const BASE_LETTER_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+function buildKeySigMap(keyStr) {
+  const clean = String(keyStr || 'C').split(/\s+/)[0].replace(/maj/i, '').trim();
+  const count = KEY_ACCIDENTALS[clean] ?? 0;
+  const map = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 };
+  if (count > 0) {
+    for (let i = 0; i < count; i += 1) map[SHARP_ORDER[i]] = 1;
+  } else if (count < 0) {
+    for (let i = 0; i < -count; i += 1) map[FLAT_ORDER[i]] = -1;
+  }
+  return { keyName: clean, map };
+}
+
+function parseLengthFraction(lenStr) {
+  const clean = String(lenStr || '1/4').trim();
+  if (clean.includes('/')) {
+    const [a, b] = clean.split('/').map(Number);
+    return (a || 1) / (b || 4);
+  }
+  return Number(clean) || 0.25;
+}
+
+function parseDurationToken(durStr, unitBeats) {
+  if (!durStr) return unitBeats;
+  let mul = 1;
+  if (durStr === '/') mul = 0.5;
+  else if (durStr === '//') mul = 0.25;
+  else if (durStr.startsWith('/')) {
+    const denom = Number(durStr.slice(1)) || 2;
+    mul = 1 / denom;
+  } else if (durStr.includes('/')) {
+    const [nStr, dStr] = durStr.split('/');
+    const n = nStr === '' ? 1 : Number(nStr);
+    const d = dStr === '' ? 2 : Number(dStr);
+    mul = (n || 1) / (d || 2);
+  } else {
+    mul = Number(durStr) || 1;
+  }
+  return mul * unitBeats;
+}
+
+function cleanAbcLine(rawLine) {
+  return rawLine
+    .replace(/!sintro!/g, ' \uE000SINTRO\uE000 ')
+    .replace(/!eintro!/g, ' \uE000EINTRO\uE000 ')
+    .replace(/\[(?:Q|M|L|K|r):[^\]]*\]/g, ' ')
+    .replace(/![^!]*!/g, ' ')
+    .replace(/\+[^+]+\+/g, ' ')
+    .replace(/\{[^}]*\}/g, '')
+    .replace(/"[^"]*"/g, ' ')
+    .replace(/[()]/g, ' ');
+}
+
+function parseAbcVoice(rawLine, keyMap, unitBeats) {
+  const s = cleanAbcLine(rawLine);
+  const notes = [];
+  let beat = 0;
+  let barAcc = {};
+  let pendingBrokenMul = 1;
+  let sintroBeat = null;
+  let eintroBeat = null;
+  const tiedIndices = new Map();
+
+  let i = 0;
+  while (i < s.length) {
+    if (s.startsWith('\uE000SINTRO\uE000', i)) {
+      sintroBeat = Number(beat.toFixed(4));
+      i += '\uE000SINTRO\uE000'.length;
+      continue;
+    }
+    if (s.startsWith('\uE000EINTRO\uE000', i)) {
+      eintroBeat = Number(beat.toFixed(4));
+      i += '\uE000EINTRO\uE000'.length;
+      continue;
+    }
+
+    const ch = s[i];
+    if (ch === '|') {
+      barAcc = {};
+      i += 1;
+      continue;
+    }
+    if (/\s|:|\]|\[/.test(ch)) {
+      if (ch === '[') {
+        const closeIdx = s.indexOf(']', i + 1);
+        if (closeIdx !== -1 && !s.slice(i + 1, closeIdx).includes(':')) {
+          const inner = s.slice(i + 1, closeIdx);
+          let j = closeIdx + 1;
+          let durTail = '';
+          while (j < s.length && /[0-9/]/.test(s[j])) {
+            durTail += s[j];
+            j += 1;
+          }
+          const parsedChordNotes = parseAbcVoice(inner, keyMap, unitBeats).notes;
+          const groupDur = durTail
+            ? parseDurationToken(durTail, unitBeats)
+            : (parsedChordNotes[0]?.[2] || unitBeats);
+          parsedChordNotes.forEach(([midi]) => {
+            notes.push([midi, Number(beat.toFixed(4)), Number(groupDur.toFixed(4))]);
+          });
+          beat += groupDur;
+          i = j;
+          continue;
+        }
+      }
+      i += 1;
+      continue;
+    }
+
+    if (ch === 'z' || ch === 'x' || ch === 'Z') {
+      i += 1;
+      let durTail = '';
+      while (i < s.length && /[0-9/]/.test(s[i])) {
+        durTail += s[i];
+        i += 1;
+      }
+      const dur = parseDurationToken(durTail, unitBeats) * pendingBrokenMul;
+      pendingBrokenMul = 1;
+      beat += dur;
+      continue;
+    }
+
+    const sub = s.slice(i);
+    const m = sub.match(/^(\^{1,2}|_{1,2}|=)?([A-Ga-g])([,']*)([0-9]*(?:\/[0-9]*)?)?([><])?(-)?/);
+    if (!m) {
+      i += 1;
+      continue;
+    }
+
+    const [full, accStr, letter, octStr, durTail, broken, tie] = m;
+    i += full.length;
+
+    const upper = letter.toUpperCase();
+    const pitchClass = BASE_LETTER_PC[upper];
+    let octaveShift = letter === upper ? 0 : 12;
+    for (const oc of octStr || '') {
+      if (oc === "'") octaveShift += 12;
+      else if (oc === ',') octaveShift -= 12;
+    }
+
+    const noteKey = `${upper}${octStr || ''}${letter === upper ? 'U' : 'L'}`;
+    if (accStr) {
+      if (accStr === '^') barAcc[noteKey] = 1;
+      else if (accStr === '^^') barAcc[noteKey] = 2;
+      else if (accStr === '_') barAcc[noteKey] = -1;
+      else if (accStr === '__') barAcc[noteKey] = -2;
+      else if (accStr === '=') barAcc[noteKey] = 0;
+    }
+    const accOffset = barAcc[noteKey] !== undefined ? barAcc[noteKey] : (keyMap[upper] || 0);
+    const midi = 60 + pitchClass + octaveShift + accOffset;
+
+    let dur = parseDurationToken(durTail, unitBeats) * pendingBrokenMul;
+    pendingBrokenMul = 1;
+
+    if (broken === '>') {
+      dur *= 1.5;
+      pendingBrokenMul = 0.5;
+    } else if (broken === '<') {
+      dur *= 0.5;
+      pendingBrokenMul = 1.5;
+    }
+
+    if (tiedIndices.has(midi)) {
+      const prevIdx = tiedIndices.get(midi);
+      notes[prevIdx][2] = Number((notes[prevIdx][2] + dur).toFixed(4));
+      if (!tie) tiedIndices.delete(midi);
+    } else {
+      const idx = notes.length;
+      notes.push([midi, Number(beat.toFixed(4)), Number(dur.toFixed(4))]);
+      if (tie) tiedIndices.set(midi, idx);
+    }
+
+    beat += dur;
+  }
+
+  return { notes, sintroBeat, eintroBeat };
+}
+
+function splitStaffIntoUpperAndLower(parsed) {
+  const byBeat = new Map();
+  for (const [midi, startBeat, dur] of parsed.notes) {
+    const key = String(startBeat);
+    if (!byBeat.has(key)) byBeat.set(key, []);
+    byBeat.get(key).push([midi, startBeat, dur]);
+  }
+  const upperNotes = [];
+  const lowerNotes = [];
+  for (const group of byBeat.values()) {
+    group.sort((a, b) => b[0] - a[0]);
+    upperNotes.push(group[0]);
+    lowerNotes.push(group[group.length - 1]);
+  }
+  return {
+    upperNotes,
+    lowerNotes,
+    sintroBeat: parsed.sintroBeat,
+    eintroBeat: parsed.eintroBeat,
+  };
+}
+
+function parseAbcHymn(abcText, entry) {
+  const lines = abcText.split(/\r?\n/);
+  let meter = '4/4';
+  let defaultLen = '1/4';
+  let keyLine = 'C';
+  const voiceBuffers = { s: [], a: [], t: [], b: [], s1: [], s2: [] };
+  let activeVoice = null;
+
+  for (const raw of lines) {
+    const line = raw.split('%')[0].trim();
+    if (!line) continue;
+    if (line.startsWith('M:')) {
+      const val = line.slice(2).trim();
+      if (val && val !== 'none') meter = val === 'C' ? '4/4' : val === 'C|' ? '2/2' : val;
+    } else if (line.startsWith('L:')) {
+      defaultLen = line.slice(2).trim();
+    } else if (line.startsWith('K:')) {
+      keyLine = line.slice(2).trim();
+    } else if (line.startsWith('[V:')) {
+      const vm = line.match(/^\[V:\s*([^\]]+)\](.*)$/);
+      if (vm) {
+        const vName = vm[1].trim();
+        const rest = vm[2].trim();
+        if (vName === 'S1V1' || vName === '1') activeVoice = 's';
+        else if (vName === 'S1V2' || vName === '2') activeVoice = 'a';
+        else if (vName === 'S2V1' || vName === '3') activeVoice = 't';
+        else if (vName === 'S2V2' || vName === '4') activeVoice = 'b';
+        else if (vName === 'S1') activeVoice = 's1';
+        else if (vName === 'S2') activeVoice = 's2';
+        else activeVoice = null;
+        if (activeVoice && rest) voiceBuffers[activeVoice].push(rest);
+      }
+    } else if (line.startsWith('V:')) {
+      const vName = line.slice(2).trim().split(/\s+/)[0];
+      if (vName === 'S1V1' || vName === '1') activeVoice = 's';
+      else if (vName === 'S1V2' || vName === '2') activeVoice = 'a';
+      else if (vName === 'S2V1' || vName === '3') activeVoice = 't';
+      else if (vName === 'S2V2' || vName === '4') activeVoice = 'b';
+      else if (vName === 'S1') activeVoice = 's1';
+      else if (vName === 'S2') activeVoice = 's2';
+    } else if (/^(w|W|T|C|S|X|%%):/.test(line)) {
+      continue;
+    } else if (activeVoice) {
+      voiceBuffers[activeVoice].push(line);
+    }
+  }
+
+  const { keyName, map: keyMap } = buildKeySigMap(keyLine);
+  const [mNum, mDen] = meter.includes('/') ? meter.split('/').map(Number) : [4, 4];
+  const lenFrac = parseLengthFraction(defaultLen);
+  const unitQuarterBeats = lenFrac * 4;
+  const beatsPerBar = ((mNum || 4) / (mDen || 4)) * 4;
+
+  let voices;
+  let introRange = null;
+  if (voiceBuffers.s.length === 0 && voiceBuffers.s1.length > 0) {
+    const p1 = splitStaffIntoUpperAndLower(parseAbcVoice(voiceBuffers.s1.join(' '), keyMap, unitQuarterBeats));
+    const p2 = splitStaffIntoUpperAndLower(parseAbcVoice(voiceBuffers.s2.join(' '), keyMap, unitQuarterBeats));
+    voices = {
+      s: p1.upperNotes,
+      a: p1.lowerNotes,
+      t: p2.upperNotes,
+      b: p2.lowerNotes,
+    };
+    if (p1.sintroBeat !== null && p1.eintroBeat !== null && p1.eintroBeat > p1.sintroBeat) {
+      introRange = [p1.sintroBeat, p1.eintroBeat];
+    }
+  } else {
+    const ps = parseAbcVoice(voiceBuffers.s.join(' '), keyMap, unitQuarterBeats);
+    voices = {
+      s: ps.notes,
+      a: parseAbcVoice(voiceBuffers.a.join(' '), keyMap, unitQuarterBeats).notes,
+      t: parseAbcVoice(voiceBuffers.t.join(' '), keyMap, unitQuarterBeats).notes,
+      b: parseAbcVoice(voiceBuffers.b.join(' '), keyMap, unitQuarterBeats).notes,
+    };
+    if (ps.sintroBeat !== null && ps.eintroBeat !== null && ps.eintroBeat > ps.sintroBeat) {
+      introRange = [ps.sintroBeat, ps.eintroBeat];
+    }
+  }
+
+  const transposeFix = entry.keyOverride === 'Ab' && keyName === 'G' ? 1 : 0;
+  if (transposeFix !== 0) {
+    ['s', 'a', 't', 'b'].forEach((vk) => {
+      voices[vk] = voices[vk].map(([m, st, dur]) => [m + transposeFix, st, dur]);
+    });
+  }
+
+  const allEnds = [...voices.s, ...voices.a, ...voices.t, ...voices.b].map((n) => n[1] + n[2]);
+  const totalBeats = Number(Math.max(beatsPerBar, ...allEnds).toFixed(4));
+
+  return {
+    num: entry.num,
+    originalKey: entry.keyOverride || keyName,
+    timeSignature: meter,
+    beatsPerBar: Number(beatsPerBar.toFixed(4)),
+    totalBeats,
+    introRange,
+    tempo: entry.tempo || 72,
+    voices,
+  };
+}
+
+async function main() {
+  const result = {};
+  for (const entry of HYMN_ABC_SOURCES) {
+    const url = `https://raw.githubusercontent.com/mzealey/openhymnal/master/${entry.path}`;
+    const res = await fetch(url);
+    if (!res.ok) {
+      throw new Error(`Failed to fetch ${entry.path}: ${res.status}`);
+    }
+    const abc = await res.text();
+    const parsed = parseAbcHymn(abc, entry);
+    result[entry.num] = parsed;
+    console.log(
+      `#${entry.num} (${parsed.originalKey}, ${parsed.timeSignature}, ${parsed.totalBeats}b, intro=${JSON.stringify(parsed.introRange)}): S=${parsed.voices.s.length}, A=${parsed.voices.a.length}, T=${parsed.voices.t.length}, B=${parsed.voices.b.length}`
+    );
+  }
+
+  const outPath = path.resolve('src/data/hymnSatbData.js');
+  const content = `// Open Hymnal Project (Public Domain) 기반 4성부(SATB) 정밀 찬송가 악보 데이터\n// 각 음표 형식: [midiNote, startBeat(사분음표=1), durationBeats]\nexport const HYMN_SATB_SCORES = ${JSON.stringify(result, null, 2)};\n`;
+  fs.writeFileSync(outPath, content, 'utf8');
+  console.log(`Saved ${Object.keys(result).length} SATB hymns -> ${outPath}`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1,5 +1,6 @@
 // 찬송가(통일찬송가 번호 기준) & 복음성가(CCM code 기준) 반주 데이터
 // 기존 hymnsData.js 및 ccmScoresData.js를 전혀 변경하지 않고 songKey('hymn:405', 'ccm:72-2')로 독립 연결
+import { HYMN_SATB_SCORES } from './hymnSatbData.js';
 
 function expandHymnSections({
   introBars,
@@ -1101,8 +1102,12 @@ export function createMeditationFallbackTrack({
   };
 }
 
+export function hasSatbHymnTrack(hymnNum) {
+  return Boolean(HYMN_SATB_SCORES[Number(hymnNum)]);
+}
+
 export function hasCuratedHymnTrack(hymnNum) {
-  return Boolean(HYMN_WORSHIP_TRACKS[Number(hymnNum)]);
+  return Boolean(HYMN_SATB_SCORES[Number(hymnNum)] || HYMN_WORSHIP_TRACKS[Number(hymnNum)]);
 }
 
 export function hasCuratedCcmTrack(ccmCode) {
@@ -1115,6 +1120,21 @@ export function resolveHymnWorshipTrack(hymn, customOfflineTrack = null) {
     return {
       ...customOfflineTrack,
       sourceType: customOfflineTrack.sourceType || 'user_midi',
+    };
+  }
+  const satb = HYMN_SATB_SCORES[Number(hymn.num)];
+  if (satb) {
+    return {
+      songKey: `hymn:${hymn.num}`,
+      hymnId: hymn.num,
+      title: hymn.title,
+      sourceType: 'satb_score',
+      originalKey: satb.originalKey,
+      tempo: satb.tempo,
+      timeSignature: satb.timeSignature,
+      verseCount: hymn.lyrics?.length || 3,
+      hasChorus: Boolean(hymn.chorus),
+      satbData: satb,
     };
   }
   const exact = HYMN_WORSHIP_TRACKS[Number(hymn.num)];

@@ -1,4 +1,5 @@
 // 코드 진행 파서 · 성부 연결(Voice Leading) · 피아노/워십/묵상 반주 생성 엔진
+import { buildSatbHymnPerformance } from './satbHymnArranger.js';
 
 const NOTE_NAME_TO_PC = {
   C: 0, 'B#': 0,
@@ -364,6 +365,10 @@ function buildChordMeasureEvents({
 }
 
 export function buildPerformanceFromTrack(track, style = 'piano') {
+  if (track?.satbData && track.satbData.voices) {
+    return buildSatbHymnPerformance(track, style);
+  }
+
   const tsInfo = parseTimeSignature(track?.timeSignature || '4/4');
   const beatsPerBar = tsInfo.beatsPerBar;
 
