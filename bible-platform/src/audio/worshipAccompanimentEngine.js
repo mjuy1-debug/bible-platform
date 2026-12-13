@@ -1,0 +1,595 @@
+import { CacheStorage, DrumMachine, Reverb, Soundfont, SplendidGrandPiano } from 'smplr';
+import { WORSHIP_AUDIO_CACHE_NAME } from './offlineWorshipStorage';
+
+// 초기 로딩 속도를 높이면서 전 음역대(C2~C6) 자연스러운 피아노 음색을 유지하기 위한 샘플 분포
+const PIANO_NOTE_SPREAD = [
+  36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84,
+];
+
+export const TRACK_KEYS = ['piano', 'guitar', 'strings', 'bass', 'pad', 'drums'];
+
+export const TRACK_META = {
+  piano: { label: '피아노', icon: '🎹', color: '#d4af37' },
+  guitar: { label: '어쿠스틱 기타', icon: '🎸', color: '#f59e0b' },
+  strings: { label: '스트링', icon: '🎻', color: '#c084fc' },
+  bass: { label: '베이스', icon: '🎵', color: '#38bdf8' },
+  pad: { label: '패드', icon: '✨', color: '#4ade80' },
+  drums: { label: '드럼', icon: '🥁', color: '#fb7185' },
+};
+
+const DRUM_NOTE_FALLBACK = {
+  kick: 'kick',
+  snare: 'snare',
+  hihat: 'hihat-closed',
+};
+
+// GM 드럼 노트 번호(MIDI) -> DrumMachine 그룹명 매핑
+function mapMidiDrumToGroupName(ev) {
+  if (typeof ev.note === 'string') return DRUM_NOTE_FALLBACK[ev.note] || ev.note;
+  const m = Number(ev.midi);
+  if (m === 35 || m === 36) return 'kick';
+  if (m === 38 || m === 40 || m === 37) return 'snare';
+  if (m === 42 || m === 44) return 'hihat-closed';
+  if (m === 46) return 'hihat-open';
+  if (m === 49 || m === 51 || m === 57) return 'cymbal';
+  return 'hihat-closed';
+}
+
+class WorshipAccompanimentEngine {
+  constructor() {
+    this.ctx = null;
+    this.storage = null;
+    this.reverb = null;
+    this.masterGain = null;
+
+    this.instruments = {};
+    this.loadingPromises = {};
+    this.loadedTracks = new Set();
+
+    // 재생 상태
+    this.state = 'stopped'; // 'stopped' | 'loading' | 'playing' | 'paused'
+    this.performance = null; // { events, totalBeats, totalBars, beatsPerBar, sections }
+    this.bpm = 72;
+    this.transpose = 0;
+    this.style = 'piano'; // 'piano' | 'worship' | 'meditation'
+    this.repeatMode = 'off'; // 'off' | 'all' | 'verse'
+    this.lockedSectionId = null;
+
+    this.masterVolume = 85; // 0..100
+    this.trackSettings = {
+      piano: { enabled: true, volume: 90 },
+      guitar: { enabled: false, volume: 72 },
+      strings: { enabled: false, volume: 65 },
+      bass: { enabled: false, volume: 75 },
+      pad: { enabled: false, volume: 58 },
+      drums: { enabled: false, volume: 55 },
+    };
+
+    // 스케줄러 커서
+    this.currentBeat = 0;
+    this.lastTickPerfMs = 0;
+    this.nextEventIndex = 0;
+    this.timerId = null;
+    this.listeners = new Set();
+  }
+
+  subscribe(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  emit(type = 'tick', extra = {}) {
+    const info = this.getSnapshot();
+    this.listeners.forEach((fn) => {
+      try {
+        fn({ type, ...info, ...extra });
+      } catch {
+        // ignore listener error
+      }
+    });
+  }
+
+  getActiveSection(beat = this.currentBeat) {
+    const sections = this.performance?.sections || [];
+    if (sections.length === 0) return null;
+    const found = sections.find((s) => beat >= s.startBeat - 0.01 && beat < s.endBeat);
+    return found || sections[sections.length - 1];
+  }
+
+  getSnapshot() {
+    const totalBeats = this.performance?.totalBeats || 0;
+    const beatsPerBar = this.performance?.beatsPerBar || 4;
+    const totalBars = this.performance?.totalBars || 1;
+    const activeSec = this.getActiveSection(this.currentBeat);
+    const currentBar = Math.min(totalBars, Math.max(1, Math.floor(this.currentBeat / beatsPerBar) + 1));
+    const secPerBeat = 60 / Math.max(30, this.bpm || 72);
+
+    return {
+      state: this.state,
+      currentBeat: this.currentBeat,
+      totalBeats,
+      currentBar,
+      totalBars,
+      currentSeconds: this.currentBeat * secPerBeat,
+      totalSeconds: totalBeats * secPerBeat,
+      bpm: this.bpm,
+      transpose: this.transpose,
+      style: this.style,
+      repeatMode: this.repeatMode,
+      activeSectionId: activeSec?.id || null,
+      activeSectionLabel: activeSec?.label || '',
+      activeSectionLyricIndex: activeSec?.lyricIndex ?? null,
+      loadedTracks: Array.from(this.loadedTracks),
+      masterVolume: this.masterVolume,
+      trackSettings: this.trackSettings,
+    };
+  }
+
+  async ensureContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+      this.storage = CacheStorage(WORSHIP_AUDIO_CACHE_NAME);
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = (this.masterVolume / 100) * 1.1;
+      this.masterGain.connect(this.ctx.destination);
+
+      try {
+        const rev = Reverb(this.ctx);
+        await rev.ready();
+        if (rev.isReady) {
+          rev.connect(this.masterGain);
+          this.reverb = rev;
+        }
+      } catch {
+        this.reverb = null;
+      }
+    }
+    if (this.ctx.state === 'suspended') {
+      await this.ctx.resume();
+    }
+    return this.ctx;
+  }
+
+  getReverbMixForTrack(trackKey) {
+    if (trackKey === 'drums' || trackKey === 'bass') return 0;
+    if (this.style === 'meditation') {
+      return trackKey === 'pad' || trackKey === 'strings' ? 0.55 : 0.36;
+    }
+    if (this.style === 'worship') {
+      return trackKey === 'pad' || trackKey === 'strings' ? 0.42 : 0.24;
+    }
+    return 0.22; // 피아노 단독 따뜻한 홀 잔향
+  }
+
+  applyTrackOutputVolumes() {
+    if (this.masterGain) {
+      this.masterGain.gain.setTargetAtTime((this.masterVolume / 100) * 1.1, this.ctx.currentTime, 0.03);
+    }
+    TRACK_KEYS.forEach((key) => {
+      const inst = this.instruments[key];
+      const cfg = this.trackSettings[key];
+      if (!inst || !cfg) return;
+      const effectiveVol = cfg.enabled ? Math.round((cfg.volume / 100) * 118) : 0;
+      try {
+        inst.output.volume = effectiveVol;
+        if (this.reverb && typeof inst.output.setEffectMix === 'function') {
+          inst.output.setEffectMix('reverb', this.getReverbMixForTrack(key));
+        }
+      } catch {
+        // ignore
+      }
+    });
+  }
+
+  async ensureInstrument(trackKey, onProgress) {
+    if (this.loadedTracks.has(trackKey) && this.instruments[trackKey]) {
+      return this.instruments[trackKey];
+    }
+    if (this.loadingPromises[trackKey]) {
+      return this.loadingPromises[trackKey];
+    }
+
+    const ctx = await this.ensureContext();
+    const storage = this.storage;
+    const destination = this.masterGain;
+
+    const promise = (async () => {
+      let inst = null;
+      if (trackKey === 'piano') {
+        inst = SplendidGrandPiano(ctx, {
+          storage,
+          destination,
+          decayTime: 0.85,
+          volume: 105,
+          notesToLoad: {
+            notes: PIANO_NOTE_SPREAD,
+            velocityRange: [30, 110],
+          },
+          onLoadProgress: onProgress,
+        });
+      } else if (trackKey === 'guitar') {
+        inst = Soundfont(ctx, {
+          instrument: 'acoustic_guitar_steel',
+          kit: 'FluidR3_GM',
+          storage,
+          destination,
+          volume: 85,
+          onLoadProgress: onProgress,
+        });
+      } else if (trackKey === 'strings') {
+        inst = Soundfont(ctx, {
+          instrument: 'string_ensemble_1',
+          kit: 'FluidR3_GM',
+          storage,
+          destination,
+          volume: 78,
+          onLoadProgress: onProgress,
+        });
+      } else if (trackKey === 'bass') {
+        inst = Soundfont(ctx, {
+          instrument: 'electric_bass_finger',
+          kit: 'FluidR3_GM',
+          storage,
+          destination,
+          volume: 92,
+          onLoadProgress: onProgress,
+        });
+      } else if (trackKey === 'pad') {
+        inst = Soundfont(ctx, {
+          instrument: 'pad_2_warm',
+          kit: 'FluidR3_GM',
+          storage,
+          destination,
+          volume: 70,
+          onLoadProgress: onProgress,
+        });
+      } else if (trackKey === 'drums') {
+        inst = DrumMachine(ctx, {
+          instrument: 'Roland CR-8000',
+          storage,
+          destination,
+          volume: 65,
+          onLoadProgress: onProgress,
+        });
+      }
+
+      if (!inst) return null;
+      await inst.ready;
+      if (this.reverb && trackKey !== 'drums' && trackKey !== 'bass') {
+        try {
+          inst.output.addEffect('reverb', this.reverb, this.getReverbMixForTrack(trackKey));
+        } catch {
+          // ignore
+        }
+      }
+      this.instruments[trackKey] = inst;
+      this.loadedTracks.add(trackKey);
+      this.applyTrackOutputVolumes();
+      return inst;
+    })().finally(() => {
+      delete this.loadingPromises[trackKey];
+    });
+
+    this.loadingPromises[trackKey] = promise;
+    return promise;
+  }
+
+  async ensureRequiredTracksLoaded(onProgress) {
+    const needed = TRACK_KEYS.filter((k) => this.trackSettings[k]?.enabled);
+    if (needed.length === 0) needed.push('piano');
+    await Promise.all(needed.map((k) => this.ensureInstrument(k, onProgress)));
+  }
+
+  async preloadOfflineBundle(includeWorshipKit = false, onProgress) {
+    await this.ensureInstrument('piano', onProgress);
+    if (includeWorshipKit) {
+      await Promise.all(
+        ['guitar', 'strings', 'bass', 'pad', 'drums'].map((k) =>
+          this.ensureInstrument(k, onProgress).catch(() => null)
+        )
+      );
+    }
+    this.emit('cache_updated');
+  }
+
+  setPerformance(performance, { resetBeat = true } = {}) {
+    this.performance = performance;
+    if (resetBeat) {
+      this.stopAllVoices();
+      this.currentBeat = 0;
+      this.nextEventIndex = 0;
+    } else {
+      this.syncEventCursorToBeat(this.currentBeat);
+    }
+    this.emit('performance');
+  }
+
+  syncEventCursorToBeat(beat) {
+    const events = this.performance?.events || [];
+    let idx = 0;
+    while (idx < events.length && events[idx].startBeat < beat - 0.001) {
+      idx += 1;
+    }
+    this.nextEventIndex = idx;
+  }
+
+  stopAllVoices() {
+    TRACK_KEYS.forEach((key) => {
+      const inst = this.instruments[key];
+      if (inst && typeof inst.stop === 'function') {
+        try {
+          inst.stop();
+        } catch {
+          // ignore
+        }
+      }
+    });
+  }
+
+  async play(onProgress) {
+    if (!this.performance) return;
+    const prevState = this.state;
+    this.state = 'loading';
+    this.emit('loading');
+
+    try {
+      await this.ensureContext();
+      await this.ensureRequiredTracksLoaded(onProgress);
+    } catch (err) {
+      this.state = prevState === 'playing' ? 'paused' : 'stopped';
+      this.emit('error', { error: err });
+      throw err;
+    }
+
+    if (this.currentBeat >= (this.performance.totalBeats || 0)) {
+      this.currentBeat = 0;
+    }
+    this.syncEventCursorToBeat(this.currentBeat);
+    this.lastTickPerfMs = performance.now();
+    this.state = 'playing';
+    this.startSchedulerLoop();
+    this.emit('play');
+  }
+
+  pause() {
+    if (this.state !== 'playing') return;
+    this.stopSchedulerLoop();
+    this.stopAllVoices();
+    this.state = 'paused';
+    this.emit('pause');
+  }
+
+  stop() {
+    this.stopSchedulerLoop();
+    this.stopAllVoices();
+    this.currentBeat = 0;
+    this.nextEventIndex = 0;
+    this.state = 'stopped';
+    this.emit('stop');
+  }
+
+  seekToBeat(targetBeat) {
+    const total = this.performance?.totalBeats || 0;
+    const clamped = Math.max(0, Math.min(total, targetBeat));
+    this.stopAllVoices();
+    this.currentBeat = clamped;
+    this.syncEventCursorToBeat(clamped);
+    this.lastTickPerfMs = performance.now();
+    this.emit('seek');
+  }
+
+  jumpToSection(sectionId) {
+    const sec = (this.performance?.sections || []).find((s) => s.id === sectionId);
+    if (!sec) return;
+    this.lockedSectionId = sec.id;
+    this.seekToBeat(sec.startBeat);
+  }
+
+  setBpm(nextBpm) {
+    const clamped = Math.max(40, Math.min(150, Number(nextBpm) || 72));
+    this.bpm = clamped;
+    this.emit('settings');
+  }
+
+  setTranspose(semitones) {
+    const clamped = Math.max(-6, Math.min(6, Math.round(Number(semitones) || 0)));
+    if (clamped === this.transpose) return;
+    this.transpose = clamped;
+    if (this.state === 'playing') {
+      // 즉시 키 반영: 울리던 화음을 정리하고 현재 박자부터 새 키로 이어 연주
+      this.stopAllVoices();
+      this.syncEventCursorToBeat(this.currentBeat);
+    }
+    this.emit('settings');
+  }
+
+  setMasterVolume(vol) {
+    this.masterVolume = Math.max(0, Math.min(100, Number(vol) || 0));
+    if (this.ctx) this.applyTrackOutputVolumes();
+    this.emit('settings');
+  }
+
+  setTrackEnabled(trackKey, enabled) {
+    if (!this.trackSettings[trackKey]) return;
+    this.trackSettings = {
+      ...this.trackSettings,
+      [trackKey]: { ...this.trackSettings[trackKey], enabled: Boolean(enabled) },
+    };
+    if (!enabled && this.instruments[trackKey]) {
+      try {
+        this.instruments[trackKey].stop();
+      } catch {
+        // ignore
+      }
+    } else if (enabled && this.state === 'playing') {
+      this.ensureInstrument(trackKey).catch(() => {});
+    }
+    if (this.ctx) this.applyTrackOutputVolumes();
+    this.emit('settings');
+  }
+
+  setTrackVolume(trackKey, volume) {
+    if (!this.trackSettings[trackKey]) return;
+    this.trackSettings = {
+      ...this.trackSettings,
+      [trackKey]: { ...this.trackSettings[trackKey], volume: Math.max(0, Math.min(100, Number(volume) || 0)) },
+    };
+    if (this.ctx) this.applyTrackOutputVolumes();
+    this.emit('settings');
+  }
+
+  applyStylePreset(style) {
+    this.style = style;
+    if (style === 'piano') {
+      this.trackSettings = {
+        ...this.trackSettings,
+        piano: { ...this.trackSettings.piano, enabled: true },
+        guitar: { ...this.trackSettings.guitar, enabled: false },
+        strings: { ...this.trackSettings.strings, enabled: false },
+        bass: { ...this.trackSettings.bass, enabled: false },
+        pad: { ...this.trackSettings.pad, enabled: false },
+        drums: { ...this.trackSettings.drums, enabled: false },
+      };
+    } else if (style === 'worship') {
+      this.trackSettings = {
+        ...this.trackSettings,
+        piano: { ...this.trackSettings.piano, enabled: true },
+        guitar: { ...this.trackSettings.guitar, enabled: true },
+        strings: { ...this.trackSettings.strings, enabled: true },
+        bass: { ...this.trackSettings.bass, enabled: true },
+        pad: { ...this.trackSettings.pad, enabled: true },
+        drums: { ...this.trackSettings.drums, enabled: true },
+      };
+    } else if (style === 'meditation') {
+      this.trackSettings = {
+        ...this.trackSettings,
+        piano: { ...this.trackSettings.piano, enabled: true },
+        guitar: { ...this.trackSettings.guitar, enabled: false },
+        strings: { ...this.trackSettings.strings, enabled: true },
+        bass: { ...this.trackSettings.bass, enabled: false },
+        pad: { ...this.trackSettings.pad, enabled: true },
+        drums: { ...this.trackSettings.drums, enabled: false },
+      };
+    }
+    if (this.state === 'playing') {
+      this.stopAllVoices();
+      this.ensureRequiredTracksLoaded().catch(() => {});
+    }
+    if (this.ctx) this.applyTrackOutputVolumes();
+    this.emit('settings');
+  }
+
+  setRepeatMode(mode) {
+    this.repeatMode = mode;
+    if (mode === 'verse') {
+      const sec = this.getActiveSection(this.currentBeat);
+      this.lockedSectionId = sec?.id || null;
+    } else {
+      this.lockedSectionId = null;
+    }
+    this.emit('settings');
+  }
+
+  startSchedulerLoop() {
+    this.stopSchedulerLoop();
+    this.timerId = setInterval(() => this.flushSchedule(), 35);
+    this.flushSchedule();
+  }
+
+  stopSchedulerLoop() {
+    if (this.timerId) {
+      clearInterval(this.timerId);
+      this.timerId = null;
+    }
+  }
+
+  flushSchedule() {
+    if (this.state !== 'playing' || !this.performance || !this.ctx) return;
+
+    const nowMs = performance.now();
+    const dtSec = Math.min(0.25, Math.max(0, (nowMs - this.lastTickPerfMs) / 1000));
+    this.lastTickPerfMs = nowMs;
+
+    const beatsPerSec = Math.max(30, this.bpm) / 60;
+    this.currentBeat += dtSec * beatsPerSec;
+
+    // 절별 반복 처리
+    if (this.repeatMode === 'verse') {
+      const targetSec =
+        (this.performance.sections || []).find((s) => s.id === this.lockedSectionId) ||
+        this.getActiveSection(this.currentBeat);
+      if (targetSec && this.currentBeat >= targetSec.endBeat) {
+        this.stopAllVoices();
+        this.currentBeat = targetSec.startBeat;
+        this.syncEventCursorToBeat(targetSec.startBeat);
+        this.emit('tick');
+        return;
+      }
+    }
+
+    const totalBeats = this.performance.totalBeats || 0;
+    const lookaheadSec = 0.14;
+    const lookaheadBeats = lookaheadSec * beatsPerSec;
+    const windowEndBeat = this.currentBeat + lookaheadBeats;
+
+    const events = this.performance.events || [];
+    const ctxNow = this.ctx.currentTime;
+
+    while (this.nextEventIndex < events.length && events[this.nextEventIndex].startBeat <= windowEndBeat) {
+      const ev = events[this.nextEventIndex];
+      this.nextEventIndex += 1;
+
+      if (ev.startBeat < this.currentBeat - 0.08) continue;
+      const trackCfg = this.trackSettings[ev.track];
+      if (!trackCfg || !trackCfg.enabled) continue;
+
+      const inst = this.instruments[ev.track];
+      if (!inst) continue;
+
+      const offsetSec = Math.max(0, (ev.startBeat - this.currentBeat) / beatsPerSec);
+      const durSec = Math.max(0.08, (ev.durationBeats || 0.5) / beatsPerSec);
+      const velocity = Math.round(Math.max(15, Math.min(122, (ev.velocity || 0.72) * 127)));
+
+      try {
+        if (ev.track === 'drums') {
+          const drumName = mapMidiDrumToGroupName(ev);
+          inst.start({
+            note: drumName,
+            time: ctxNow + offsetSec,
+            velocity,
+          });
+        } else {
+          const midiNote = Math.max(21, Math.min(108, (ev.midi || 60) + this.transpose));
+          inst.start({
+            note: midiNote,
+            time: ctxNow + offsetSec,
+            duration: durSec,
+            velocity,
+          });
+        }
+      } catch {
+        // ignore isolated note failure
+      }
+    }
+
+    if (this.currentBeat >= totalBeats) {
+      if (this.repeatMode === 'all') {
+        this.stopAllVoices();
+        this.currentBeat = 0;
+        this.nextEventIndex = 0;
+        this.emit('loop');
+        return;
+      }
+      this.stopSchedulerLoop();
+      this.currentBeat = totalBeats;
+      this.state = 'stopped';
+      this.emit('ended');
+      return;
+    }
+
+    this.emit('tick');
+  }
+}
+
+export const worshipEngine = new WorshipAccompanimentEngine();

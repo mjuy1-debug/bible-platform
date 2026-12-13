@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useContext } from 'react';
+import React, { useState, useMemo, useContext, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Music, Search, Heart, Share2, Copy, X, BookOpen, ChevronLeft, FileText } from 'lucide-react';
@@ -6,6 +6,7 @@ import { TONGL_HYMNS, HYMN_CATEGORIES } from '../data/hymnsData';
 import { WORSHIP_CREEDS, RESPONSIVE_READINGS } from '../data/worshipTextsData';
 import { getHymnDisplayList } from '../utils/worshipHelpers';
 import { UserContext } from '../context/UserContext';
+import WorshipAccompanimentPanel from '../components/WorshipAccompanimentPanel';
 
 function resolveInitialNavigation(st) {
   if (!st) {
@@ -73,6 +74,11 @@ export default function Hymns() {
   const [fontSize, setFontSize] = useState(18); // 기본 18px (어르신 가독성)
   const [scoreZoom, setScoreZoom] = useState(false);
   const [scoreLoading, setScoreLoading] = useState(false);
+  const [showAccompaniment, setShowAccompaniment] = useState(false);
+  const [autoPlayAccompaniment, setAutoPlayAccompaniment] = useState(false);
+  const [autoScrollLyrics, setAutoScrollLyrics] = useState(true);
+  const [accompStatus, setAccompStatus] = useState(null);
+  const lyricRowRefs = useRef({});
   const [favoriteHymns, setFavoriteHymns] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('favorite_hymns') || '[]');
@@ -111,6 +117,9 @@ export default function Hymns() {
   };
 
   const handleCloseHymnModal = () => {
+    setShowAccompaniment(false);
+    setAutoPlayAccompaniment(false);
+    setAccompStatus(null);
     if (bulletinContext) {
       handleReturnToBulletin();
     } else {
@@ -177,6 +186,36 @@ export default function Hymns() {
       return numMatch || titleMatch || lyricsMatch;
     });
   }, [searchQuery, selectedCategory, favoriteHymns]);
+
+  const navHymnList = useMemo(() => {
+    if (!selectedHymn) return TONGL_HYMNS;
+    return filteredHymns.some(h => h.num === selectedHymn.num) ? filteredHymns : TONGL_HYMNS;
+  }, [filteredHymns, selectedHymn]);
+
+  const navHymnIdx = selectedHymn ? navHymnList.findIndex(h => h.num === selectedHymn.num) : -1;
+
+  const handleNavigateHymn = (delta, opts = {}) => {
+    if (navHymnIdx === -1) return;
+    const nextIdx = navHymnIdx + delta;
+    if (nextIdx >= 0 && nextIdx < navHymnList.length) {
+      const nextHymn = navHymnList[nextIdx];
+      setSelectedHymn(nextHymn);
+      setScoreZoom(false);
+      setScoreLoading(viewMode === 'score');
+      setAccompStatus(null);
+      setAutoPlayAccompaniment(Boolean(opts.autoPlay));
+    }
+  };
+
+  useEffect(() => {
+    if (!showAccompaniment || !autoScrollLyrics || viewMode !== 'lyrics') return;
+    const idx = accompStatus?.lyricIndex;
+    if (idx === null || idx === undefined) return;
+    const el = lyricRowRefs.current[idx];
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [showAccompaniment, autoScrollLyrics, viewMode, accompStatus?.lyricIndex]);
 
   // 가사 복사 (각 절과 분리된 후렴을 정확하고 아름답게 포맷팅)
   const handleCopyLyrics = (hymn) => {
@@ -654,6 +693,25 @@ export default function Hymns() {
                   </button>
                 </div>
 
+                {/* 반주 재생 토글 버튼 */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoPlayAccompaniment(false);
+                    setShowAccompaniment(prev => !prev);
+                  }}
+                  style={{
+                    padding: '5px 12px', borderRadius: '16px',
+                    border: `1px solid ${showAccompaniment ? '#4ade80' : 'rgba(212,175,55,0.45)'}`,
+                    background: showAccompaniment ? 'rgba(74, 222, 128, 0.2)' : 'rgba(212, 175, 55, 0.14)',
+                    color: showAccompaniment ? '#4ade80' : 'var(--accent-gold)',
+                    fontWeight: 800, fontSize: '12px', cursor: 'pointer',
+                    display: 'inline-flex', alignItems: 'center', gap: '4px'
+                  }}
+                >
+                  🎹 {showAccompaniment ? '반주 닫기' : '반주 재생'}
+                </button>
+
                 {/* 가사 모드일 때: 폰트 조절 */}
                 {viewMode === 'lyrics' ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -719,6 +777,25 @@ export default function Hymns() {
                 </div>
               </div>
 
+              {/* 🎹 피아노/워십 반주 엔진 컨트롤 영역 */}
+              {showAccompaniment && (
+                <div style={{ padding: '12px 16px 2px', maxHeight: '46vh', overflowY: 'auto', borderBottom: '1px solid var(--glass-border)' }}>
+                  <WorshipAccompanimentPanel
+                    kind="hymn"
+                    songItem={selectedHymn}
+                    onPrevSong={(opts) => handleNavigateHymn(-1, opts)}
+                    onNextSong={(opts) => handleNavigateHymn(1, opts)}
+                    hasPrev={navHymnIdx > 0}
+                    hasNext={navHymnIdx !== -1 && navHymnIdx < navHymnList.length - 1}
+                    autoPlayOnLoad={autoPlayAccompaniment}
+                    onSectionChange={setAccompStatus}
+                    autoScrollLyrics={autoScrollLyrics}
+                    onToggleAutoScrollLyrics={() => setAutoScrollLyrics(prev => !prev)}
+                    showToast={showToast}
+                  />
+                </div>
+              )}
+
               {/* 모달 본문 영역 (가사 또는 악보 이미지) */}
               {viewMode === 'lyrics' ? (
                 <div style={{
@@ -728,15 +805,24 @@ export default function Hymns() {
                 }}>
                   {getHymnDisplayList(selectedHymn).map((item, idx) => {
                     const isChorus = item.type === 'chorus';
+                    const isActiveLyric = showAccompaniment && accompStatus?.state === 'playing' && accompStatus?.lyricIndex === idx;
                     return (
-                      <div key={idx} style={{
-                        marginBottom: isChorus ? '1.5rem' : '0.6rem',
-                        padding: isChorus ? '12px 16px' : '10px 16px',
-                        borderRadius: '12px',
-                        background: isChorus ? 'rgba(212, 175, 55, 0.09)' : 'rgba(255,255,255,0.02)',
-                        borderLeft: isChorus ? '4px solid var(--accent-gold)' : '3px solid rgba(255,255,255,0.2)',
-                        boxShadow: isChorus ? '0 2px 8px rgba(0,0,0,0.15)' : 'none'
-                      }}>
+                      <div
+                        key={idx}
+                        ref={(el) => { lyricRowRefs.current[idx] = el; }}
+                        style={{
+                          marginBottom: isChorus ? '1.5rem' : '0.6rem',
+                          padding: isChorus ? '12px 16px' : '10px 16px',
+                          borderRadius: '12px',
+                          background: isActiveLyric
+                            ? 'rgba(74, 222, 128, 0.14)'
+                            : isChorus
+                            ? 'rgba(212, 175, 55, 0.09)'
+                            : 'rgba(255,255,255,0.02)',
+                          borderLeft: `4px solid ${isActiveLyric ? '#4ade80' : isChorus ? 'var(--accent-gold)' : 'rgba(255,255,255,0.2)'}`,
+                          boxShadow: isActiveLyric ? '0 0 0 1px rgba(74,222,128,0.4)' : isChorus ? '0 2px 8px rgba(0,0,0,0.15)' : 'none',
+                          transition: 'all 0.25s ease'
+                        }}>
                         {isChorus ? (
                           <div style={{
                             display: 'inline-flex', alignItems: 'center', gap: '4px', marginBottom: '6px',
@@ -792,6 +878,15 @@ export default function Hymns() {
                   padding: '20px', overflowY: 'auto', overflowX: scoreZoom ? 'auto' : 'hidden', flex: 1,
                   background: '#0d0d0d', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start'
                 }}>
+                  {showAccompaniment && accompStatus?.sectionLabel && (
+                    <div style={{
+                      width: '100%', maxWidth: '580px', marginBottom: '10px', padding: '7px 12px',
+                      borderRadius: '10px', background: 'rgba(74, 222, 128, 0.14)', border: '1px solid rgba(74, 222, 128, 0.35)',
+                      color: '#4ade80', fontSize: '12px', fontWeight: 800, textAlign: 'center'
+                    }}>
+                      🎵 현재 연주 위치: {accompStatus.sectionLabel} ({accompStatus.currentBar}/{accompStatus.totalBars}마디)
+                    </div>
+                  )}
                   {/* 로딩 스켈레톤 */}
                   {scoreLoading && (
                     <div style={{

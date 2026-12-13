@@ -20,6 +20,7 @@ import {
   normalizeAudioTrack,
 } from '../data/ccmMediaData';
 import CcmHybridPlayer from '../components/CcmHybridPlayer';
+import WorshipAccompanimentPanel from '../components/WorshipAccompanimentPanel';
 
 const KOREAN_INITIALS = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 const INITIAL_GROUPS = [
@@ -78,6 +79,8 @@ export default function GospelSongs() {
   const [isEditingLyrics, setIsEditingLyrics] = useState(false);
   const [editingLyricsText, setEditingLyricsText] = useState('');
   const [savingLyrics, setSavingLyrics] = useState(false);
+  const [ccmPlayerTab, setCcmPlayerTab] = useState('media'); // 'media' | 'accompaniment'
+  const [autoPlayAccompaniment, setAutoPlayAccompaniment] = useState(false);
 
   useEffect(() => {
     const qCcm = query(collection(db, ...CCM_COLLECTION_PATH));
@@ -213,9 +216,10 @@ export default function GospelSongs() {
     setScoreZoom(false);
     setIsEditingLyrics(false);
     setEditingLyricsText(song.lyrics || '');
+    setAutoPlayAccompaniment(false);
   };
 
-  const navigateSong = (delta) => {
+  const navigateSong = (delta, opts = {}) => {
     const list = activeSongIndex !== -1 ? filteredSongs : allSongs;
     const curIdx = list.findIndex((s) => s.code === selectedSongCode);
     if (curIdx === -1) return;
@@ -226,6 +230,7 @@ export default function GospelSongs() {
       setScoreZoom(false);
       setIsEditingLyrics(false);
       setEditingLyricsText(nextSong.lyrics || '');
+      setAutoPlayAccompaniment(Boolean(opts.autoPlay));
     }
   };
 
@@ -691,14 +696,59 @@ export default function GospelSongs() {
                 </div>
               </div>
 
-              {/* 하이브리드 찬양 플레이어 (자체 음원 + 유튜브 목록) */}
+              {/* 찬양 재생 영역: 기존 유튜브/음원 플레이어 + 피아노·워십 반주 엔진 */}
               {!isEditingLyrics && (
-                <CcmHybridPlayer
-                  key={selectedSong.code}
-                  song={selectedSong}
-                  isAdmin={isAdmin}
-                  showToast={showToast}
-                />
+                <div style={{ marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', gap: '6px', marginBottom: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => setCcmPlayerTab('media')}
+                      style={{
+                        padding: '6px 12px', borderRadius: '14px', cursor: 'pointer', fontSize: '12px', fontWeight: 700,
+                        border: `1px solid ${ccmPlayerTab === 'media' ? '#ec4899' : 'rgba(255,255,255,0.16)'}`,
+                        background: ccmPlayerTab === 'media' ? 'rgba(236, 72, 153, 0.2)' : 'rgba(255,255,255,0.04)',
+                        color: ccmPlayerTab === 'media' ? '#f9a8d4' : '#cbd5e1',
+                      }}
+                    >
+                      🎧 유튜브 · 자체 음원
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAutoPlayAccompaniment(false);
+                        setCcmPlayerTab('accompaniment');
+                      }}
+                      style={{
+                        padding: '6px 12px', borderRadius: '14px', cursor: 'pointer', fontSize: '12px', fontWeight: 800,
+                        border: `1px solid ${ccmPlayerTab === 'accompaniment' ? '#d4af37' : 'rgba(255,255,255,0.16)'}`,
+                        background: ccmPlayerTab === 'accompaniment' ? 'rgba(212, 175, 55, 0.2)' : 'rgba(255,255,255,0.04)',
+                        color: ccmPlayerTab === 'accompaniment' ? '#facc15' : '#cbd5e1',
+                      }}
+                    >
+                      🎹 피아노 반주 엔진
+                    </button>
+                  </div>
+
+                  {ccmPlayerTab === 'media' ? (
+                    <CcmHybridPlayer
+                      key={selectedSong.code}
+                      song={selectedSong}
+                      isAdmin={isAdmin}
+                      showToast={showToast}
+                    />
+                  ) : (
+                    <WorshipAccompanimentPanel
+                      kind="ccm"
+                      songItem={selectedSong}
+                      onPrevSong={(opts) => navigateSong(-1, opts)}
+                      onNextSong={(opts) => navigateSong(1, opts)}
+                      hasPrev={modalIdx > 0}
+                      hasNext={modalIdx !== -1 && modalIdx < modalList.length - 1}
+                      autoPlayOnLoad={autoPlayAccompaniment}
+                      showToast={showToast}
+                    />
+                  )}
+                </div>
               )}
 
               {/* 뷰어 내용 */}

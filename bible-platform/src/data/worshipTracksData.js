@@ -1,0 +1,620 @@
+// 찬송가(통일찬송가 번호 기준) & 복음성가(CCM code 기준) 반주 데이터
+// 기존 hymnsData.js 및 ccmScoresData.js를 전혀 변경하지 않고 songKey('hymn:405', 'ccm:72-2')로 독립 연결
+
+function expandHymnSections({
+  introBars,
+  verseBars,
+  chorusBars = null,
+  interludeBars = null,
+  verseCount = 3,
+  includeInterludeBeforeVerse = 3,
+}) {
+  const sections = [];
+  if (Array.isArray(introBars) && introBars.length > 0) {
+    sections.push({
+      id: 'intro',
+      label: '전주',
+      kind: 'intro',
+      lyricIndex: null,
+      bars: introBars,
+    });
+  }
+
+  const hasChorus = Array.isArray(chorusBars) && chorusBars.length > 0;
+  let lyricPtr = 0;
+
+  for (let v = 1; v <= verseCount; v += 1) {
+    if (
+      Array.isArray(interludeBars) &&
+      interludeBars.length > 0 &&
+      v === includeInterludeBeforeVerse &&
+      v > 1
+    ) {
+      sections.push({
+        id: 'interlude',
+        label: '간주',
+        kind: 'interlude',
+        lyricIndex: null,
+        bars: interludeBars,
+      });
+    }
+
+    sections.push({
+      id: `verse_${v}`,
+      label: `${v}절`,
+      kind: 'verse',
+      lyricIndex: lyricPtr,
+      bars: verseBars,
+    });
+    lyricPtr += 1;
+
+    if (hasChorus) {
+      sections.push({
+        id: `chorus_${v}`,
+        label: `${v}절 후렴`,
+        kind: 'chorus',
+        lyricIndex: lyricPtr,
+        bars: chorusBars,
+      });
+      lyricPtr += 1;
+    }
+  }
+
+  return sections;
+}
+
+export const HYMN_WORSHIP_TRACKS = {
+  1: {
+    hymnId: 1,
+    title: '만복의 근원 하나님',
+    originalKey: 'G',
+    tempo: 72,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 1,
+      introBars: ['G', 'D/F#', ['Em7', 'A7'], 'D'],
+      verseBars: ['G', ['D/F#', 'Em'], ['C', 'G/B'], ['D7', 'G'], ['G', 'Em'], ['Am7', 'D'], ['G/B', 'C'], ['G/D', 'D7', ], 'G'],
+    }),
+  },
+  9: {
+    hymnId: 9,
+    title: '거룩 거룩 거룩',
+    originalKey: 'D',
+    tempo: 74,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 4,
+      introBars: ['D', 'A/C#', 'Bm7', 'A'],
+      verseBars: ['D', 'Bm', ['A', 'A7'], 'D', 'G', ['D/F#', 'Bm'], ['E7', 'A'], 'A7', 'D', 'Bm', ['A', 'D'], ['G', 'D/F#'], ['Bm', 'G'], ['D/A', 'A7'], 'D'],
+      interludeBars: ['G', 'D/F#', 'Em7', 'A7'],
+    }),
+  },
+  28: {
+    hymnId: 28,
+    title: '복의 근원 강림하사',
+    originalKey: 'D',
+    tempo: 76,
+    timeSignature: '3/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 3,
+      introBars: ['D', 'G/D', 'D/A', 'A7'],
+      verseBars: ['D', 'A/C#', 'Bm', ['A7', 'D'], 'D', 'A/C#', ['G/B', 'A7'], 'D', 'G', 'D/F#', 'Em7', 'A', 'D', 'G', ['D/A', 'A7'], 'D'],
+      interludeBars: ['G', 'D/F#', 'Em7', 'A7'],
+    }),
+  },
+  31: {
+    hymnId: 31,
+    title: '영광의 왕께 다 경배하며',
+    originalKey: 'G',
+    tempo: 78,
+    timeSignature: '3/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 4,
+      introBars: ['G', 'C/G', 'Am7', 'D7'],
+      verseBars: ['G', 'Em', 'C', 'D', 'G', 'D/F#', ['Em', 'A7'], 'D', 'G', 'C', 'Am7', 'D7', 'G', 'C', ['G/D', 'D7'], 'G'],
+      interludeBars: ['C', 'G/B', 'Am7', 'D7'],
+    }),
+  },
+  40: {
+    hymnId: 40,
+    title: '주 하나님 지으신 모든 세계',
+    originalKey: 'Bb',
+    tempo: 68,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 4,
+      introBars: ['Bb', 'Eb/Bb', 'Cm7', 'F7'],
+      verseBars: ['Bb', 'Bb7', 'Eb', 'Cm7', 'Bb/F', ['F7', 'Bb'], 'F', 'F7', 'Bb', 'Bb7', 'Eb', 'Cm7', 'Bb/F', ['F7', 'Bb']],
+      chorusBars: ['Bb', 'Eb', 'Bb', ['F7', 'Bb'], 'Bb', 'Eb', 'Gm7', 'F7', 'Bb', 'Eb', 'Bb', 'Gm7', 'Cm7', 'F7', 'Bb'],
+      interludeBars: ['Eb', 'Bb/D', 'Cm7', 'F7'],
+    }),
+  },
+  79: {
+    hymnId: 79,
+    title: '피난처 있으니',
+    originalKey: 'F',
+    tempo: 76,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 4,
+      introBars: ['F', 'Bb/F', 'Gm7', 'C7'],
+      verseBars: ['F', 'Bb', ['F/C', 'C7'], 'F', 'F', 'Dm7', ['G7', 'C'], 'C7', 'F', 'Bb', 'Gm7', 'C7', 'F', 'Bb', ['F/C', 'C7'], 'F'],
+      interludeBars: ['Bb', 'F/A', 'Gm7', 'C7'],
+    }),
+  },
+  93: {
+    hymnId: 93,
+    title: '예수는 나의 힘이요',
+    originalKey: 'Ab',
+    tempo: 72,
+    timeSignature: '6/8',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 4,
+      introBars: ['Ab', 'Db/Ab', 'Bbm7', 'Eb7'],
+      verseBars: ['Ab', 'Db', 'Ab', 'Eb7', 'Ab', 'Fm7', ['Bb7', 'Eb'], 'Eb7', 'Ab', 'Db', 'Ab', 'Fm', 'Bbm7', 'Eb7', 'Ab'],
+      interludeBars: ['Db', 'Ab/C', 'Bbm7', 'Eb7'],
+    }),
+  },
+  102: {
+    hymnId: 102,
+    title: '주 예수보다 더 귀한 것은 없네',
+    originalKey: 'C',
+    tempo: 66,
+    timeSignature: '3/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 4,
+      introBars: ['C', 'F/C', 'Dm7', 'G7'],
+      verseBars: ['C', 'C7', 'F', 'Dm7', 'G7', 'C', 'Am7', ['D7', 'G'], 'C', 'C7', 'F', 'Fm', 'C/G', 'G7', 'C'],
+      chorusBars: ['F', 'C', 'G7', 'C', 'F', 'C/E', ['Dm7', 'G7'], 'C'],
+      interludeBars: ['F', 'C/E', 'Dm7', 'G7'],
+    }),
+  },
+  135: {
+    hymnId: 135,
+    title: '갈보리산 위에',
+    originalKey: 'Bb',
+    tempo: 68,
+    timeSignature: '6/8',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 4,
+      introBars: ['Bb', 'Eb/Bb', 'Cm7', 'F7'],
+      verseBars: ['Bb', 'Eb', 'F7', 'Bb', 'Bb', 'Gm7', ['C7', 'F'], 'F7', 'Bb', 'Eb', 'Cm7', 'F7', 'Bb'],
+      chorusBars: ['F7', 'Bb', 'Eb', 'Bb', 'Gm7', 'Cm7', 'F7', 'Bb'],
+      interludeBars: ['Eb', 'Bb/D', 'Cm7', 'F7'],
+    }),
+  },
+  151: {
+    hymnId: 151,
+    title: '다시 사신 구세주',
+    originalKey: 'Ab',
+    tempo: 80,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 3,
+      introBars: ['Ab', 'Db/Ab', 'Bbm7', 'Eb7'],
+      verseBars: ['Ab', 'Db', 'Ab', 'Eb7', 'Ab', 'Db', ['Ab/Eb', 'Eb7'], 'Ab'],
+      chorusBars: ['Ab', 'Db', 'Ab', 'Eb7', 'Ab', 'Fm7', ['Bbm7', 'Eb7'], 'Ab'],
+      interludeBars: ['Db', 'Ab/C', 'Bbm7', 'Eb7'],
+    }),
+  },
+  184: {
+    hymnId: 184,
+    title: '나의 죄를 씻기는',
+    originalKey: 'F',
+    tempo: 78,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 5,
+      introBars: ['F', 'Bb/F', 'Gm7', 'C7'],
+      verseBars: ['F', 'C7', 'F', ['C7', 'F'], 'F', 'Bb', ['F/C', 'C7'], 'F'],
+      chorusBars: ['F', 'Dm7', 'Gm7', 'C7', 'F', 'Bb', ['F/C', 'C7'], 'F'],
+      interludeBars: ['Bb', 'F/A', 'Gm7', 'C7'],
+    }),
+  },
+  204: {
+    hymnId: 204,
+    title: '예수로 나의 구주 삼고',
+    originalKey: 'D',
+    tempo: 66,
+    timeSignature: '9/8',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 3,
+      introBars: ['D', 'G/D', 'Em7', 'A7'],
+      verseBars: ['D', 'G', 'D', ['A7', 'D'], 'D', 'Bm7', ['E7', 'A'], 'D', 'G', 'D', 'A7', 'D'],
+      chorusBars: ['D', 'G', 'D', 'A7', 'D', 'G', ['D/A', 'A7'], 'D'],
+      interludeBars: ['G', 'D/F#', 'Em7', 'A7'],
+    }),
+  },
+  305: {
+    hymnId: 305,
+    title: '사철에 봄바람 불어 잇고',
+    originalKey: 'F',
+    tempo: 72,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 3,
+      introBars: ['F', 'Bb/F', 'Gm7', 'C7'],
+      verseBars: ['F', 'Bb', 'F', 'C7', 'F', 'Dm7', ['G7', 'C'], 'C7', 'F', 'Bb', 'Gm7', 'C7', 'F'],
+      chorusBars: ['Bb', 'F', 'Gm7', 'C7', 'F', 'Bb', ['F/C', 'C7'], 'F'],
+      interludeBars: ['Bb', 'F/A', 'Gm7', 'C7'],
+    }),
+  },
+  384: {
+    hymnId: 384,
+    title: '내 주는 강한 성이요',
+    originalKey: 'C',
+    tempo: 74,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 3,
+      introBars: ['C', 'G/B', 'Am7', 'G'],
+      verseBars: ['C', 'G', ['Am', 'Em'], ['F', 'C'], 'C', 'G', ['Am', 'D7'], 'G', 'C', 'F', 'Dm7', 'G7', 'C', 'F', ['C/G', 'G7'], 'C'],
+      interludeBars: ['F', 'C/E', 'Dm7', 'G7'],
+    }),
+  },
+  405: {
+    hymnId: 405,
+    title: '나 같은 죄인 살리신',
+    originalKey: 'G',
+    tempo: 64,
+    timeSignature: '3/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 4,
+      introBars: ['G', 'C/G', 'Am7', 'D7'],
+      verseBars: ['G', 'G7', 'C/G', 'G', 'G', 'Em7', 'A7', 'D7', 'G', 'G7', 'C', 'G', 'Em7', ['D7', 'G'], 'C/G', 'G'],
+      interludeBars: ['C', 'G/B', 'Am7', 'D7'],
+    }),
+  },
+  410: {
+    hymnId: 410,
+    title: '아 하나님의 은혜로',
+    originalKey: 'D',
+    tempo: 72,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 4,
+      introBars: ['D', 'G/D', 'Em7', 'A7'],
+      verseBars: ['D', 'G', 'D', 'A7', 'D', 'G', ['D/A', 'A7'], 'D'],
+      chorusBars: ['D', 'G', 'D', 'A7', 'D', 'Bm7', ['Em7', 'A7'], 'D'],
+      interludeBars: ['G', 'D/F#', 'Em7', 'A7'],
+    }),
+  },
+  434: {
+    hymnId: 434,
+    title: '나의 갈 길 다 가도록',
+    originalKey: 'Ab',
+    tempo: 68,
+    timeSignature: '3/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 3,
+      introBars: ['Ab', 'Db/Ab', 'Bbm7', 'Eb7'],
+      verseBars: ['Ab', 'Db', 'Ab', 'Eb7', 'Ab', 'Fm', ['Bb7', 'Eb'], 'Eb7', 'Ab', 'Db', 'Ab', 'Eb7', 'Ab', 'Db', ['Ab/Eb', 'Eb7'], 'Ab'],
+      interludeBars: ['Db', 'Ab/C', 'Bbm7', 'Eb7'],
+    }),
+  },
+  455: {
+    hymnId: 455,
+    title: '주 안에 있는 나에게',
+    originalKey: 'F',
+    tempo: 74,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 4,
+      introBars: ['F', 'Bb/F', 'Gm7', 'C7'],
+      verseBars: ['F', 'Bb', 'F', 'C7', 'F', 'Dm7', ['Gm7', 'C7'], 'F'],
+      chorusBars: ['Bb', 'F', 'C7', 'F', 'Bb', 'F/A', ['Gm7', 'C7'], 'F'],
+      interludeBars: ['Bb', 'F/A', 'Gm7', 'C7'],
+    }),
+  },
+  458: {
+    hymnId: 458,
+    title: '주의 친절한 팔에 안기세',
+    originalKey: 'A',
+    tempo: 78,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 3,
+      introBars: ['A', 'D/A', 'Bm7', 'E7'],
+      verseBars: ['A', 'D', 'A', 'E7', 'A', 'D', ['A/E', 'E7'], 'A'],
+      chorusBars: ['A', 'D', 'A', 'E7', 'A', 'F#m7', ['Bm7', 'E7'], 'A'],
+      interludeBars: ['D', 'A/C#', 'Bm7', 'E7'],
+    }),
+  },
+  495: {
+    hymnId: 495,
+    title: '내 영혼이 은총 입어',
+    originalKey: 'G',
+    tempo: 74,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 3,
+      introBars: ['G', 'C/G', 'Am7', 'D7'],
+      verseBars: ['G', 'C', 'G', 'D7', 'G', 'Em7', ['Am7', 'D7'], 'G'],
+      chorusBars: ['C', 'G', 'D7', 'G', 'C', 'G/B', ['Am7', 'D7'], 'G'],
+      interludeBars: ['C', 'G/B', 'Am7', 'D7'],
+    }),
+  },
+  545: {
+    hymnId: 545,
+    title: '하늘 가는 밝은 길이',
+    originalKey: 'Bb',
+    tempo: 76,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: expandHymnSections({
+      verseCount: 3,
+      introBars: ['Bb', 'Eb/Bb', 'Cm7', 'F7'],
+      verseBars: ['Bb', 'Eb', 'Bb', 'F7', 'Bb', 'Gm7', ['Cm7', 'F7'], 'Bb', 'Eb', 'Bb', 'Gm7', 'F7', 'Bb', 'Eb', ['Bb/F', 'F7'], 'Bb'],
+      interludeBars: ['Eb', 'Bb/D', 'Cm7', 'F7'],
+    }),
+  },
+};
+
+export const CCM_WORSHIP_TRACKS = {
+  '1-2': {
+    ccmCode: '1-2',
+    title: '감사',
+    originalKey: 'G',
+    tempo: 68,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['G', 'D/F#', 'Em7', 'C', 'G/B', 'Am7', 'Dsus4', 'D'] },
+      { id: 'verse_1', label: '1절', kind: 'verse', bars: ['G', 'D/F#', 'Em7', 'Bm7', 'C', 'G/B', 'Am7', 'D'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['G', 'D/F#', 'Em7', 'D', 'C', 'G/B', 'Am7', 'D', 'G'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['C', 'G/B', 'Am7', 'D'] },
+      { id: 'chorus_2', label: '후렴 반복', kind: 'chorus', bars: ['G', 'D/F#', 'Em7', 'D', 'C', 'G/B', 'Am7', 'D', 'G'] },
+    ],
+  },
+  '1-3': {
+    ccmCode: '1-3',
+    title: '감사로 제사를',
+    originalKey: 'F',
+    tempo: 76,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['F', 'C/E', 'Dm7', 'Bb', 'Gm7', 'C7'] },
+      { id: 'verse_1', label: '본문', kind: 'verse', bars: ['F', 'C/E', 'Dm7', 'Am7', 'Bb', 'F/A', 'Gm7', 'C'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['F', 'Dm7', 'Gm7', 'C', 'F', 'Bb', ['F/C', 'C7'], 'F'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['Bb', 'F/A', 'Gm7', 'C7'] },
+      { id: 'chorus_2', label: '마무리', kind: 'chorus', bars: ['F', 'Dm7', 'Gm7', 'C', 'Bb', 'C7', 'F'] },
+    ],
+  },
+  '2-4': {
+    ccmCode: '2-4',
+    title: '광야를 지나며',
+    originalKey: 'A',
+    tempo: 66,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['A', 'E/G#', 'F#m7', 'D', 'Bm7', 'Esus4', 'E'] },
+      { id: 'verse_1', label: '1절', kind: 'verse', bars: ['A', 'E/G#', 'F#m7', 'C#m7', 'D', 'A/C#', 'Bm7', 'E'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['A', 'E/G#', 'F#m7', 'D', 'A/E', 'E', 'A', 'E'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['D', 'A/C#', 'Bm7', 'E'] },
+      { id: 'chorus_2', label: '후렴 반복', kind: 'chorus', bars: ['A', 'E/G#', 'F#m7', 'D', 'Bm7', 'E', 'A'] },
+    ],
+  },
+  '31-4': {
+    ccmCode: '31-4',
+    title: '부흥 2000',
+    originalKey: 'D',
+    tempo: 76,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['D', 'A/C#', 'Bm7', 'G', 'Em7', 'A'] },
+      { id: 'verse_1', label: '1절', kind: 'verse', bars: ['D', 'A/C#', 'Bm7', 'F#m7', 'G', 'D/F#', 'Em7', 'A'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['D', 'A/C#', 'Bm7', 'G', 'D/A', 'A', 'D'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['G', 'D/F#', 'Em7', 'A'] },
+      { id: 'chorus_2', label: '후렴 반복', kind: 'chorus', bars: ['D', 'A/C#', 'Bm7', 'G', 'Em7', 'A', 'D'] },
+    ],
+  },
+  '39-2': {
+    ccmCode: '39-2',
+    title: '사명',
+    originalKey: 'G',
+    tempo: 66,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['G', 'D/F#', 'Em7', 'C', 'Am7', 'D'] },
+      { id: 'verse_1', label: '1절', kind: 'verse', bars: ['G', 'D/F#', 'Em7', 'Bm7', 'C', 'G/B', 'Am7', 'D'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['C', 'D/C', 'Bm7', 'Em7', 'Am7', 'D7', 'G'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['C', 'G/B', 'Am7', 'D'] },
+      { id: 'chorus_2', label: '후렴 반복', kind: 'chorus', bars: ['C', 'D/C', 'Bm7', 'Em7', 'Am7', 'D7', 'G'] },
+    ],
+  },
+  '61-2': {
+    ccmCode: '61-2',
+    title: '예수 사랑해요',
+    originalKey: 'F',
+    tempo: 68,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['F', 'C/E', 'Dm7', 'Bb', 'Gm7', 'C'] },
+      { id: 'verse_1', label: '1절', kind: 'verse', bars: ['F', 'C/E', 'Dm7', 'Am7', 'Bb', 'F/A', 'Gm7', 'C'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['Bb', 'C/Bb', 'Am7', 'Dm7', 'Gm7', 'C7', 'F'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['Bb', 'F/A', 'Gm7', 'C7'] },
+      { id: 'chorus_2', label: '마무리', kind: 'chorus', bars: ['Bb', 'C/Bb', 'Am7', 'Dm7', 'Gm7', 'C7', 'F'] },
+    ],
+  },
+  '65-3': {
+    ccmCode: '65-3',
+    title: '오 신실하신 주',
+    originalKey: 'D',
+    tempo: 68,
+    timeSignature: '3/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['D', 'G/D', 'Em7', 'A7'] },
+      { id: 'verse_1', label: '1절', kind: 'verse', bars: ['D', 'G', 'A7', 'D', 'G', 'D/F#', 'E7', 'A', 'D', 'G', 'B7', 'Em', 'G', 'D/A', 'A7', 'D'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['A7', 'D', 'B7', 'Em', 'A7', 'D', 'G', 'D/A', 'A7', 'D'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['G', 'D/F#', 'Em7', 'A7'] },
+      { id: 'chorus_2', label: '후렴 반복', kind: 'chorus', bars: ['A7', 'D', 'B7', 'Em', 'G', 'D/A', 'A7', 'D'] },
+    ],
+  },
+  '72-2': {
+    ccmCode: '72-2',
+    title: '은혜',
+    originalKey: 'Eb',
+    tempo: 68,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['Eb', 'Bb/D', 'Cm7', 'Ab', 'Fm7', 'Bb'] },
+      { id: 'verse_1', label: '1절', kind: 'verse', bars: ['Eb', 'Bb/D', 'Cm7', 'Gm7', 'Ab', 'Eb/G', 'Fm7', 'Bb'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['Ab', 'Bb/Ab', 'Gm7', 'Cm7', 'Fm7', 'Bb7', 'Eb'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['Ab', 'Eb/G', 'Fm7', 'Bb7'] },
+      { id: 'chorus_2', label: '후렴 반복', kind: 'chorus', bars: ['Ab', 'Bb/Ab', 'Gm7', 'Cm7', 'Fm7', 'Bb7', 'Eb'] },
+    ],
+  },
+  '86-3': {
+    ccmCode: '86-3',
+    title: '주의 은혜라',
+    originalKey: 'G',
+    tempo: 68,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['G', 'D/F#', 'Em7', 'C', 'Am7', 'D'] },
+      { id: 'verse_1', label: '1절', kind: 'verse', bars: ['G', 'D/F#', 'Em7', 'Bm7', 'C', 'G/B', 'Am7', 'D'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['C', 'D/C', 'Bm7', 'Em7', 'Am7', 'D7', 'G'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['C', 'G/B', 'Am7', 'D'] },
+      { id: 'chorus_2', label: '마무리', kind: 'chorus', bars: ['C', 'D/C', 'Bm7', 'Em7', 'Am7', 'D7', 'G'] },
+    ],
+  },
+  '94-3': {
+    ccmCode: '94-3',
+    title: '축복송',
+    originalKey: 'C',
+    tempo: 74,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['C', 'G/B', 'Am7', 'F', 'Dm7', 'G'] },
+      { id: 'verse_1', label: '1절', kind: 'verse', bars: ['C', 'G/B', 'Am7', 'Em7', 'F', 'C/E', 'Dm7', 'G'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['F', 'G/F', 'Em7', 'Am7', 'Dm7', 'G7', 'C'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['F', 'C/E', 'Dm7', 'G'] },
+      { id: 'chorus_2', label: '축복 반복', kind: 'chorus', bars: ['F', 'G/F', 'Em7', 'Am7', 'Dm7', 'G7', 'C'] },
+    ],
+  },
+  '98-2': {
+    ccmCode: '98-2',
+    title: '하나님의 은혜',
+    originalKey: 'F',
+    tempo: 66,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      { id: 'intro', label: '전주', kind: 'intro', bars: ['F', 'C/E', 'Dm7', 'Bb', 'Gm7', 'C'] },
+      { id: 'verse_1', label: '1절', kind: 'verse', bars: ['F', 'C/E', 'Dm7', 'Am7', 'Bb', 'F/A', 'Gm7', 'C'] },
+      { id: 'chorus_1', label: '후렴', kind: 'chorus', bars: ['Bb', 'C/Bb', 'Am7', 'Dm7', 'Gm7', 'C7', 'F'] },
+      { id: 'interlude', label: '간주', kind: 'interlude', bars: ['Bb', 'F/A', 'Gm7', 'C'] },
+      { id: 'chorus_2', label: '후렴 반복', kind: 'chorus', bars: ['Bb', 'C/Bb', 'Am7', 'Dm7', 'Gm7', 'C7', 'F'] },
+    ],
+  },
+};
+
+export function createMeditationFallbackTrack({
+  songKey,
+  title,
+  verseCount = 3,
+  hasChorus = false,
+  keySignature = 'G',
+  timeSignature = '4/4',
+}) {
+  const safeVerses = Math.max(1, Math.min(6, verseCount || 3));
+  const bars44 = ['G', 'D/F#', 'Em7', 'Bm7', 'C', 'G/B', 'Am7', 'D'];
+  const chorus44 = ['C', 'D/C', 'Bm7', 'Em7', 'Am7', 'D7', 'G', 'D'];
+  const bars34 = ['G', 'D/F#', 'Em7', 'D', 'C', 'G/B', 'Am7', 'D7'];
+
+  const baseVerse = timeSignature === '3/4' ? bars34 : bars44;
+
+  return {
+    songKey,
+    title,
+    sourceType: 'meditation_template',
+    originalKey: keySignature,
+    tempo: 68,
+    timeSignature,
+    arrangementStyle: 'meditation',
+    sections: expandHymnSections({
+      verseCount: safeVerses,
+      introBars: ['G', 'D/F#', 'Em7', 'D'],
+      verseBars: baseVerse,
+      chorusBars: hasChorus ? chorus44 : null,
+      interludeBars: ['C', 'G/B', 'Am7', 'D7'],
+    }),
+  };
+}
+
+export function resolveHymnWorshipTrack(hymn, customOfflineTrack = null) {
+  if (!hymn) return null;
+  if (customOfflineTrack) {
+    return {
+      ...customOfflineTrack,
+      sourceType: customOfflineTrack.sourceType || 'user_midi',
+    };
+  }
+  const exact = HYMN_WORSHIP_TRACKS[Number(hymn.num)];
+  if (exact) {
+    return {
+      ...exact,
+      songKey: `hymn:${hymn.num}`,
+      sourceType: 'curated',
+    };
+  }
+  return createMeditationFallbackTrack({
+    songKey: `hymn:${hymn.num}`,
+    title: hymn.title,
+    verseCount: hymn.lyrics?.length || 3,
+    hasChorus: Boolean(hymn.chorus),
+  });
+}
+
+export function resolveCcmWorshipTrack(song, customOfflineTrack = null) {
+  if (!song) return null;
+  if (customOfflineTrack) {
+    return {
+      ...customOfflineTrack,
+      sourceType: customOfflineTrack.sourceType || 'user_midi',
+    };
+  }
+  const exact = CCM_WORSHIP_TRACKS[song.code];
+  if (exact) {
+    return {
+      ...exact,
+      songKey: `ccm:${song.code}`,
+      sourceType: 'curated',
+    };
+  }
+  return createMeditationFallbackTrack({
+    songKey: `ccm:${song.code}`,
+    title: song.title,
+    verseCount: 2,
+    hasChorus: true,
+  });
+}
