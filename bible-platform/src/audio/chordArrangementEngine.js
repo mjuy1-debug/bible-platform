@@ -54,23 +54,36 @@ export function parseChordSymbol(symbol) {
     ? NOTE_NAME_TO_PC[slashPart.trim()]
     : rootPc;
 
-  const q = qualRaw.trim();
+  const q = qualRaw.replace(/[()]/g, '').trim();
   let intervals = [0, 4, 7];
 
   if (q === 'm' || q === 'min') intervals = [0, 3, 7];
+  else if (q === '5' || q === 'no3') intervals = [0, 7];
   else if (q === 'm7') intervals = [0, 3, 7, 10];
   else if (q === '7') intervals = [0, 4, 7, 10];
   else if (q === 'maj7' || q === 'M7') intervals = [0, 4, 7, 11];
-  else if (q === 'sus4') intervals = [0, 5, 7];
-  else if (q === '7sus4') intervals = [0, 5, 7, 10];
-  else if (q === 'add9' || q === '2') intervals = [0, 2, 4, 7];
-  else if (q === 'madd9') intervals = [0, 2, 3, 7];
-  else if (q === 'dim' || q === 'dim7') intervals = [0, 3, 6, 9];
-  else if (q === 'm7b5') intervals = [0, 3, 6, 10];
+  else if (q === 'mmaj7' || q === 'mM7') intervals = [0, 3, 7, 11];
+  else if (q === 'sus4' || q === 'sus' || q === 'msus4') intervals = [0, 5, 7];
+  else if (q === 'sus2') intervals = [0, 2, 7];
+  else if (q === '7sus4' || q === '7sus' || q === 'sus7') intervals = [0, 5, 7, 10];
+  else if (q === '9sus4' || q === '11') intervals = [0, 2, 5, 7, 10];
+  else if (q === 'add9' || q === 'add2' || q === '2') intervals = [0, 2, 4, 7];
+  else if (q === 'madd9' || q === 'madd2' || q === 'm2') intervals = [0, 2, 3, 7];
+  else if (q === 'dim') intervals = [0, 3, 6];
+  else if (q === 'dim7' || q === 'o7') intervals = [0, 3, 6, 9];
+  else if (q === 'm7b5' || q === 'ø' || q === 'ø7') intervals = [0, 3, 6, 10];
+  else if (q === 'aug' || q === '+') intervals = [0, 4, 8];
+  else if (q === 'aug7' || q === '7#5' || q === '+7') intervals = [0, 4, 8, 10];
   else if (q === '6') intervals = [0, 4, 7, 9];
   else if (q === 'm6') intervals = [0, 3, 7, 9];
   else if (q === '9') intervals = [0, 2, 4, 7, 10];
-  else if (q === 'maj9') intervals = [0, 2, 4, 7, 11];
+  else if (q === 'm9') intervals = [0, 2, 3, 7, 10];
+  else if (q === 'maj9' || q === 'M9') intervals = [0, 2, 4, 7, 11];
+  else if (q === 'm11') intervals = [0, 3, 5, 7, 10];
+  else if (q === '7b5') intervals = [0, 4, 6, 10];
+  else if (q === '7b9') intervals = [0, 1, 4, 7, 10];
+  else if (q === '7#9') intervals = [0, 3, 4, 7, 10];
+  else if (q === '7#11') intervals = [0, 4, 6, 10];
   else if (q.startsWith('m')) intervals = [0, 3, 7];
 
   return { rootPc, bassPc, intervals };
@@ -134,9 +147,10 @@ export function parseTimeSignature(ts = '4/4') {
 
 function getSectionDynamicScale(sectionKind = 'verse', barIdx = 0, totalBars = 1) {
   if (barIdx >= totalBars - 1) return 0.72; // 마지막 마디 부드러운 마무리
-  if (sectionKind === 'intro') return 0.76;
-  if (sectionKind === 'interlude') return 0.8;
-  if (sectionKind === 'chorus') return 1.06;
+  if (sectionKind === 'intro') return 0.78;
+  if (sectionKind === 'interlude') return 0.82;
+  if (sectionKind === 'bridge') return 1.02;
+  if (sectionKind === 'chorus') return 1.07;
   return 0.92;
 }
 
@@ -147,6 +161,8 @@ function buildChordMeasureEvents({
   beatsPerBar,
   style,
   sectionKind,
+  feel = 'ballad',
+  barIndex = 0,
   isFinalMeasure,
   barSeed,
   prevCenterRef,
@@ -200,57 +216,76 @@ function buildChordMeasureEvents({
       }
     }
   } else {
-    // 피아노 단독 / 워십 피아노
-    const isThreeFeel = Math.abs(beatsPerBar - 3) < 0.2;
+    // 피아노 단독 / 워십 피아노 (곡 분위기 feel·구간·마디 흐름 반영)
+    const isThreeFeel = Math.abs(beatsPerBar - 3) < 0.2 || feel === 'waltz';
+    const isUpbeat = feel === 'worship_upbeat';
+    const tenthMidi = bassMidi + (intervals.includes(3) ? 15 : 16);
 
-    // 왼손 베이스 (다운비트)
+    // 왼손 베이스 (후렴/브릿지에서는 깊은 옥타브 보강)
     events.push({
       track: 'piano',
       midi: bassMidi,
       startBeat: t(0, 1),
-      durationBeats: isFinalMeasure ? durationBeats + 0.5 : Math.min(durationBeats, 1.9),
-      velocity: v(0.76, 1),
+      durationBeats: isFinalMeasure ? durationBeats + 0.5 : Math.min(durationBeats, 2.2),
+      velocity: v(sectionKind === 'chorus' || sectionKind === 'bridge' ? 0.80 : 0.74, 1),
     });
 
-    // 오른손 부드러운 롤드 코드 (12~24ms 순차 터치로 자연스러운 피아노 느낌)
+    // 오른손 부드러운 롤드 코드 (12~18ms 순차 터치로 생동감)
     rhNotes.forEach((midi, idx) => {
       events.push({
         track: 'piano',
         midi,
-        startBeat: t(idx * 0.018, 3 + idx),
-        durationBeats: isFinalMeasure ? durationBeats + 0.4 : Math.min(durationBeats * 0.88, 1.85),
-        velocity: v(0.64 + (idx === rhNotes.length - 1 ? 0.05 : 0), 3 + idx),
+        startBeat: t(idx * 0.016, 3 + idx),
+        durationBeats: isFinalMeasure ? durationBeats + 0.4 : Math.min(durationBeats * 0.88, 1.9),
+        velocity: v(0.64 + (idx === rhNotes.length - 1 ? 0.06 : 0), 3 + idx),
       });
     });
 
     if (!isFinalMeasure) {
       if (isThreeFeel && durationBeats >= 2.5) {
-        // 3/4 찬송가: 2박(5도 아르페지오) · 3박(부드러운 내성 연결)
-        events.push({ track: 'piano', midi: fifthMidi, startBeat: t(1, 20), durationBeats: 1.2, velocity: v(0.54, 20) });
-        events.push({ track: 'piano', midi: rhNotes[1] || rhNotes[0], startBeat: t(1.5, 21), durationBeats: 0.9, velocity: v(0.50, 21) });
-        events.push({ track: 'piano', midi: rhNotes[Math.min(2, rhNotes.length - 1)], startBeat: t(2, 22), durationBeats: 0.95, velocity: v(0.55, 22) });
-        events.push({ track: 'piano', midi: upperBassMidi, startBeat: t(2.5, 23), durationBeats: 0.55, velocity: v(0.46, 23) });
-      } else if (durationBeats >= 3.5) {
-        // 4/4 찬송가/CCM: 8분음표 발라드 아르페지오 & 3박 리프레시
-        events.push({ track: 'piano', midi: fifthMidi, startBeat: t(0.5, 20), durationBeats: 1.2, velocity: v(0.54, 20) });
-        events.push({ track: 'piano', midi: upperBassMidi, startBeat: t(1, 21), durationBeats: 1.0, velocity: v(0.56, 21) });
-        events.push({ track: 'piano', midi: rhNotes[0], startBeat: t(1.5, 22), durationBeats: 0.8, velocity: v(0.50, 22) });
-        // 3박 부드러운 리보이싱 + 패싱
-        rhNotes.slice(1).forEach((midi, idx) => {
-          events.push({
-            track: 'piano',
-            midi,
-            startBeat: t(2 + idx * 0.015, 24 + idx),
-            durationBeats: 1.4,
-            velocity: v(0.58, 24 + idx),
-          });
+        // 3/4 · 6/8 CCM/찬송가: 자연스러운 3박 아르페지오 물결
+        events.push({ track: 'piano', midi: fifthMidi, startBeat: t(0.5, 20), durationBeats: 1.4, velocity: v(0.52, 20) });
+        events.push({ track: 'piano', midi: rhNotes[1] || rhNotes[0], startBeat: t(1.0, 21), durationBeats: 1.1, velocity: v(0.54, 21) });
+        events.push({ track: 'piano', midi: rhNotes[rhNotes.length - 1], startBeat: t(1.5, 22), durationBeats: 0.9, velocity: v(0.53, 22) });
+        events.push({ track: 'piano', midi: rhNotes[0], startBeat: t(2.0, 23), durationBeats: 0.95, velocity: v(0.56, 23) });
+        if (barIndex % 2 === 1) {
+          events.push({ track: 'piano', midi: rhNotes[rhNotes.length - 1], startBeat: t(2.5, 24), durationBeats: 0.55, velocity: v(0.49, 24) });
+        }
+      } else if (isUpbeat && durationBeats >= 3.5) {
+        // 경쾌한 4/4 찬양: 1·2.5·3·3.5박 리듬감 있는 교회 반주 컴핑
+        events.push({ track: 'piano', midi: upperBassMidi, startBeat: t(1.0, 20), durationBeats: 0.65, velocity: v(0.58, 20) });
+        rhNotes.forEach((midi, idx) => {
+          events.push({ track: 'piano', midi, startBeat: t(1.5 + idx * 0.01, 21 + idx), durationBeats: 0.85, velocity: v(0.62, 21 + idx) });
         });
-        events.push({ track: 'piano', midi: fifthMidi, startBeat: t(2.5, 28), durationBeats: 1.1, velocity: v(0.52, 28) });
-        events.push({ track: 'piano', midi: rhNotes[rhNotes.length - 1], startBeat: t(3.5, 29), durationBeats: 0.55, velocity: v(0.49, 29) });
+        events.push({ track: 'piano', midi: bassMidi + 12, startBeat: t(2.5, 26), durationBeats: 0.75, velocity: v(0.60, 26) });
+        rhNotes.slice(0, 3).forEach((midi, idx) => {
+          events.push({ track: 'piano', midi, startBeat: t(3.0 + idx * 0.01, 28 + idx), durationBeats: 0.85, velocity: v(0.59, 28 + idx) });
+        });
+      } else if (durationBeats >= 3.5) {
+        // 4/4 서정적 교회 발라드 반주: 짝/홀 마디 번갈아 자연스러운 호흡과 아르페지오 전개
+        if (sectionKind === 'intro' || barIndex % 2 === 0) {
+          events.push({ track: 'piano', midi: fifthMidi, startBeat: t(0.5, 20), durationBeats: 1.35, velocity: v(0.54, 20) });
+          events.push({ track: 'piano', midi: Math.min(64, tenthMidi), startBeat: t(1.0, 21), durationBeats: 1.25, velocity: v(0.56, 21) });
+          events.push({ track: 'piano', midi: rhNotes[rhNotes.length - 1], startBeat: t(1.5, 22), durationBeats: 0.9, velocity: v(0.54, 22) });
+          rhNotes.slice(0, 3).forEach((midi, idx) => {
+            events.push({ track: 'piano', midi, startBeat: t(2.0 + idx * 0.015, 24 + idx), durationBeats: 1.45, velocity: v(0.58, 24 + idx) });
+          });
+          events.push({ track: 'piano', midi: fifthMidi, startBeat: t(2.5, 28), durationBeats: 1.15, velocity: v(0.51, 28) });
+          events.push({ track: 'piano', midi: rhNotes[1] || rhNotes[0], startBeat: t(3.5, 29), durationBeats: 0.6, velocity: v(0.49, 29) });
+        } else {
+          // 홀수 마디: 2박째 여백을 주고 2.5~3.5박에 서정적 상행 패싱
+          events.push({ track: 'piano', midi: fifthMidi, startBeat: t(1.0, 20), durationBeats: 1.25, velocity: v(0.55, 20) });
+          events.push({ track: 'piano', midi: upperBassMidi, startBeat: t(1.5, 21), durationBeats: 1.0, velocity: v(0.51, 21) });
+          events.push({ track: 'piano', midi: bassMidi, startBeat: t(2.0, 22), durationBeats: 1.5, velocity: v(0.62, 22) });
+          rhNotes.slice(1).forEach((midi, idx) => {
+            events.push({ track: 'piano', midi, startBeat: t(2.5 + idx * 0.016, 24 + idx), durationBeats: 1.3, velocity: v(0.57, 24 + idx) });
+          });
+          events.push({ track: 'piano', midi: fifthMidi, startBeat: t(3.5, 29), durationBeats: 0.65, velocity: v(0.48, 29) });
+        }
       } else if (durationBeats >= 1.8) {
-        // 2박 단위 코드: 부드러운 5도 아르페지오 연결
-        events.push({ track: 'piano', midi: fifthMidi, startBeat: t(0.5, 30), durationBeats: 1.2, velocity: v(0.53, 30) });
-        events.push({ track: 'piano', midi: rhNotes[1] || rhNotes[0], startBeat: t(1.0, 31), durationBeats: 0.9, velocity: v(0.52, 31) });
+        // 2박 분할 코드: 부드러운 5도·내성 아르페지오 연결
+        events.push({ track: 'piano', midi: fifthMidi, startBeat: t(0.5, 30), durationBeats: 1.25, velocity: v(0.53, 30) });
+        events.push({ track: 'piano', midi: rhNotes[1] || rhNotes[0], startBeat: t(1.0, 31), durationBeats: 0.95, velocity: v(0.54, 31) });
       }
     }
   }
@@ -271,22 +306,24 @@ function buildChordMeasureEvents({
 
   // ── 2) 스트링 & 패드 (피아노 기본 상태에서도 사용자 선택 시 즉시 결합 가능하도록 항상 생성) ──
   const padLow = 48 + rootPc;
-  const padFifth = padLow + 7;
-  const padOct = padLow + 12;
+  const padThird = padLow + (intervals.includes(3) ? 3 : 4);
+  const padFifth = padLow + (intervals.includes(6) ? 6 : 7);
+  const padDur = Math.max(0.4, durationBeats - 0.02);
   events.push(
-    { track: 'pad', midi: padLow, startBeat, durationBeats: durationBeats + 0.1, velocity: v(0.48, 40) },
-    { track: 'pad', midi: padFifth, startBeat, durationBeats: durationBeats + 0.1, velocity: v(0.45, 41) },
-    { track: 'pad', midi: padOct, startBeat, durationBeats: durationBeats + 0.1, velocity: v(0.42, 42) }
+    { track: 'pad', midi: padLow, startBeat, durationBeats: padDur, velocity: v(0.58, 40) },
+    { track: 'pad', midi: padThird, startBeat, durationBeats: padDur, velocity: v(0.54, 41) },
+    { track: 'pad', midi: padFifth, startBeat, durationBeats: padDur, velocity: v(0.54, 42) }
   );
 
   const strNotes = rhNotes.slice(0, 3);
   strNotes.forEach((m, idx) => {
+    const safeMidi = m > 76 ? m - 12 : m;
     events.push({
       track: 'strings',
-      midi: m + (idx === strNotes.length - 1 ? 12 : 0),
-      startBeat: startBeat + 0.04,
-      durationBeats: durationBeats + 0.08,
-      velocity: v(style === 'meditation' ? 0.44 : 0.52, 45 + idx),
+      midi: safeMidi,
+      startBeat: startBeat + 0.02,
+      durationBeats: Math.max(0.4, durationBeats - 0.02),
+      velocity: v(style === 'meditation' ? 0.45 : 0.50, 45 + idx),
     });
   });
 
@@ -481,6 +518,8 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
           beatsPerBar,
           style,
           sectionKind: sec.kind || 'verse',
+          feel: track?.feel || 'ballad',
+          barIndex: barCounter,
           isFinalMeasure: isFinalMeasure && pIdx === parts.length - 1,
           barSeed: barCounter * 100 + pIdx * 17,
           prevCenterRef,

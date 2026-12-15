@@ -475,7 +475,7 @@ export default function GospelSongs() {
                     </div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       🎼 악보{song.hasLyrics ? ' · 📝 가사' : ''}
-                      {hasCuratedCcmTrack(song.code) ? <span style={{ color: '#4ade80', fontWeight: 700 }}> · 🎹 피아노반주</span> : ''}
+                      {hasCuratedCcmTrack(song.code) ? <span style={{ color: '#4ade80', fontWeight: 700 }}> · 🎹 원곡코드반주</span> : ''}
                       {song.hasAudio ? <span style={{ color: '#6ee7b7', fontWeight: 700 }}> · 🔊 자체음원 {song.audioTracks.length}</span> : ''}
                       {song.youtubeTracks.length > 0 ? <span style={{ color: '#f9a8d4' }}> · 🎧 찬양 {song.youtubeTracks.length}곡</span> : ''}
                     </div>
