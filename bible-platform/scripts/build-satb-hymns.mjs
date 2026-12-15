@@ -29,6 +29,7 @@ const HYMN_ABC_SOURCES = [
   { num: 115, tempo: 90, path: 'Complete/Joy_To_The_World/Joy_To_The_World-Antioch.abc' },
   { num: 116, source: 'freehymns', tempo: 92, path: 'music/w/WeThreeKings.abc' },
   { num: 118, tempo: 94, path: 'Complete/Angels_From_The_Realms_Of_Glory/Angels_From_The_Realms_Of_Glory-Regent_Square.abc' },
+  { num: 119, source: 'freehymns', tempo: 88, path: 'music/i/Irby.abc' },
   { num: 120, tempo: 84, path: 'Complete/O_Little_Town_Of_Bethlehem/O_Little_Town_Of_Bethlehem-St_Louis.abc' },
   { num: 122, tempo: 92, path: 'Complete/O_Come_All_Ye_Faithful/O_Come_All_Ye_Faithful-Adeste_Fideles-Portugese_Hymn.abc' },
   { num: 123, tempo: 92, path: 'Complete/The_First_Noel/The_First_Noel-The_First_Noel.abc' },
@@ -41,47 +42,66 @@ const HYMN_ABC_SOURCES = [
   { num: 147, tempo: 80, path: 'Complete/When_I_Survey_The_Wondrous_Cross/When_I_Survey_The_Wondrous_Cross-Hamburg.abc' },
   { num: 150, tempo: 94, path: 'Complete/Christ_Arose/Christ_Arose-Christ_Arose.abc' },
   { num: 154, tempo: 92, path: 'Complete/Jesus_Christ_Is_Risen_Today/Jesus_Christ_Is_Risen_Today-Easter_Hymn.abc' },
+  { num: 155, source: 'freehymns', tempo: 96, path: 'music/j/JudasMaccabeus.abc' },
   { num: 156, tempo: 94, path: 'Complete/The_Strife_Is_Oer_The_Battle_Done/The_Strife_Is_Oer_The_Battle_Done-Victory-Palestrina.abc' },
   { num: 168, tempo: 102, path: 'Complete/When_the_Roll_is_Called_Up_Yonder/When_the_Roll_is_Called_Up_Yonder-When_the_Roll_is_Called_Up_Yonder.abc' },
   { num: 172, source: 'freehymns', tempo: 92, path: 'music/s/ShowersOfBlessing.abc' },
   { num: 179, tempo: 88, path: 'Complete/The_Comforter_Has_Come/The_Comforter_Has_Come-The_Comforter_Has_Come.abc' },
   { num: 182, source: 'freehymns', tempo: 88, path: 'music/d/DownAtTheCross.abc' },
+  { num: 183, source: 'freehymns', tempo: 96, path: 'music/s/SinceIHaveBeenRedeemed.abc' },
   { num: 184, source: 'freehymns', tempo: 96, path: 'music/n/NothingButTheBlood.abc' },
   { num: 185, source: 'freehymns', tempo: 82, path: 'music/k/Kenosis.abc' },
+  { num: 186, source: 'freehymns', tempo: 80, path: 'music/w/WelcomeVoice.abc' },
   { num: 188, tempo: 104, path: 'Complete/Rock_of_Ages/Rock_of_Ages-Toplady.abc' },
+  { num: 190, source: 'freehymns', tempo: 84, path: 'music/c/CleansingFountain.abc' },
+  { num: 191, source: 'freehymns', tempo: 84, path: 'music/the/TheNinetyAndNine.abc' },
   { num: 193, source: 'freehymns', tempo: 104, path: 'music/a/AreYouWashedInTheBlood.abc' },
   { num: 197, source: 'freehymns', tempo: 80, path: 'music/j/JesusPaidItAll.abc' },
   { num: 202, source: 'freehymns', tempo: 106, path: 'music/t/ThereIsPowerInTheBlood.abc' },
   { num: 204, tempo: 110, path: 'Complete/Blessed_Assurance/Blessed_Assurance-Blessed_Assurance-Assurance.abc' },
+  { num: 208, source: 'freehymns', tempo: 104, path: 'music/s/SinceJesusCameIntoMyHeart.abc' },
+  { num: 212, source: 'freehymns', tempo: 80, path: 'music/h/Holiness.abc' },
   { num: 213, tempo: 84, path: 'Complete/Whiter_Than_Snow/Whiter_Than_Snow-Whiter_Than_Snow.abc' },
   { num: 219, source: 'freehymns', tempo: 84, path: 'music/d/DrawMeNearer.abc' },
   { num: 235, source: 'freehymns', tempo: 96, path: 'music/w/WonderfulWordsOfLife.abc' },
   { num: 242, tempo: 90, path: 'Complete/The_Churchs_One_Foundation/The_Churchs_One_Foundation-Aurelia.abc' },
   { num: 245, tempo: 90, path: 'Complete/Glorious_Things_of_Thee_Are_Spoken/Glorious_Things_of_Thee_Are_Spoken-Austria_Haydn-Austrian_Hymn.abc' },
+  { num: 246, source: 'freehymns', tempo: 88, path: 'music/s/StThomas.abc' },
+  { num: 249, source: 'freehymns', tempo: 104, path: 'music/m/MarchingToZion.abc' },
+  { num: 252, source: 'freehymns', tempo: 100, path: 'music/j/JesusSaves.abc' },
+  { num: 258, source: 'freehymns', tempo: 100, path: 'music/t/ThrowOutTheLifeLine.abc' },
+  { num: 266, source: 'freehymns', tempo: 92, path: 'music/n/NationalHymn.abc' },
   { num: 275, tempo: 92, path: 'Complete/Rescue_the_Perishing/Rescue_the_Perishing-Rescue_the_Perishing.abc' },
   { num: 291, source: 'freehymns', tempo: 92, path: 'music/s/SweetByAndBy.abc' },
+  { num: 293, source: 'freehymns', tempo: 92, path: 'music/h/HansonPlace.abc' },
   { num: 306, tempo: 94, path: 'Complete/Songs_Of_Thankfulness_And_Praise/Songs_Of_Thankfulness_And_Praise-St_Georges_Windsor.abc' },
   { num: 318, source: 'freehymns', tempo: 76, path: 'music/s/SoftlyAndTenderlyJesusIsCalling.abc' },
   { num: 331, source: 'freehymns', tempo: 82, path: 'music/l/LordImComingHome.abc' },
   { num: 337, tempo: 82, path: 'Complete/Pass_Me_Not_O_Gentle_Savior/Pass_Me_Not_O_Gentle_Savior-Pass_Me_Not_O_Gentle_Savior.abc' },
   { num: 338, source: 'freehymns', tempo: 78, path: 'music/w/Woodworth.abc' },
   { num: 340, source: 'freehymns', tempo: 88, path: 'music/t/TisSoSweetToTrustInJesus.abc' },
+  { num: 347, source: 'freehymns', tempo: 82, path: 'music/m/Maryton.abc' },
   { num: 348, tempo: 88, path: 'Complete/Take_My_Life_And_Let_It_Be/Take_My_Life_And_Let_It_Be-Mozart.abc' },
   { num: 349, tempo: 84, path: 'Complete/My_Faith_Looks_Up_To_Thee/My_Faith_Looks_Up_To_Thee-Olivet.abc' },
   { num: 360, tempo: 88, path: 'Complete/Where_He_Leads_Me/Where_He_Leads_Me-Where_He_Leads_Me.abc' },
+  { num: 363, source: 'freehymns', tempo: 82, path: 'music/i_/IMustTellJesus.abc' },
   { num: 364, tempo: 108, path: 'Complete/Nearer_My_God_To_Thee/Nearer_My_God_To_Thee-Bethany.abc' },
   { num: 370, source: 'freehymns', tempo: 100, path: 'music/w/WorkSong.abc' },
   { num: 377, source: 'freehymns', tempo: 92, path: 'music/t/TrustAndObey.abc' },
   { num: 384, tempo: 84, path: 'Complete/A_Mighty_Fortress_Is_Our_God/A_Mighty_Fortress_Is_Our_God-Ein_Feste_Burg_Isorhythmic.abc' },
   { num: 389, source: 'freehymns', tempo: 104, path: 'music/s/StGertrude.abc' },
+  { num: 390, source: 'freehymns', allowPre1928: true, tempo: 96, path: 'music/w/Webb.abc' },
   { num: 395, source: 'freehymns', tempo: 88, path: 'music/y/YieldNotToTemptation.abc' },
+  { num: 397, source: 'freehymns', tempo: 96, path: 'music/f/FaithIsTheVictory.abc' },
   { num: 399, source: 'freehymns', tempo: 104, path: 'music/s/StandingOnThePromises.abc' },
+  { num: 402, source: 'freehymns', tempo: 100, path: 'music/s/SoundTheBattleCry.abc' },
   { num: 404, tempo: 88, path: 'Complete/The_Love_Of_God/The_Love_Of_God-The_Love_Of_God.abc' },
   { num: 405, tempo: 72, path: 'Complete/Amazing_Grace/Amazing_Grace-New_Britain.abc' },
   { num: 410, tempo: 84, path: 'Complete/I_Know_Whom_I_Have_Believed/I_Know_Whom_I_Have_Believed-I_Know_Whom_I_Have_Believed.abc' },
   { num: 411, tempo: 92, path: 'Complete/Jesus_Loves_Me/Jesus_Loves_Me-untitled.abc' },
   { num: 419, source: 'freehymns', tempo: 84, path: 'music/p/PeaceBeStill.abc' },
   { num: 431, tempo: 80, path: 'Complete/My_Jesus_As_Thou_Wilt/My_Jesus_As_Thou_Wilt-Jewett-Weber.abc' },
+  { num: 432, tempo: 80, path: 'Complete/God_Will_Take_Care_Of_You/God_Will_Take_Care_Of_You-Martin.abc' },
   { num: 434, source: 'freehymns', tempo: 86, path: 'music/a/AllTheWay.abc' },
   { num: 438, tempo: 86, path: 'Complete/Our_God_Our_Help_In_Ages_Past/Our_God_Our_Help_In_Ages_Past-St_Anne.abc' },
   { num: 442, tempo: 86, path: 'Complete/Savior_Like_A_Shepherd_Lead_Us/Savior_Like_A_Shepherd_Lead_Us-Bradbury.abc' },
@@ -92,14 +112,17 @@ const HYMN_ABC_SOURCES = [
   { num: 469, source: 'freehymns', tempo: 80, path: 'music/w/WonderfulPeace.abc' },
   { num: 470, tempo: 88, path: 'Complete/It_Is_Well_With_My_Soul/It_Is_Well_With_My_Soul-It_Is_Well-Ville_Du_Havre.abc' },
   { num: 471, tempo: 82, path: 'Complete/Beneath_The_Cross_Of_Jesus/Beneath_The_Cross_Of_Jesus-St_Christopher.abc' },
+  { num: 473, source: 'freehymns', tempo: 84, path: 'music/c/ConstantlyAbiding.abc' },
   { num: 478, tempo: 112, path: 'Complete/Under_His_Wings/Under_His_Wings-Under_His_Wings.abc' },
   { num: 482, source: 'freehymns', tempo: 76, path: 'music/s/SweetHour.abc' },
   { num: 484, source: 'freehymns', tempo: 84, path: 'music/t/TellItToJesus.abc' },
+  { num: 485, source: 'freehymns', tempo: 80, path: 'music/o/OpenMyEyes.abc' },
   { num: 487, tempo: 84, path: 'Complete/What_A_Friend_We_Have_In_Jesus/What_A_Friend_We_Have_In_Jesus-untitled.abc' },
   { num: 489, source: 'freehymns', tempo: 104, path: 'music/c/CountYourBlessings.abc' },
   { num: 492, source: 'freehymns', tempo: 86, path: 'music/c/CloseToThee.abc' },
   { num: 499, source: 'freehymns', tempo: 82, path: 'music/i/InTheGarden.abc' },
   { num: 500, tempo: 78, path: 'Complete/I_Need_Thee_Every_Hour/I_Need_Thee_Every_Hour-I_Need_Thee_Every_Hour.abc' },
+  { num: 506, source: 'freehymns', tempo: 84, path: 'music/m/MoreAboutJesus.abc' },
   { num: 511, tempo: 80, path: 'Complete/More_Love_To_Thee/More_Love_To_Thee-More_Love_To_Thee.abc' },
   { num: 524, source: 'freehymns', tempo: 84, path: 'music/g/GodBeWithYou.abc' },
   { num: 531, tempo: 78, path: 'Complete/Abide_With_Me/Abide_With_Me-Eventide.abc' },
@@ -180,6 +203,7 @@ function cleanAbcLine(rawLine) {
     .replace(/\+[^+]+\+/g, ' ')
     .replace(/\{[^}]*\}/g, '')
     .replace(/"[^"]*"/g, ' ')
+    .replace(/\((\d+(?::\d+){0,2})/g, ' \uE000TUP:$1\uE000 ')
     .replace(/[()]/g, ' ');
 }
 
@@ -191,6 +215,8 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
   let barAcc = {};
   let pendingBrokenMul = 1;
   let pendingFermata = false;
+  let tupletRemaining = 0;
+  let tupletScale = 1;
   let sintroBeat = null;
   let eintroBeat = null;
   let firstBarlineBeat = null;
@@ -212,6 +238,19 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
       pendingFermata = true;
       i += '\uE000FERMATA\uE000'.length;
       continue;
+    }
+    if (s.startsWith('\uE000TUP:', i)) {
+      const endTag = s.indexOf('\uE000', i + 5);
+      if (endTag !== -1) {
+        const spec = s.slice(i + 5, endTag).split(':').map(Number);
+        const p = spec[0] || 3;
+        const q = spec[1] || (p === 2 ? 3 : p === 4 ? 3 : 2);
+        const r = spec[2] || p;
+        tupletScale = q / p;
+        tupletRemaining = r;
+        i = endTag + 1;
+        continue;
+      }
     }
 
     const ch = s[i];
@@ -235,9 +274,13 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
             j += 1;
           }
           const parsedChordNotes = parseAbcVoice(inner, keyMap, unitBeats).notes;
-          const groupDur = durTail
+          let groupDur = durTail
             ? parseDurationToken(durTail, unitBeats)
             : (parsedChordNotes[0]?.[2] || unitBeats);
+          if (tupletRemaining > 0) {
+            groupDur *= tupletScale;
+            tupletRemaining -= 1;
+          }
           if (pendingFermata && parsedChordNotes.length > 0) {
             fermatas.push(Number(beat.toFixed(4)));
             pendingFermata = false;
@@ -261,7 +304,11 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
         durTail += s[i];
         i += 1;
       }
-      const dur = parseDurationToken(durTail, unitBeats) * pendingBrokenMul;
+      let dur = parseDurationToken(durTail, unitBeats) * pendingBrokenMul;
+      if (tupletRemaining > 0) {
+        dur *= tupletScale;
+        tupletRemaining -= 1;
+      }
       pendingBrokenMul = 1;
       pendingFermata = false;
       beat += dur;
@@ -298,6 +345,10 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
     const midi = 60 + pitchClass + octaveShift + accOffset;
 
     let dur = parseDurationToken(durTail, unitBeats) * pendingBrokenMul;
+    if (tupletRemaining > 0) {
+      dur *= tupletScale;
+      tupletRemaining -= 1;
+    }
     pendingBrokenMul = 1;
 
     if (broken === '>') {
@@ -549,7 +600,7 @@ async function main() {
       throw new Error(`Failed to fetch ${entry.path}: ${res.status}`);
     }
     const abc = await res.text();
-    if (entry.source === 'freehymns' && !/Z:(?:Terms:\s*)?Public Domain/i.test(abc)) {
+    if (entry.source === 'freehymns' && !entry.allowPre1928 && !/Z:(?:Terms:\s*)?Public Domain/i.test(abc)) {
       throw new Error(`License check failed (not Public Domain) for ${entry.path}`);
     }
     const parsed = parseAbcHymn(abc, entry);
