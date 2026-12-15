@@ -81,13 +81,17 @@ export function buildMidiTrackStub(hymnItem, manifestEntry) {
   };
 }
 
-function getSectionKindAtBeat(sections, beat) {
-  for (const sec of sections) {
-    if (beat >= sec.startBeat - 0.05 && beat < sec.endBeat - 0.05) {
-      return sec.kind;
+function getSectionIndexAtBeat(sections, beat) {
+  for (let i = 0; i < sections.length; i += 1) {
+    if (beat >= sections[i].startBeat - 0.05 && beat < sections[i].endBeat - 0.05) {
+      return i;
     }
   }
-  return 'verse';
+  return Math.max(0, sections.length - 1);
+}
+
+function getSectionKindAtBeat(sections, beat) {
+  return sections[getSectionIndexAtBeat(sections, beat)]?.kind || 'verse';
 }
 
 function normalizeBassMidi(midiPitch) {
@@ -95,6 +99,36 @@ function normalizeBassMidi(midiPitch) {
   while (m > 52) m -= 12;
   while (m < 36) m += 12;
   return m;
+}
+
+// 패드(3성부) / 기타 보이싱: 실제 울리는 음표에서 중음역(C3~A4) 밀집 화음 추출 (소프라노 위 침범 금지)
+function buildPadVoicingFromActive(activeNotes) {
+  if (!activeNotes || activeNotes.length === 0) return [48, 55, 60];
+  const sorted = [...activeNotes].sort((a, b) => a.midi - b.midi);
+  const bassMidi = sorted[0].midi;
+
+  // 베이스를 따뜻한 중저역(C3~Eb4: 48..63)으로 배치
+  let padRoot = bassMidi;
+  while (padRoot < 48) padRoot += 12;
+  while (padRoot > 63) padRoot -= 12;
+
+  const picked = [padRoot];
+  const seenPcs = new Set([padRoot % 12]);
+
+  // 내성(테너/알토) 중심 화음음 최대 2개 추가 (C3~A4 범위, 반음 충돌 회피)
+  for (let i = 1; i < sorted.length && picked.length < 3; i += 1) {
+    let m = sorted[i].midi;
+    while (m < 50) m += 12;
+    while (m > 69) m -= 12;
+    const pc = ((m % 12) + 12) % 12;
+    if (seenPcs.has(pc)) continue;
+    const clashesHalfStep = picked.some((p) => Math.abs((p % 12) - pc) === 1 || Math.abs((p % 12) - pc) === 11);
+    if (clashesHalfStep && sorted.length > 3) continue;
+    seenPcs.add(pc);
+    picked.push(m);
+  }
+
+  return picked.sort((a, b) => a - b);
 }
 
 function buildUpperVoicing(pitches = []) {
@@ -107,15 +141,15 @@ function buildUpperVoicing(pitches = []) {
   }
   const chosen = uniquePcs.slice(0, 4);
   return chosen.map((pc, idx) => {
-    let m = 60 + pc;
-    if (idx === 0 && m > 67) m -= 12;
-    while (m < 55) m += 12;
-    while (m > 74) m -= 12;
+    let m = 55 + pc;
+    if (idx === 0 && m > 62) m -= 12;
+    while (m < 48) m += 12;
+    while (m > 69) m -= 12;
     return m;
   }).sort((a, b) => a - b);
 }
 
-// MIDI 바이너리(.mid) -> 실제 피아노 연주 + 선택 가능한 5개 워십 레이어(strings/pad/guitar/bass/drums) 생성
+// MIDI 바이너리(.mid) -> 실제 피아노 연주 + 원곡 성부 기반 5개 선택형 레이어(strings/pad/guitar/bass/drums) 생성
 export function parseHymnMidiBufferToWorshipTrack(arrayBuffer, baseStub) {
   const midi = new Midi(arrayBuffer);
   const tempos = midi.header.tempos || [];
@@ -126,6 +160,7 @@ export function parseHymnMidiBufferToWorshipTrack(arrayBuffer, baseStub) {
   const { beatsPerBar, denominator, numerator } = parseTimeSignature(baseStub?.timeSignature || tsStr);
 
   const pianoEvents = [];
+  const rightHandEvents = [];
   let maxEndBeat = 0;
 
   midi.tracks.forEach((track, tIdx) => {
@@ -137,19 +172,21 @@ export function parseHymnMidiBufferToWorshipTrack(arrayBuffer, baseStub) {
       const endBeat = startBeat + durationBeats;
       if (endBeat > maxEndBeat) maxEndBeat = endBeat;
 
-      // 오른손(track 0) 멜로디 성부는 약간 또렷하게, 왼손 화음은 부드럽게 밸런싱
+      // 오른손(track 0) 멜로디 성부는 또렷하게, 왼손 화음은 부드럽게 밸런싱
       const baseVel = n.velocity || 0.65;
       const tunedVel = tIdx === 0
         ? Math.max(0.32, Math.min(0.92, baseVel * 0.96))
         : Math.max(0.26, Math.min(0.84, baseVel * 0.88));
 
-      pianoEvents.push({
+      const ev = {
         track: 'piano',
         midi: n.midi,
         startBeat,
         durationBeats,
         velocity: tunedVel,
-      });
+      };
+      pianoEvents.push(ev);
+      if (tIdx === 0) rightHandEvents.push(ev);
     });
   });
 
@@ -161,81 +198,133 @@ export function parseHymnMidiBufferToWorshipTrack(arrayBuffer, baseStub) {
     { id: 'all', label: '전체 연주', kind: 'verse', lyricIndex: 0, startBar: 1, endBar: totalBars, startBeat: 0, endBeat: totalBeats },
   ];
 
-  // 실제 MIDI 화음·베이스 추출하여 선택형 워십 백킹 트랙(strings, pad, guitar, bass, drums) 생성
   const auxEvents = [];
+
+  // 1) 스트링(strings): 실제 악보 오른손(소프라노·알토) 원음과 정확한 음역·리듬으로 레가토 연주 (옥타브 점프/타박자 섞임 원천 차단)
+  const rhSource = rightHandEvents.length > 0 ? rightHandEvents : pianoEvents;
+  // 동시 온셋 그룹으로 묶어 가장 높은 소프라노와 내성 알토를 분리해 다이내믹·경과음 정리
+  const rhOnsets = new Map();
+  for (const ev of rhSource) {
+    const q = Math.round(ev.startBeat * 12) / 12;
+    if (!rhOnsets.has(q)) rhOnsets.set(q, []);
+    rhOnsets.get(q).push(ev);
+  }
+  const sortedRhBeats = [...rhOnsets.keys()].sort((a, b) => a - b);
+  for (let i = 0; i < sortedRhBeats.length; i += 1) {
+    const b = sortedRhBeats[i];
+    const group = rhOnsets.get(b).sort((x, y) => y.midi - x.midi);
+    const secKind = getSectionKindAtBeat(sections, b + 0.05);
+    const baseStrVel = secKind === 'intro' ? 0.36 : secKind === 'interlude' ? 0.40 : 0.46;
+
+    group.forEach((ev, idx) => {
+      // 짧은 경과 8분/16분음표 내성 장식음은 스트링에서 제외하고 주선율(idx===0)과 0.42박 이상 화음만 연주
+      if (idx > 0 && ev.durationBeats < 0.42) return;
+      if (idx > 1) return; // 소프라노 + 알토 2성부 집중으로 맑은 음색 유지
+      auxEvents.push({
+        track: 'strings',
+        midi: ev.midi,
+        startBeat: Number((ev.startBeat + 0.015).toFixed(4)),
+        durationBeats: Number(Math.max(0.28, ev.durationBeats + 0.06).toFixed(4)),
+        velocity: idx === 0 ? baseStrVel : Number((baseStrVel * 0.88).toFixed(3)),
+      });
+    });
+  }
+
+  // 2) 패드(pad): 0.5박 격자로 실제 울리는 화음을 추적해 화음이 바뀔 때마다 정확히 새 화음으로 전환 (박자 불일치 충돌 제거)
+  const rawActiveSlices = [];
+  const padStep = 0.5;
+  for (let b = 0; b < totalBeats - 0.05; b += padStep) {
+    const tProbe = b + 0.08;
+    const activeAll = pianoEvents.filter(
+      (ev) => ev.startBeat <= tProbe && (ev.startBeat + ev.durationBeats) > b + 0.12,
+    );
+    if (activeAll.length === 0) continue;
+
+    // 0.42박 미만의 찰나 경과음을 제외해 본 화음 위주로 추출 (단, 전부 짧은 리듬이면 그대로 사용)
+    const harmonicNotes = activeAll.filter((ev) => ev.durationBeats >= 0.42);
+    const pool = harmonicNotes.length >= 2 ? harmonicNotes : activeAll;
+    const voicing = buildPadVoicingFromActive(pool);
+    const chordKey = voicing.join(',');
+    const secIdx = getSectionIndexAtBeat(sections, tProbe);
+    const secKind = sections[secIdx]?.kind || 'verse';
+    const isNearEnd = b >= totalBeats - beatsPerBar * 1.25;
+    rawActiveSlices.push({
+      startBeat: Number(b.toFixed(3)),
+      endBeat: Number(Math.min(totalBeats, b + padStep).toFixed(3)),
+      voicing,
+      chordKey,
+      secIdx,
+      secKind,
+      isNearEnd,
+    });
+  }
+
+  // 연속 동일 화음(같은 섹션 내)을 하나의 부드러운 패드 서스테인으로 병합
+  const mergedPadSlices = [];
+  for (const sl of rawActiveSlices) {
+    const prev = mergedPadSlices[mergedPadSlices.length - 1];
+    if (
+      prev &&
+      prev.chordKey === sl.chordKey &&
+      prev.secIdx === sl.secIdx &&
+      Math.abs(prev.endBeat - sl.startBeat) < 0.15
+    ) {
+      prev.endBeat = sl.endBeat;
+    } else {
+      mergedPadSlices.push({ ...sl });
+    }
+  }
+
+  for (const sl of mergedPadSlices) {
+    const padDur = Math.max(0.4, Number((sl.endBeat - sl.startBeat - 0.02).toFixed(3)));
+    const padVel = sl.isNearEnd ? 0.52 : sl.secKind === 'intro' ? 0.54 : 0.62;
+    sl.voicing.forEach((m) => {
+      auxEvents.push({
+        track: 'pad',
+        midi: m,
+        startBeat: sl.startBeat,
+        durationBeats: padDur,
+        velocity: padVel,
+      });
+    });
+  }
+
+  // 3) 베이스 · 어쿠스틱 기타 · 드럼 (마디·반마디 기준 정확한 화음 기반 백킹)
   const stepBeats = beatsPerBar >= 4 ? 2 : beatsPerBar;
-  let lastStringsKey = '';
-  let lastPadBar = -1;
   let lastBassKey = '';
 
   for (let b = 0; b < totalBeats - 0.1; b += stepBeats) {
     const sliceEnd = Math.min(totalBeats, b + stepBeats);
     const sliceDur = Math.max(0.4, sliceEnd - b);
+    const tProbe = b + 0.08;
     const active = pianoEvents.filter(
-      (ev) => ev.startBeat < sliceEnd - 0.08 && (ev.startBeat + ev.durationBeats) > b + 0.08,
+      (ev) => ev.startBeat <= tProbe && (ev.startBeat + ev.durationBeats) > b + 0.12,
     );
     if (active.length === 0) continue;
 
     const pitches = active.map((ev) => ev.midi).sort((a, b2) => a - b2);
-    const lowest = pitches[0];
-    const bassMidi = normalizeBassMidi(lowest);
+    const bassMidi = normalizeBassMidi(pitches[0]);
     const voicing = buildUpperVoicing(pitches);
     const chordKey = `${bassMidi % 12}:${voicing.map((m) => m % 12).join(',')}`;
     const secKind = getSectionKindAtBeat(sections, b + 0.1);
     const isNearEnd = b >= totalBeats - beatsPerBar * 1.5;
     const isAmen = secKind === 'interlude';
+    const isBarStart = Math.abs(b % Math.max(0.5, beatsPerBar)) < 0.12;
 
-    // 1) 베이스: 코드 변화 또는 마디 첫박에 부드럽게 울림
-    const barNum = Math.floor(b / Math.max(0.5, beatsPerBar));
-    const isBarStart = Math.abs((b % Math.max(0.5, beatsPerBar))) < 0.12;
     if (isBarStart || chordKey !== lastBassKey) {
       auxEvents.push({
         track: 'bass',
         midi: bassMidi,
         startBeat: Number(b.toFixed(3)),
         durationBeats: Math.max(0.6, sliceDur - 0.08),
-        velocity: isAmen || isNearEnd ? 0.56 : 0.68,
+        velocity: isAmen || isNearEnd ? 0.58 : 0.70,
       });
       lastBassKey = chordKey;
     }
 
-    // 2) 스트링: 화음 변화 지점 또는 마디 시작에서 부드러운 보우 서스테인
-    if (isBarStart || chordKey !== lastStringsKey) {
-      const strNotes = voicing.slice(0, 3);
-      strNotes.forEach((m, idx) => {
-        auxEvents.push({
-          track: 'strings',
-          midi: m + (idx === strNotes.length - 1 && m < 69 ? 12 : 0),
-          startBeat: Number(b.toFixed(3)),
-          durationBeats: Math.max(0.8, sliceDur - 0.05),
-          velocity: secKind === 'intro' ? 0.28 : isNearEnd ? 0.30 : 0.36,
-        });
-      });
-      lastStringsKey = chordKey;
-    }
-
-    // 3) 패드: 마디 단위 잔잔한 5도+근음 공간감 패드
-    if (barNum !== lastPadBar) {
-      const barRemBeats = Math.min(totalBeats - b, Math.max(1, beatsPerBar));
-      const padRoot = bassMidi + 12;
-      const padFifth = padRoot + 7 <= 72 ? padRoot + 7 : padRoot - 5;
-      const padThird = voicing[1] || (padRoot + 4);
-      [padRoot, padFifth, padThird].forEach((m) => {
-        auxEvents.push({
-          track: 'pad',
-          midi: m,
-          startBeat: Number(b.toFixed(3)),
-          durationBeats: Math.max(1.0, barRemBeats - 0.06),
-          velocity: isNearEnd ? 0.22 : 0.28,
-        });
-      });
-      lastPadBar = barNum;
-    }
-
-    // 4) 어쿠스틱 기타: 절 구간에서 8분/4분 아르페지오 패턴
     if (!isAmen) {
       const pickOrder = [bassMidi + 12, voicing[0], voicing[1] ?? voicing[0], voicing[2] ?? voicing[1] ?? voicing[0]];
-      const subStep = denominator === 8 ? 0.5 : 0.5;
+      const subStep = 0.5;
       const maxSteps = isNearEnd ? 1 : Math.max(1, Math.floor(sliceDur / subStep));
       for (let s = 0; s < maxSteps; s += 1) {
         const gBeat = b + s * subStep;
@@ -246,12 +335,11 @@ export function parseHymnMidiBufferToWorshipTrack(arrayBuffer, baseStub) {
           midi: Math.max(45, Math.min(76, gPitch)),
           startBeat: Number(gBeat.toFixed(3)),
           durationBeats: isNearEnd ? Math.max(0.8, sliceDur - 0.1) : 0.72,
-          velocity: secKind === 'intro' ? 0.34 : 0.44,
+          velocity: secKind === 'intro' ? 0.36 : 0.46,
         });
       }
     }
 
-    // 5) 절제된 워십 드럼: 전주 마지막·아멘·종지 제외하고 절에서만 절제된 펄스
     if (secKind === 'verse' && !isNearEnd) {
       const subBeat = 0.5;
       const numSub = Math.floor(sliceDur / subBeat);

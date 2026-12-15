@@ -76,9 +76,9 @@ class WorshipAccompanimentEngine {
     this.trackSettings = {
       piano: { enabled: true, volume: 90 },
       guitar: { enabled: false, volume: 72 },
-      strings: { enabled: false, volume: 65 },
+      strings: { enabled: false, volume: 70 },
       bass: { enabled: false, volume: 75 },
-      pad: { enabled: false, volume: 58 },
+      pad: { enabled: false, volume: 78 },
       drums: { enabled: false, volume: 55 },
     };
 
@@ -267,9 +267,11 @@ class WorshipAccompanimentEngine {
         inst = Soundfont(ctx, {
           instrument: 'string_ensemble_1',
           kit: 'FluidR3_GM',
+          loadLoopData: true,
+          extraGain: 5.5,
           storage,
           destination,
-          volume: 78,
+          volume: 82,
           onLoadProgress: onProgress,
         });
       } else if (trackKey === 'bass') {
@@ -285,9 +287,11 @@ class WorshipAccompanimentEngine {
         inst = Soundfont(ctx, {
           instrument: 'pad_2_warm',
           kit: 'FluidR3_GM',
+          loadLoopData: true,
+          extraGain: 8,
           storage,
           destination,
-          volume: 70,
+          volume: 98,
           onLoadProgress: onProgress,
         });
       } else if (trackKey === 'drums') {
