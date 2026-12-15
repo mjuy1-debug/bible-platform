@@ -28,6 +28,7 @@ import {
   saveOfflineWorshipTrack,
   saveWorshipPrefs,
 } from '../audio/offlineWorshipStorage';
+import { loadHymnMidiTrack, preloadAllHymnMidisToCache } from '../audio/hymnMidiLoader';
 import { TRACK_KEYS, TRACK_META, worshipEngine } from '../audio/worshipAccompanimentEngine';
 import { resolveCcmWorshipTrack, resolveHymnWorshipTrack } from '../data/worshipTracksData';
 
@@ -62,6 +63,7 @@ export default function WorshipAccompanimentPanel({
   const autoPlayedKeyRef = useRef(null);
 
   const [customOfflineTrack, setCustomOfflineTrack] = useState(null);
+  const [loadedMidiState, setLoadedMidiState] = useState({ songKey: null, track: null, failed: false });
   const [snap, setSnap] = useState(() => worshipEngine.getSnapshot());
   const [showMixer, setShowMixer] = useState(false);
   const [showOfflineTools, setShowOfflineTools] = useState(false);
@@ -78,13 +80,25 @@ export default function WorshipAccompanimentPanel({
   const [customTsInput, setCustomTsInput] = useState('4/4');
   const [customChordsInput, setCustomChordsInput] = useState('G D/F# Em7 Bm7 C G/B Am7 D');
 
-  const resolvedTrack = useMemo(() => {
+  const midiFailedForSong = loadedMidiState.songKey === songKey && loadedMidiState.failed;
+  const baseResolvedTrack = useMemo(() => {
     return kind === 'hymn'
-      ? resolveHymnWorshipTrack(songItem, customOfflineTrack)
+      ? resolveHymnWorshipTrack(songItem, customOfflineTrack, { skipManifestMidi: midiFailedForSong })
       : resolveCcmWorshipTrack(songItem, customOfflineTrack);
-  }, [kind, songItem, customOfflineTrack]);
+  }, [kind, songItem, customOfflineTrack, midiFailedForSong]);
 
-  // IndexedDB 오프라인 트랙 및 CacheStorage 상태 불러오기
+  const resolvedTrack = useMemo(() => {
+    if (
+      baseResolvedTrack?.sourceType === 'hymn_midi' &&
+      loadedMidiState.songKey === songKey &&
+      loadedMidiState.track
+    ) {
+      return loadedMidiState.track;
+    }
+    return baseResolvedTrack;
+  }, [baseResolvedTrack, loadedMidiState, songKey]);
+
+  // IndexedDB 오프라인 트랙, 558곡 MIDI, CacheStorage 상태 불러오기
   useEffect(() => {
     let active = true;
     loadOfflineWorshipTrack(songKey).then((saved) => {
@@ -97,6 +111,25 @@ export default function WorshipAccompanimentPanel({
       active = false;
     };
   }, [songKey]);
+
+  useEffect(() => {
+    if (!baseResolvedTrack?.needsMidiLoad || !baseResolvedTrack?.midiUrl) return undefined;
+    let active = true;
+    loadHymnMidiTrack(baseResolvedTrack)
+      .then((fullTrack) => {
+        if (active) {
+          setLoadedMidiState({ songKey, track: fullTrack, failed: false });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setLoadedMidiState({ songKey, track: null, failed: true });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [baseResolvedTrack, songKey]);
 
   // 엔진 이벤트 구독
   useEffect(() => {
@@ -125,7 +158,7 @@ export default function WorshipAccompanimentPanel({
   // 곡 또는 스타일 변경 시 반주 퍼포먼스 빌드 후 엔진에 적재
   const currentStyle = snap.style;
   useEffect(() => {
-    if (!resolvedTrack) return;
+    if (!resolvedTrack || resolvedTrack.needsMidiLoad) return;
     const perf = buildPerformanceFromTrack(resolvedTrack, currentStyle);
     const prevPlaying = worshipEngine.state === 'playing';
     const isNewSong = autoPlayedKeyRef.current !== songKey;
@@ -160,6 +193,15 @@ export default function WorshipAccompanimentPanel({
       return;
     }
     try {
+      let activeTrack = resolvedTrack;
+      if (activeTrack?.needsMidiLoad && activeTrack?.midiUrl) {
+        setLoadProgressText('원곡 MIDI 악보 불러오는 중...');
+        activeTrack = await loadHymnMidiTrack(activeTrack);
+        setLoadedMidiState({ songKey, track: activeTrack, failed: false });
+        const perf = buildPerformanceFromTrack(activeTrack, currentStyle);
+        worshipEngine.setBpm(activeTrack.tempo || 72);
+        worshipEngine.setPerformance(perf, { resetBeat: true });
+      }
       await worshipEngine.play((prog) => {
         if (prog && prog.total) {
           setLoadProgressText(`악기 음원 불러오는 중 (${prog.loaded}/${prog.total})`);
@@ -287,6 +329,28 @@ export default function WorshipAccompanimentPanel({
     }
   };
 
+  const handleCacheAllMidis = async () => {
+    if (cachingAudio) return;
+    setCachingAudio(true);
+    try {
+      await preloadAllHymnMidisToCache((prog) => {
+        if (prog && prog.total) {
+          setLoadProgressText(`558곡 찬송가 MIDI 저장 중 (${prog.loaded}/${prog.total})`);
+        }
+      });
+      const stats = await getAudioCacheStats();
+      setCacheStats(stats);
+      if (showToast) {
+        showToast('🎼 통일찬송가 558곡 전체 MIDI 반주가 기기에 오프라인 저장되었습니다!');
+      }
+    } catch {
+      if (showToast) showToast('MIDI 오프라인 저장 중 오류가 발생했습니다.', 'error');
+    } finally {
+      setCachingAudio(false);
+      setLoadProgressText('');
+    }
+  };
+
   const handleClearAudioCache = async () => {
     await clearWorshipAudioCache();
     const st = await getAudioCacheStats();
@@ -304,6 +368,8 @@ export default function WorshipAccompanimentPanel({
       ? { text: '🎹 내 MIDI 연결', bg: 'rgba(168,85,247,0.2)', color: '#d8b4fe' }
       : resolvedTrack?.sourceType === 'user_chords'
       ? { text: '🎼 내 코드 반주', bg: 'rgba(56,189,248,0.2)', color: '#7dd3fc' }
+      : resolvedTrack?.sourceType === 'hymn_midi'
+      ? { text: '🎼 전곡 원곡 MIDI', bg: 'rgba(74,222,128,0.2)', color: '#4ade80' }
       : resolvedTrack?.sourceType === 'satb_score'
       ? { text: '🎼 4성부 원곡 반주', bg: 'rgba(74,222,128,0.2)', color: '#4ade80' }
       : resolvedTrack?.sourceType === 'curated'
@@ -339,7 +405,7 @@ export default function WorshipAccompanimentPanel({
               코드 {snap.activeChord}
             </span>
           )}
-          {resolvedTrack?.satbData?.fermataBeats?.length > 0 ? (
+          {(resolvedTrack?.satbData?.fermataBeats?.length > 0 || resolvedTrack?.hasFermata) ? (
             <span style={{ padding: '1px 7px', borderRadius: '8px', background: 'rgba(56,189,248,0.16)', color: '#7dd3fc', fontSize: '0.68rem', fontWeight: 700 }}>
               𝄐 늘임표 반영
             </span>
@@ -901,6 +967,16 @@ export default function WorshipAccompanimentPanel({
               >
                 <Download size={12} /> 워십 전체 악기 저장
               </button>
+              {kind === 'hymn' && (
+                <button
+                  type="button"
+                  disabled={cachingAudio}
+                  onClick={handleCacheAllMidis}
+                  style={{ padding: '5px 10px', borderRadius: '8px', border: '1px solid rgba(56,189,248,0.45)', background: 'rgba(56,189,248,0.12)', color: '#7dd3fc', fontSize: '0.73rem', fontWeight: 700, cursor: cachingAudio ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <Download size={12} /> 전곡 558 MIDI 저장 (3MB)
+                </button>
+              )}
             </div>
             {cacheStats.cachedCount > 0 && (
               <button

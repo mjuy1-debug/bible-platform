@@ -1,6 +1,8 @@
 // 찬송가(통일찬송가 번호 기준) & 복음성가(CCM code 기준) 반주 데이터
 // 기존 hymnsData.js 및 ccmScoresData.js를 전혀 변경하지 않고 songKey('hymn:405', 'ccm:72-2')로 독립 연결
 import { HYMN_SATB_SCORES } from './hymnSatbData.js';
+import { HYMN_MIDI_MANIFEST } from './hymnMidiManifest.js';
+import { buildMidiTrackStub } from '../audio/hymnMidiLoader.js';
 
 function expandHymnSections({
   introBars,
@@ -1251,24 +1253,32 @@ export function createMeditationFallbackTrack({
 }
 
 export function hasSatbHymnTrack(hymnNum) {
-  return Boolean(HYMN_SATB_SCORES[Number(hymnNum)]);
+  return Boolean(HYMN_MIDI_MANIFEST[Number(hymnNum)] || HYMN_SATB_SCORES[Number(hymnNum)]);
 }
 
 export function hasCuratedHymnTrack(hymnNum) {
-  return Boolean(HYMN_SATB_SCORES[Number(hymnNum)] || HYMN_WORSHIP_TRACKS[Number(hymnNum)]);
+  return Boolean(
+    HYMN_MIDI_MANIFEST[Number(hymnNum)] ||
+    HYMN_SATB_SCORES[Number(hymnNum)] ||
+    HYMN_WORSHIP_TRACKS[Number(hymnNum)],
+  );
 }
 
 export function hasCuratedCcmTrack(ccmCode) {
   return Boolean(CCM_WORSHIP_TRACKS[String(ccmCode || '')]);
 }
 
-export function resolveHymnWorshipTrack(hymn, customOfflineTrack = null) {
+export function resolveHymnWorshipTrack(hymn, customOfflineTrack = null, options = {}) {
   if (!hymn) return null;
   if (customOfflineTrack) {
     return {
       ...customOfflineTrack,
       sourceType: customOfflineTrack.sourceType || 'user_midi',
     };
+  }
+  const midiEntry = !options.skipManifestMidi ? HYMN_MIDI_MANIFEST[Number(hymn.num)] : null;
+  if (midiEntry) {
+    return buildMidiTrackStub(hymn, midiEntry);
   }
   const satb = HYMN_SATB_SCORES[Number(hymn.num)];
   if (satb) {

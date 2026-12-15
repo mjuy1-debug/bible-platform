@@ -771,13 +771,13 @@ export default function Hymns() {
                     </button>
                   ) : (
                     <a
-                      href={`https://wsrv.nl/?url=http://www.holybible.or.kr/HYMN/HYMN_SCR/${String(selectedHymn.num).padStart(3, '0')}.jpg`}
+                      href={`${import.meta.env.BASE_URL}hymn-scores/hymn${String(selectedHymn.num).padStart(3, '0')}.png`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      download={`통일찬송가_${selectedHymn.num}장_${selectedHymn.title}.jpg`}
+                      download={`통일찬송가_${selectedHymn.num}장_${selectedHymn.title}.png`}
                       style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '4px 10px', borderRadius: '14px', background: 'rgba(255,255,255,0.08)', border: 'none', color: 'var(--text-primary)', fontSize: '12px', textDecoration: 'none', cursor: 'pointer' }}
                     >
-                      원본 열기 ↗
+                      악보 저장 ↗
                     </a>
                   )}
                   <button
@@ -949,7 +949,7 @@ export default function Hymns() {
                   }}>
                     <img
                       key={`score-${selectedHymn.num}`}
-                      src={`https://wsrv.nl/?url=http%3A%2F%2Fwww.holybible.or.kr%2FHYMN%2FHYMN_SCR%2F${String(selectedHymn.num).padStart(3, '0')}.jpg&output=jpg&n=-1`}
+                      src={`${import.meta.env.BASE_URL}hymn-scores/hymn${String(selectedHymn.num).padStart(3, '0')}.png`}
                       alt={`통일찬송가 ${selectedHymn.num}장 악보`}
                       style={{
                         width: '100%',
@@ -965,11 +965,12 @@ export default function Hymns() {
                         e.currentTarget.style.opacity = '1';
                       }}
                       onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        const directUrl = `https://corsproxy.io/?url=http://www.holybible.or.kr/HYMN/HYMN_SCR/${String(selectedHymn.num).padStart(3, '0')}.jpg`;
-                        if (e.currentTarget.src !== directUrl) {
-                          e.currentTarget.src = directUrl;
+                        const fallbackUrl = `https://wsrv.nl/?url=http%3A%2F%2Fwww.holybible.or.kr%2FHYMN%2FHYMN_SCR%2F${String(selectedHymn.num).padStart(3, '0')}.jpg&output=jpg&n=-1`;
+                        if (!e.currentTarget.dataset.fallbackStep) {
+                          e.currentTarget.dataset.fallbackStep = '1';
+                          e.currentTarget.src = fallbackUrl;
                         } else {
+                          e.currentTarget.onerror = null;
                           setScoreLoading(false);
                           e.currentTarget.parentElement.innerHTML = `<div style="padding:20px;color:#666;font-size:13px;text-align:center"><p>악보를 불러올 수 없습니다.<br/><a href="http://www.holybible.or.kr/HYMN/HYMN_SCR/${String(selectedHymn.num).padStart(3, '0')}.jpg" target="_blank" rel="noopener noreferrer" style="color:#4a9eff">원본 이미지 보기 ↗</a></p></div>`;
                         }

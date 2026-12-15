@@ -128,8 +128,7 @@ export function parseTimeSignature(ts = '4/4') {
   const [numStr, denStr] = String(ts || '4/4').split('/');
   const numerator = Number(numStr) || 4;
   const denominator = Number(denStr) || 4;
-  // 6/8 찬송가는 실제 반주에서 6개 8분음표를 2개 또는 6박 펄스로 처리
-  const beatsPerBar = denominator === 8 ? numerator / 2 : numerator;
+  const beatsPerBar = denominator === 8 ? numerator / 2 : denominator === 2 ? numerator * 2 : numerator;
   return { numerator, denominator, beatsPerBar };
 }
 
@@ -372,15 +371,21 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
 
   // 1) 직접 제작/불러온 MIDI 노트가 있는 경우 (모든 트랙 유지, 재생 시 활성 트랙만 출력)
   if (Array.isArray(track?.midiData) && track.midiData.length > 0) {
-    const rawEvents = track.midiData
-      .map((ev) => ({
+    const isHymnMidi = track.sourceType === 'hymn_midi';
+    const rawEvents = track.midiData.map((ev) => {
+      const tr = ev.track || 'piano';
+      let vel = ev.velocity || 0.72;
+      if (style === 'meditation') {
+        vel = tr === 'piano' ? vel * 0.82 : tr === 'strings' || tr === 'pad' ? vel * 0.92 : vel * 0.75;
+      } else if (style === 'worship' && isHymnMidi) {
+        vel = tr === 'piano' ? vel * 0.92 : vel;
+      }
+      return {
         ...ev,
-        track: ev.track || 'piano',
-        velocity:
-          style === 'meditation'
-            ? Math.max(0.2, Math.min(0.85, (ev.velocity || 0.7) * 0.8))
-            : ev.velocity || 0.75,
-      }));
+        track: tr,
+        velocity: Math.max(0.15, Math.min(0.96, vel)),
+      };
+    });
 
     const totalBeats = Number(track.totalBeats) || Math.max(1, ...rawEvents.map((e) => e.startBeat + e.durationBeats));
     const totalBars = Number(track.totalBars) || Math.max(1, Math.ceil(totalBeats / beatsPerBar));
@@ -394,11 +399,15 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
       totalBeats,
       totalBars,
       beatsPerBar,
-      sections: sections.map((sec) => ({
-        ...sec,
-        startBeat: (Math.max(1, sec.startBar || 1) - 1) * beatsPerBar,
-        endBeat: Math.max(1, sec.endBar || totalBars) * beatsPerBar,
-      })),
+      sections: sections.map((sec) => {
+        const hasExactBeats =
+          Number.isFinite(Number(sec.startBeat)) && Number.isFinite(Number(sec.endBeat));
+        return {
+          ...sec,
+          startBeat: hasExactBeats ? Number(sec.startBeat) : (Math.max(1, sec.startBar || 1) - 1) * beatsPerBar,
+          endBeat: hasExactBeats ? Number(sec.endBeat) : Math.max(1, sec.endBar || totalBars) * beatsPerBar,
+        };
+      }),
     };
   }
 
