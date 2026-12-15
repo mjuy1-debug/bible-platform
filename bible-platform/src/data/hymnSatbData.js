@@ -6,13 +6,19 @@ export const HYMN_SATB_SCORES = {
     "originalKey": "Ab",
     "timeSignature": "4/4",
     "beatsPerBar": 4,
-    "pickupBeats": 0,
+    "pickupBeats": 1,
+    "fermataBeats": [
+      7,
+      15,
+      23,
+      31
+    ],
     "totalBeats": 36,
     "introRange": [
       24,
       32
     ],
-    "tempo": 76,
+    "tempo": 92,
     "voices": {
       "s": [
         [
@@ -333,17 +339,17 @@ export const HYMN_SATB_SCORES = {
           1
         ],
         [
-          67,
+          68,
           29,
           1
         ],
         [
-          68,
+          67,
           30,
           1
         ],
         [
-          67,
+          63,
           31,
           1
         ],
@@ -470,12 +476,12 @@ export const HYMN_SATB_SCORES = {
           1
         ],
         [
-          60,
+          58,
           22,
           1
         ],
         [
-          58,
+          60,
           23,
           1
         ],
@@ -485,27 +491,27 @@ export const HYMN_SATB_SCORES = {
           1
         ],
         [
-          60,
+          56,
           25,
           1
         ],
         [
-          56,
+          60,
           26,
           1
         ],
         [
-          60,
+          63,
           27,
           1
         ],
         [
-          63,
+          65,
           28,
           1
         ],
         [
-          65,
+          63,
           29,
           1
         ],
@@ -515,7 +521,7 @@ export const HYMN_SATB_SCORES = {
           1
         ],
         [
-          63,
+          60,
           31,
           1
         ],
@@ -682,12 +688,12 @@ export const HYMN_SATB_SCORES = {
           1
         ],
         [
-          49,
+          51,
           30,
           1
         ],
         [
-          51,
+          44,
           31,
           1
         ],
@@ -710,6 +716,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 64,
     "introRange": [
       56,
@@ -1748,6 +1755,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "3/4",
     "beatsPerBar": 3,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 63,
     "introRange": [
       51,
@@ -2771,6 +2779,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "3/2",
     "beatsPerBar": 6,
     "pickupBeats": 2,
+    "fermataBeats": [],
     "totalBeats": 48,
     "introRange": [
       36,
@@ -3364,6 +3373,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 64,
     "introRange": [
       47,
@@ -4432,6 +4442,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "3/4",
     "beatsPerBar": 3,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 48,
     "introRange": [
       42,
@@ -5680,6 +5691,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "3/4",
     "beatsPerBar": 3,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 48,
     "introRange": [
       36,
@@ -6508,6 +6520,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 56,
     "introRange": [
       45,
@@ -7476,6 +7489,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "3/4",
     "beatsPerBar": 3,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 97.25,
     "introRange": [
       85.25,
@@ -9334,6 +9348,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "6/8",
     "beatsPerBar": 3,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 95.5,
     "introRange": [
       83.5,
@@ -11312,6 +11327,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "3/4",
     "beatsPerBar": 3,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 36,
     "introRange": [
       30,
@@ -12200,6 +12216,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "2/4",
     "beatsPerBar": 2,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 38,
     "introRange": [
       32,
@@ -13193,6 +13210,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 64,
     "introRange": [
       56,
@@ -14346,6 +14364,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 80,
     "introRange": [
       64,
@@ -15584,6 +15603,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "3/4",
     "beatsPerBar": 3,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 72,
     "introRange": [
       61,
@@ -16952,6 +16972,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 80,
     "introRange": [
       72,
@@ -18430,6 +18451,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "6/4",
     "beatsPerBar": 6,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 96,
     "introRange": [
       84,
@@ -20078,6 +20100,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 64,
     "introRange": [
       56,
@@ -21391,6 +21414,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 64,
     "introRange": [
       48,
@@ -22159,6 +22183,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 80,
     "introRange": [
       71,
@@ -23687,6 +23712,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "6/4",
     "beatsPerBar": 6,
     "pickupBeats": 2,
+    "fermataBeats": [],
     "totalBeats": 72,
     "introRange": [
       60,
@@ -24555,6 +24581,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "9/8",
     "beatsPerBar": 4.5,
     "pickupBeats": 1.5,
+    "fermataBeats": [],
     "totalBeats": 72,
     "introRange": [
       63,
@@ -26038,6 +26065,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "6/4",
     "beatsPerBar": 6,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 95,
     "introRange": [
       72,
@@ -26931,6 +26959,17 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 1,
+    "fermataBeats": [
+      7,
+      15,
+      23,
+      31,
+      37,
+      43,
+      49,
+      55,
+      63
+    ],
     "totalBeats": 64,
     "introRange": [
       56,
@@ -28304,6 +28343,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "3/4",
     "beatsPerBar": 3,
     "pickupBeats": 1.5,
+    "fermataBeats": [],
     "totalBeats": 72,
     "introRange": [
       60,
@@ -30192,6 +30232,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "3/4",
     "beatsPerBar": 3,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 48,
     "introRange": [
       36,
@@ -30850,6 +30891,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 64,
     "introRange": [
       56,
@@ -32198,6 +32240,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 64,
     "introRange": [
       48,
@@ -33201,6 +33244,9 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 0,
+    "fermataBeats": [
+      53
+    ],
     "totalBeats": 63,
     "introRange": [
       55,
@@ -34464,6 +34510,9 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 1,
+    "fermataBeats": [
+      53
+    ],
     "totalBeats": 84,
     "introRange": [
       71,
@@ -35582,6 +35631,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "6/4",
     "beatsPerBar": 6,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 95,
     "introRange": [
       84,
@@ -37090,6 +37140,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 63,
     "introRange": [
       56,
@@ -38313,6 +38364,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "3/4",
     "beatsPerBar": 3,
     "pickupBeats": 1,
+    "fermataBeats": [],
     "totalBeats": 48,
     "introRange": [
       36,
@@ -39266,6 +39318,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 63,
     "introRange": [
       56,
@@ -40089,6 +40142,7 @@ export const HYMN_SATB_SCORES = {
     "timeSignature": "4/4",
     "beatsPerBar": 4,
     "pickupBeats": 0,
+    "fermataBeats": [],
     "totalBeats": 64,
     "introRange": [
       48,

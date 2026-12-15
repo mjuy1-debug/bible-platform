@@ -270,28 +270,26 @@ function buildChordMeasureEvents({
     });
   }
 
-  // ── 2) 스트링 & 패드 (워십 · 묵상 스타일에서 풍성한 배경 화음) ──
-  if (style === 'worship' || style === 'meditation') {
-    const padLow = 48 + rootPc;
-    const padFifth = padLow + 7;
-    const padOct = padLow + 12;
-    events.push(
-      { track: 'pad', midi: padLow, startBeat, durationBeats: durationBeats + 0.1, velocity: v(0.48, 40) },
-      { track: 'pad', midi: padFifth, startBeat, durationBeats: durationBeats + 0.1, velocity: v(0.45, 41) },
-      { track: 'pad', midi: padOct, startBeat, durationBeats: durationBeats + 0.1, velocity: v(0.42, 42) }
-    );
+  // ── 2) 스트링 & 패드 (피아노 기본 상태에서도 사용자 선택 시 즉시 결합 가능하도록 항상 생성) ──
+  const padLow = 48 + rootPc;
+  const padFifth = padLow + 7;
+  const padOct = padLow + 12;
+  events.push(
+    { track: 'pad', midi: padLow, startBeat, durationBeats: durationBeats + 0.1, velocity: v(0.48, 40) },
+    { track: 'pad', midi: padFifth, startBeat, durationBeats: durationBeats + 0.1, velocity: v(0.45, 41) },
+    { track: 'pad', midi: padOct, startBeat, durationBeats: durationBeats + 0.1, velocity: v(0.42, 42) }
+  );
 
-    const strNotes = rhNotes.slice(0, 3);
-    strNotes.forEach((m, idx) => {
-      events.push({
-        track: 'strings',
-        midi: m + (idx === strNotes.length - 1 ? 12 : 0),
-        startBeat: startBeat + 0.04,
-        durationBeats: durationBeats + 0.08,
-        velocity: v(style === 'meditation' ? 0.44 : 0.52, 45 + idx),
-      });
+  const strNotes = rhNotes.slice(0, 3);
+  strNotes.forEach((m, idx) => {
+    events.push({
+      track: 'strings',
+      midi: m + (idx === strNotes.length - 1 ? 12 : 0),
+      startBeat: startBeat + 0.04,
+      durationBeats: durationBeats + 0.08,
+      velocity: v(style === 'meditation' ? 0.44 : 0.52, 45 + idx),
     });
-  }
+  });
 
   // ── 3) 어쿠스틱 기타 & 베이스 & 워십 드럼 (워십 스타일 또는 트랙 활성화 시) ──
   const gBass = getBassMidi(bassPc, 40, 52);
@@ -372,14 +370,9 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
   const tsInfo = parseTimeSignature(track?.timeSignature || '4/4');
   const beatsPerBar = tsInfo.beatsPerBar;
 
-  // 1) 직접 제작/불러온 MIDI 노트가 있는 경우
+  // 1) 직접 제작/불러온 MIDI 노트가 있는 경우 (모든 트랙 유지, 재생 시 활성 트랙만 출력)
   if (Array.isArray(track?.midiData) && track.midiData.length > 0) {
     const rawEvents = track.midiData
-      .filter((ev) => {
-        if (style === 'piano') return ev.track === 'piano' || !ev.track;
-        if (style === 'meditation') return ev.track !== 'drums';
-        return true;
-      })
       .map((ev) => ({
         ...ev,
         track: ev.track || 'piano',

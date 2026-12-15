@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const HYMN_ABC_SOURCES = [
-  { num: 1, keyOverride: 'Ab', isometric44Amen: true, tempo: 76, path: 'Complete/Praise_God_From_Whom_All_Blessings_Flow/Praise_God_From_Whom_All_Blessings_Flow-Old_100th.abc' },
+  { num: 1, keyOverride: 'Ab', isometric44Amen: true, tempo: 92, path: 'Complete/Praise_God_From_Whom_All_Blessings_Flow/Praise_God_From_Whom_All_Blessings_Flow-Old_100th.abc' },
   { num: 9, tempo: 84, path: 'Complete/Holy_Holy_Holy/Holy_Holy_Holy-Nicaea.abc' },
   { num: 21, tempo: 92, path: 'Complete/Praise_To_The_Lord_The_Almighty/Praise_To_The_Lord_The_Almighty-Lobe_Den_Herren.abc' },
   { num: 23, tempo: 108, path: 'Complete/O_For_A_Thousand_Tongues/O_For_A_Thousand_Tongues-Azmon.abc' },
@@ -104,6 +104,7 @@ function cleanAbcLine(rawLine) {
   return rawLine
     .replace(/!sintro!/g, ' \uE000SINTRO\uE000 ')
     .replace(/!eintro!/g, ' \uE000EINTRO\uE000 ')
+    .replace(/!(?:inverted)?fermata!|\+fermata\+/g, ' \uE000FERMATA\uE000 ')
     .replace(/\[(?:Q|M|L|K|r):[^\]]*\]/g, ' ')
     .replace(/![^!]*!/g, ' ')
     .replace(/\+[^+]+\+/g, ' ')
@@ -115,9 +116,11 @@ function cleanAbcLine(rawLine) {
 function parseAbcVoice(rawLine, keyMap, unitBeats) {
   const s = cleanAbcLine(rawLine);
   const notes = [];
+  const fermatas = [];
   let beat = 0;
   let barAcc = {};
   let pendingBrokenMul = 1;
+  let pendingFermata = false;
   let sintroBeat = null;
   let eintroBeat = null;
   let firstBarlineBeat = null;
@@ -133,6 +136,11 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
     if (s.startsWith('\uE000EINTRO\uE000', i)) {
       eintroBeat = Number(beat.toFixed(4));
       i += '\uE000EINTRO\uE000'.length;
+      continue;
+    }
+    if (s.startsWith('\uE000FERMATA\uE000', i)) {
+      pendingFermata = true;
+      i += '\uE000FERMATA\uE000'.length;
       continue;
     }
 
@@ -160,6 +168,10 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
           const groupDur = durTail
             ? parseDurationToken(durTail, unitBeats)
             : (parsedChordNotes[0]?.[2] || unitBeats);
+          if (pendingFermata && parsedChordNotes.length > 0) {
+            fermatas.push(Number(beat.toFixed(4)));
+            pendingFermata = false;
+          }
           parsedChordNotes.forEach(([midi]) => {
             notes.push([midi, Number(beat.toFixed(4)), Number(groupDur.toFixed(4))]);
           });
@@ -181,6 +193,7 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
       }
       const dur = parseDurationToken(durTail, unitBeats) * pendingBrokenMul;
       pendingBrokenMul = 1;
+      pendingFermata = false;
       beat += dur;
       continue;
     }
@@ -225,6 +238,11 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
       pendingBrokenMul = 1.5;
     }
 
+    if (pendingFermata) {
+      fermatas.push(Number(beat.toFixed(4)));
+      pendingFermata = false;
+    }
+
     if (tiedIndices.has(midi)) {
       const prevIdx = tiedIndices.get(midi);
       notes[prevIdx][2] = Number((notes[prevIdx][2] + dur).toFixed(4));
@@ -238,7 +256,7 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
     beat += dur;
   }
 
-  return { notes, sintroBeat, eintroBeat, firstBarlineBeat };
+  return { notes, fermatas, sintroBeat, eintroBeat, firstBarlineBeat };
 }
 
 function splitStaffIntoUpperAndLower(parsed) {
@@ -258,10 +276,22 @@ function splitStaffIntoUpperAndLower(parsed) {
   return {
     upperNotes,
     lowerNotes,
+    fermatas: parsed.fermatas || [],
     sintroBeat: parsed.sintroBeat,
     eintroBeat: parsed.eintroBeat,
     firstBarlineBeat: parsed.firstBarlineBeat,
   };
+}
+
+function dedupeSortedBeats(beats = []) {
+  const sorted = [...beats].filter(Number.isFinite).sort((a, b) => a - b);
+  const out = [];
+  for (const b of sorted) {
+    if (out.length === 0 || b - out[out.length - 1] > 0.1) {
+      out.push(Number(b.toFixed(4)));
+    }
+  }
+  return out;
 }
 
 function parseAbcHymn(abcText, entry) {
@@ -320,6 +350,7 @@ function parseAbcHymn(abcText, entry) {
   let voices;
   let introRange = null;
   let firstBarlineBeat = null;
+  let fermataBeats = [];
   if (voiceBuffers.s.length === 0 && voiceBuffers.s1.length > 0) {
     const p1 = splitStaffIntoUpperAndLower(parseAbcVoice(voiceBuffers.s1.join(' '), keyMap, unitQuarterBeats));
     const p2 = splitStaffIntoUpperAndLower(parseAbcVoice(voiceBuffers.s2.join(' '), keyMap, unitQuarterBeats));
@@ -330,18 +361,23 @@ function parseAbcHymn(abcText, entry) {
       b: p2.lowerNotes,
     };
     firstBarlineBeat = p1.firstBarlineBeat;
+    fermataBeats = dedupeSortedBeats([...p1.fermatas, ...p2.fermatas]);
     if (p1.sintroBeat !== null && p1.eintroBeat !== null && p1.eintroBeat > p1.sintroBeat) {
       introRange = [p1.sintroBeat, p1.eintroBeat];
     }
   } else {
     const ps = parseAbcVoice(voiceBuffers.s.join(' '), keyMap, unitQuarterBeats);
+    const pa = parseAbcVoice(voiceBuffers.a.join(' '), keyMap, unitQuarterBeats);
+    const pt = parseAbcVoice(voiceBuffers.t.join(' '), keyMap, unitQuarterBeats);
+    const pb = parseAbcVoice(voiceBuffers.b.join(' '), keyMap, unitQuarterBeats);
     voices = {
       s: ps.notes,
-      a: parseAbcVoice(voiceBuffers.a.join(' '), keyMap, unitQuarterBeats).notes,
-      t: parseAbcVoice(voiceBuffers.t.join(' '), keyMap, unitQuarterBeats).notes,
-      b: parseAbcVoice(voiceBuffers.b.join(' '), keyMap, unitQuarterBeats).notes,
+      a: pa.notes,
+      t: pt.notes,
+      b: pb.notes,
     };
     firstBarlineBeat = ps.firstBarlineBeat;
+    fermataBeats = dedupeSortedBeats([...ps.fermatas, ...pa.fermatas, ...pt.fermatas, ...pb.fermatas]);
     if (ps.sintroBeat !== null && ps.eintroBeat !== null && ps.eintroBeat > ps.sintroBeat) {
       introRange = [ps.sintroBeat, ps.eintroBeat];
     }
@@ -354,26 +390,36 @@ function parseAbcHymn(abcText, entry) {
     });
   }
 
-  // 통일찬송가 1장 (만복의 근원 하나님): 한국 교회 정통 4/4 등박(8마디 32박 + 아멘 4박 = 36박) 정규화
+  // 통일찬송가 1장 (만복의 근원 하나님): 한국 찬송가 악보 기준 4/4(1박 못갖춘마디 · 4곳 페르마타[7,15,23,31] · 아멘 4박 = 36박)
   if (entry.isometric44Amen) {
-    const iso = (arr) => {
-      const clean = [];
-      let bIdx = 0;
-      for (const [m, , dur] of arr) {
-        if (bIdx < 32) {
-          clean.push([m, bIdx, 1]);
-          bIdx += 1;
-        }
-      }
-      return clean;
+    const origS = voices.s.slice(0, 32);
+    const lookupVoiceAtBeat = (arr, origBeat, fallbackArr, bIdx) => {
+      const exact = arr.find((n) => Math.abs(n[1] - origBeat) < 0.05);
+      if (exact) return exact[0];
+      const spanning = arr.find((n) => n[1] <= origBeat + 0.02 && n[1] + n[2] > origBeat + 0.02);
+      if (spanning) return spanning[0];
+      return (fallbackArr[bIdx] || fallbackArr[fallbackArr.length - 1])[0];
     };
-    // 32박 정박 변환 (OpenHymnal 32음절 4성부 화음) + 33~36박 아멘 (Db -> Ab Plagal)
-    voices.s = [...iso(voices.s.slice(0, 32)), [68, 32, 2], [68, 34, 2]]; // 아-멘 (Ab4)
-    voices.a = [...iso(voices.a.slice(0, 32)), [65, 32, 2], [63, 34, 2]]; // F4 -> Eb4
-    voices.t = [...iso(voices.t.slice(0, 32)), [61, 32, 2], [60, 34, 2]]; // Db4 -> C4
-    voices.b = [...iso(voices.b.slice(0, 32)), [49, 32, 2], [44, 34, 2]]; // Db3 -> Ab2
-    firstBarlineBeat = 4;
-    introRange = [24, 32]; // 마지막 2마디(찬송 성부 성자 성령, 8박)를 깔끔한 전주로 사용
+
+    const isoS = [];
+    const isoA = [];
+    const isoT = [];
+    const isoB = [];
+    origS.forEach(([sMidi, origBeat], bIdx) => {
+      isoS.push([sMidi, bIdx, 1]);
+      isoA.push([lookupVoiceAtBeat(voices.a, origBeat, voices.a, bIdx), bIdx, 1]);
+      isoT.push([lookupVoiceAtBeat(voices.t, origBeat, voices.t, bIdx), bIdx, 1]);
+      isoB.push([lookupVoiceAtBeat(voices.b, origBeat, voices.b, bIdx), bIdx, 1]);
+    });
+
+    // 32음절 4성부 화음 정렬 + 33~36박 아멘 (Db -> Ab Plagal)
+    voices.s = [...isoS, [68, 32, 2], [68, 34, 2]]; // 아-멘 (Ab4)
+    voices.a = [...isoA, [65, 32, 2], [63, 34, 2]]; // F4 -> Eb4
+    voices.t = [...isoT, [61, 32, 2], [60, 34, 2]]; // Db4 -> C4
+    voices.b = [...isoB, [49, 32, 2], [44, 34, 2]]; // Db3 -> Ab2
+    firstBarlineBeat = 1; // 통일찬송가 1장: 첫 마디 1박 못갖춘마디('만') 후 마디선 정렬
+    introRange = [24, 32]; // 마지막 구절('찬송 성부 성자 성령')을 전주로 사용
+    fermataBeats = [7, 15, 23, 31]; // 님(7), 고(15), 세(23), 령(31) 4곳 늘임표
   }
 
   const pickupBeats =
@@ -390,6 +436,7 @@ function parseAbcHymn(abcText, entry) {
     timeSignature: meter,
     beatsPerBar: Number(beatsPerBar.toFixed(4)),
     pickupBeats,
+    fermataBeats,
     totalBeats,
     introRange,
     tempo: entry.tempo || 72,

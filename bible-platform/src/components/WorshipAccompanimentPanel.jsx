@@ -339,6 +339,11 @@ export default function WorshipAccompanimentPanel({
               코드 {snap.activeChord}
             </span>
           )}
+          {resolvedTrack?.satbData?.fermataBeats?.length > 0 && (
+            <span style={{ padding: '1px 7px', borderRadius: '8px', background: 'rgba(56,189,248,0.16)', color: '#7dd3fc', fontSize: '0.68rem', fontWeight: 700 }}>
+              𝄐 늘임표 반영
+            </span>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -615,6 +620,54 @@ export default function WorshipAccompanimentPanel({
               원속
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* 피아노 기본 + 원하는 배경 악기 자유 선택 바 */}
+      <div style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid var(--glass-border)', borderRadius: '10px', padding: '7px 9px', marginBottom: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px', gap: '6px', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 700 }}>
+            반주 악기 레이어 <span style={{ color: '#94a3b8', fontWeight: 500 }}>(피아노 기본 · 원하는 악기 추가 선택)</span>
+          </span>
+          {TRACK_KEYS.some((k) => k !== 'piano' && snap.trackSettings[k]?.enabled) && (
+            <button
+              type="button"
+              onClick={() => worshipEngine.applyStylePreset('piano')}
+              style={{ padding: '2px 7px', borderRadius: '8px', border: '1px solid rgba(212,175,55,0.35)', background: 'rgba(212,175,55,0.1)', color: 'var(--accent-gold)', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
+            >
+              피아노만 남기기
+            </button>
+          )}
+        </div>
+        <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+          {TRACK_KEYS.map((key) => {
+            const meta = TRACK_META[key];
+            const enabled = Boolean(snap.trackSettings[key]?.enabled);
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => worshipEngine.setTrackEnabled(key, !enabled)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '4px 9px',
+                  borderRadius: '14px',
+                  border: `1px solid ${enabled ? meta.color : 'var(--glass-border)'}`,
+                  background: enabled ? `${meta.color}24` : 'rgba(255,255,255,0.03)',
+                  color: enabled ? meta.color : 'var(--text-secondary)',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>{meta.icon}</span>
+                <span>{meta.label}</span>
+                {key === 'piano' && <span style={{ fontSize: '0.64rem', opacity: 0.8 }}>(기본)</span>}
+              </button>
+            );
+          })}
         </div>
       </div>
 
