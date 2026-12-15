@@ -58,6 +58,9 @@ class WorshipAccompanimentEngine {
     this.storage = null;
     this.reverb = null;
     this.masterGain = null;
+    this.preBoostGain = null;
+    this.compressor = null;
+    this.limiter = null;
 
     this.instruments = {};
     this.loadingPromises = {};
@@ -165,8 +168,30 @@ class WorshipAccompanimentEngine {
       this.ctx = new AudioCtx();
       this.storage = CacheStorage(WORSHIP_AUDIO_CACHE_NAME);
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = (this.masterVolume / 100) * 1.1;
-      this.masterGain.connect(this.ctx.destination);
+      this.masterGain.gain.value = (this.masterVolume / 100) * 1.35;
+
+      // 모바일·소형 스피커에서도 찬송가/반주 음압이 또렷하게 들리도록 소프트 컴프레서 + 피크 리미터 연결 (클리핑 방지)
+      this.preBoostGain = this.ctx.createGain();
+      this.preBoostGain.gain.value = 2.05;
+
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.setValueAtTime(-18, this.ctx.currentTime);
+      this.compressor.knee.setValueAtTime(14, this.ctx.currentTime);
+      this.compressor.ratio.setValueAtTime(4.2, this.ctx.currentTime);
+      this.compressor.attack.setValueAtTime(0.004, this.ctx.currentTime);
+      this.compressor.release.setValueAtTime(0.22, this.ctx.currentTime);
+
+      this.limiter = this.ctx.createDynamicsCompressor();
+      this.limiter.threshold.setValueAtTime(-1.5, this.ctx.currentTime);
+      this.limiter.knee.setValueAtTime(0, this.ctx.currentTime);
+      this.limiter.ratio.setValueAtTime(20, this.ctx.currentTime);
+      this.limiter.attack.setValueAtTime(0.001, this.ctx.currentTime);
+      this.limiter.release.setValueAtTime(0.08, this.ctx.currentTime);
+
+      this.masterGain.connect(this.preBoostGain);
+      this.preBoostGain.connect(this.compressor);
+      this.compressor.connect(this.limiter);
+      this.limiter.connect(this.ctx.destination);
 
       let reverbReady = false;
       try {
@@ -210,7 +235,7 @@ class WorshipAccompanimentEngine {
 
   applyTrackOutputVolumes() {
     if (this.masterGain) {
-      this.masterGain.gain.setTargetAtTime((this.masterVolume / 100) * 1.1, this.ctx.currentTime, 0.03);
+      this.masterGain.gain.setTargetAtTime((this.masterVolume / 100) * 1.35, this.ctx.currentTime, 0.03);
     }
     TRACK_KEYS.forEach((key) => {
       const inst = this.instruments[key];

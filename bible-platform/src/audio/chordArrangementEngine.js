@@ -198,25 +198,36 @@ function buildChordMeasureEvents({
   prevCenterRef,
   melodyHint = null,
   hasBarMelody = false,
+  barMinMelodyMidi = null,
 }) {
   const events = [];
   const { rootPc, bassPc, intervals } = parseChordSymbol(chordSymbol);
   const bassMidi = getBassMidi(bassPc, 36, 48);
   const fifthMidi = bassMidi + 7 <= 55 ? bassMidi + 7 : bassMidi - 5;
   const upperBassMidi = bassMidi + 12 <= 57 ? bassMidi + 12 : bassMidi + 7;
+  const maxSafeAccomp = hasBarMelody
+    ? Math.max(52, Math.min(60, (barMinMelodyMidi || 63) - 2))
+    : 73;
 
-  const { notes: rhNotes, center } = chooseSmoothVoicing(
+  const { notes: rawRhNotes, center } = chooseSmoothVoicing(
     rootPc,
     intervals,
-    hasBarMelody ? Math.min(prevCenterRef.current, 60) : prevCenterRef.current,
-    hasBarMelody ? 52 : 57,
-    hasBarMelody ? 64 : 73
+    hasBarMelody ? Math.min(prevCenterRef.current, 56) : prevCenterRef.current,
+    hasBarMelody ? 46 : 57,
+    hasBarMelody ? Math.min(58, maxSafeAccomp) : 73
   );
+  const rhNotes = hasBarMelody
+    ? rawRhNotes.map((m) => {
+        let safe = m;
+        while (safe > maxSafeAccomp && safe >= 48) safe -= 12;
+        return safe;
+      })
+    : rawRhNotes;
   prevCenterRef.current = center;
 
   const dyn = getSectionDynamicScale(sectionKind, isFinalMeasure ? 999 : 0, 100);
   const styleVelScale = style === 'meditation' ? 0.78 : style === 'worship' ? 0.96 : 0.92;
-  const accompScale = hasBarMelody ? 0.80 : 1.0;
+  const accompScale = hasBarMelody ? 0.62 : 1.0;
   const v = (base, jitterIdx) => {
     const j = (seededJitter(barSeed + jitterIdx) - 0.5) * 0.09;
     return Math.max(0.22, Math.min(0.95, (base * dyn * styleVelScale * accompScale) + j));
@@ -294,8 +305,15 @@ function buildChordMeasureEvents({
           events.push({ track: 'piano', midi, startBeat: t(3.0 + idx * 0.01, 28 + idx), durationBeats: 0.85, velocity: v(0.59, 28 + idx) });
         });
       } else if (durationBeats >= 3.5) {
-        // 4/4 서정적 교회 발라드 반주: 짝/홀 마디 번갈아 자연스러운 호흡과 아르페지오 전개
-        if (sectionKind === 'intro' || barIndex % 2 === 0) {
+        if (hasBarMelody) {
+          // 멜로디 가이드 동반 시: 주선율 리듬과 부딪히지 않는 잔잔한 교회 발라드 반주(베이스 + 부드러운 내성 아르페지오)
+          events.push({ track: 'piano', midi: fifthMidi, startBeat: t(1.0, 20), durationBeats: 1.5, velocity: v(0.50, 20) });
+          events.push({ track: 'piano', midi: rhNotes[0], startBeat: t(2.0, 21), durationBeats: 1.6, velocity: v(0.52, 21) });
+          if (rhNotes.length > 1) {
+            events.push({ track: 'piano', midi: rhNotes[1], startBeat: t(2.5, 22), durationBeats: 1.3, velocity: v(0.48, 22) });
+          }
+          events.push({ track: 'piano', midi: upperBassMidi, startBeat: t(3.0, 23), durationBeats: 0.95, velocity: v(0.46, 23) });
+        } else if (sectionKind === 'intro' || barIndex % 2 === 0) {
           events.push({ track: 'piano', midi: fifthMidi, startBeat: t(0.5, 20), durationBeats: 1.35, velocity: v(0.54, 20) });
           events.push({ track: 'piano', midi: Math.min(64, tenthMidi), startBeat: t(1.0, 21), durationBeats: 1.25, velocity: v(0.56, 21) });
           events.push({ track: 'piano', midi: rhNotes[rhNotes.length - 1], startBeat: t(1.5, 22), durationBeats: 0.9, velocity: v(0.54, 22) });
@@ -506,6 +524,7 @@ export function buildPerformanceFromTrack(track, style = 'piano', options = {}) 
   let barCounter = 0;
   const prevCenterRef = { current: 64 };
   const isHymnTrack = Boolean(track?.hymnId || String(track?.songKey || '').startsWith('hymn:'));
+  let prevBarEndMelEvents = [];
 
   sections.forEach((sec, secIdx) => {
     const startBar = barCounter + 1;
@@ -525,6 +544,9 @@ export function buildPerformanceFromTrack(track, style = 'piano', options = {}) 
       const rawMelodyEntry = includeMelody && Array.isArray(sec.melodies) ? sec.melodies[bIdx] : null;
       const parsedBarMelody = rawMelodyEntry ? parseMelodyBarString(rawMelodyEntry) : { notes: [] };
       const hasBarMelody = parsedBarMelody.notes.length > 0;
+      const barMinMelodyMidi = hasBarMelody
+        ? Math.min(...parsedBarMelody.notes.map((n) => n.midi))
+        : null;
 
       // 한 마디에 1개 코드("G") 또는 분할 코드(["G", "D/F#"] / [{ chord, beats, melody }]) 지원
       const parts = Array.isArray(barEntry)
@@ -561,6 +583,7 @@ export function buildPerformanceFromTrack(track, style = 'piano', options = {}) 
           prevCenterRef,
           melodyHint: part?.melody || null,
           hasBarMelody,
+          barMinMelodyMidi,
         });
         allEvents.push(...measureEvents);
         innerBeatOffset += baseDur;
@@ -568,27 +591,44 @@ export function buildPerformanceFromTrack(track, style = 'piano', options = {}) 
 
       // 마디 멜로디 가이드 노트를 피아노 주선율 + 스트링 멜로디 더블링으로 얹음
       if (hasBarMelody) {
+        const leadingTieMatch = typeof rawMelodyEntry === 'string'
+          ? rawMelodyEntry.trim().match(/^~(\d+(?:\.\d+)?)/)
+          : null;
+        if (leadingTieMatch && prevBarEndMelEvents.length > 0) {
+          const tieBeats = Number(leadingTieMatch[1]) || 0;
+          prevBarEndMelEvents.forEach((ev) => {
+            ev.durationBeats = Number((ev.durationBeats + tieBeats).toFixed(4));
+          });
+        }
+        prevBarEndMelEvents = [];
+
         const melDyn = getSectionDynamicScale(sec.kind || 'verse', isFinalMeasure ? 999 : 0, 100);
-        const melPianoVel = Math.max(0.68, Math.min(0.92, 0.86 * melDyn));
+        const melPianoVel = Math.max(0.78, Math.min(0.96, 0.92 * melDyn));
         const melStrVel = Math.max(0.32, Math.min(0.54, (style === 'meditation' ? 0.42 : 0.48) * melDyn));
-        parsedBarMelody.notes.forEach((mNote) => {
+        parsedBarMelody.notes.forEach((mNote, mIdx) => {
           const noteStart = barStartBeat + mNote.offset;
           const noteDur = Math.max(0.2, mNote.dur);
-          allEvents.push({
+          const pEv = {
             track: 'piano',
             midi: mNote.midi,
             startBeat: noteStart,
             durationBeats: noteDur,
             velocity: melPianoVel,
-          });
-          allEvents.push({
+          };
+          const sEv = {
             track: 'strings',
             midi: mNote.midi,
             startBeat: Number((noteStart + 0.01).toFixed(4)),
             durationBeats: noteDur + 0.04,
             velocity: melStrVel,
-          });
+          };
+          allEvents.push(pEv, sEv);
+          if (mIdx === parsedBarMelody.notes.length - 1 && mNote.offset + mNote.dur >= beatsPerBar - 0.05) {
+            prevBarEndMelEvents = [pEv, sEv];
+          }
         });
+      } else {
+        prevBarEndMelEvents = [];
       }
 
       cursorBeat += beatsPerBar + extraMeasureBeats;

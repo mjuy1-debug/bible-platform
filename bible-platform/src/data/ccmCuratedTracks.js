@@ -36,11 +36,11 @@ export const CCM_CURATED_TRACKS = {
           "C#m",
           "G#m/B",
           "A",
-          "G#m",
           [
-            "C#m",
-            "F#m"
+            "G#m",
+            "C#m"
           ],
+          "F#m",
           "F#7/A#",
           "B",
           "E",
@@ -48,18 +48,18 @@ export const CCM_CURATED_TRACKS = {
           "C#m",
           "G#m/B",
           "A",
-          "G#m",
           [
-            "C#m",
-            "F#m"
+            "G#m",
+            "C#m"
           ],
+          "F#m",
           [
             "A/B",
             "B"
           ],
           [
             "E",
-            "B7"
+            "A/B"
           ]
         ]
       },
