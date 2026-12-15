@@ -307,8 +307,8 @@ export default function WorshipAccompanimentPanel({
       : resolvedTrack?.sourceType === 'satb_score'
       ? { text: '🎼 4성부 원곡 반주', bg: 'rgba(74,222,128,0.2)', color: '#4ade80' }
       : resolvedTrack?.sourceType === 'curated'
-      ? { text: '🎹 코드 반주', bg: 'rgba(56,189,248,0.18)', color: '#7dd3fc' }
-      : { text: kind === 'hymn' ? '🎹 찬송가 반주 프리셋' : '🕊️ 묵상 반주 프리셋', bg: 'rgba(212,175,55,0.18)', color: 'var(--accent-gold)' };
+      ? { text: '🎹 원곡 코드 반주', bg: 'rgba(56,189,248,0.18)', color: '#7dd3fc' }
+      : { text: kind === 'hymn' ? '🎹 기본 반주 (개인 MIDI 연결 가능)' : '🕊️ 묵상 반주 프리셋', bg: 'rgba(212,175,55,0.18)', color: 'var(--accent-gold)' };
 
   return (
     <div
@@ -375,7 +375,7 @@ export default function WorshipAccompanimentPanel({
       {showLicenseInfo && (
         <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', background: 'rgba(0,0,0,0.28)', padding: '8px 10px', borderRadius: '8px', marginBottom: '8px', lineHeight: 1.5 }}>
           • 반주 엔진: <strong>smplr</strong> (MIT) + <strong>@tonejs/midi</strong> (MIT) + Web Audio API (유료 API·유튜브 광고 없음)<br />
-          • 피아노 음원: <strong>Splendid Grand Piano</strong> (Creative Commons / smpldsnds 오픈 샘플) · 워십 악기: <strong>FluidR3_GM Soundfont</strong> (MIT)
+          • 피아노 음원: <strong>Splendid Grand Piano</strong> (CC / smpldsnds) · 워십 악기: <strong>FluidR3_GM</strong> (MIT) · 4성부 악보: <strong>OpenHymnal · freehymns</strong> (Public Domain)
         </div>
       )}
 
