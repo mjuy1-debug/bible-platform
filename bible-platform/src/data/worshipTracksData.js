@@ -3,6 +3,7 @@
 import { HYMN_SATB_SCORES } from './hymnSatbData.js';
 import { HYMN_MIDI_MANIFEST } from './hymnMidiManifest.js';
 import { CCM_CURATED_TRACKS } from './ccmCuratedTracks.js';
+import { CCM_SECTION_MELODIES } from './ccmMelodiesData.js';
 import { buildMidiTrackStub } from '../audio/hymnMidiLoader.js';
 
 function expandHymnSections({
@@ -1103,6 +1104,10 @@ export function hasCuratedCcmTrack(ccmCode) {
   return Boolean(CCM_WORSHIP_TRACKS[String(ccmCode || '')]);
 }
 
+export function hasMelodyCcmTrack(ccmCode) {
+  return Boolean(CCM_SECTION_MELODIES[String(ccmCode || '')]);
+}
+
 export function resolveHymnWorshipTrack(hymn, customOfflineTrack = null, options = {}) {
   if (!hymn) return null;
   if (customOfflineTrack) {
@@ -1161,8 +1166,16 @@ export function resolveCcmWorshipTrack(song, customOfflineTrack = null) {
   }
   const exact = CCM_WORSHIP_TRACKS[song.code];
   if (exact) {
+    const melodyMap = CCM_SECTION_MELODIES[song.code];
+    const sections = melodyMap && Array.isArray(exact.sections)
+      ? exact.sections.map((sec) => (
+          melodyMap[sec.id] ? { ...sec, melodies: melodyMap[sec.id] } : sec
+        ))
+      : exact.sections;
     return {
       ...exact,
+      sections,
+      hasMelodyGuide: Boolean(melodyMap),
       songKey: `ccm:${song.code}`,
       sourceType: 'curated',
     };

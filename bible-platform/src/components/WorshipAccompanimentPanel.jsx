@@ -70,6 +70,7 @@ export default function WorshipAccompanimentPanel({
   const [showCustomChordEditor, setShowCustomChordEditor] = useState(false);
   const [showLicenseInfo, setShowLicenseInfo] = useState(false);
   const [continuousPlay, setContinuousPlay] = useState(() => Boolean(loadWorshipPrefs()?.continuousPlay));
+  const [includeMelody, setIncludeMelody] = useState(() => loadWorshipPrefs()?.includeMelody !== false);
   const [cacheStats, setCacheStats] = useState({ supported: true, cachedCount: 0 });
   const [cachingAudio, setCachingAudio] = useState(false);
   const [loadProgressText, setLoadProgressText] = useState('');
@@ -157,9 +158,13 @@ export default function WorshipAccompanimentPanel({
 
   // 곡 또는 스타일 변경 시 반주 퍼포먼스 빌드 후 엔진에 적재
   const currentStyle = snap.style;
+  const hasMelodyGuide = useMemo(
+    () => Boolean(resolvedTrack?.sections?.some((s) => Array.isArray(s.melodies) && s.melodies.some(Boolean))),
+    [resolvedTrack],
+  );
   useEffect(() => {
     if (!resolvedTrack || resolvedTrack.needsMidiLoad) return;
-    const perf = buildPerformanceFromTrack(resolvedTrack, currentStyle);
+    const perf = buildPerformanceFromTrack(resolvedTrack, currentStyle, { includeMelody });
     const prevPlaying = worshipEngine.state === 'playing';
     const isNewSong = autoPlayedKeyRef.current !== songKey;
 
@@ -173,12 +178,12 @@ export default function WorshipAccompanimentPanel({
       autoPlayedKeyRef.current = songKey;
       worshipEngine.play().catch(() => {});
     } else if (!isNewSong && prevPlaying) {
-      // 같은 곡 안에서 스타일만 바꾼 경우 자연스럽게 이어서 재생
+      // 같은 곡 안에서 스타일·멜로디 옵션 변경 시 이어서 재생
       worshipEngine.play().catch(() => {});
     } else {
       autoPlayedKeyRef.current = songKey;
     }
-  }, [resolvedTrack, currentStyle, songKey, autoPlayOnLoad]);
+  }, [resolvedTrack, currentStyle, includeMelody, songKey, autoPlayOnLoad]);
 
   // 언마운트 시 재생 정지
   useEffect(() => {
@@ -198,7 +203,7 @@ export default function WorshipAccompanimentPanel({
         setLoadProgressText('원곡 MIDI 악보 불러오는 중...');
         activeTrack = await loadHymnMidiTrack(activeTrack);
         setLoadedMidiState({ songKey, track: activeTrack, failed: false });
-        const perf = buildPerformanceFromTrack(activeTrack, currentStyle);
+        const perf = buildPerformanceFromTrack(activeTrack, currentStyle, { includeMelody });
         worshipEngine.setBpm(activeTrack.tempo || 72);
         worshipEngine.setPerformance(perf, { resetBeat: true });
       }
@@ -245,6 +250,16 @@ export default function WorshipAccompanimentPanel({
     setContinuousPlay(next);
     const prev = loadWorshipPrefs() || {};
     saveWorshipPrefs({ ...prev, continuousPlay: next });
+  };
+
+  const handleToggleMelodyGuide = () => {
+    const next = !includeMelody;
+    setIncludeMelody(next);
+    const prev = loadWorshipPrefs() || {};
+    saveWorshipPrefs({ ...prev, includeMelody: next });
+    if (showToast) {
+      showToast(next ? '🎵 피아노·스트링에 원곡 주선율(멜로디)이 함께 연주됩니다.' : '🎹 주선율을 끄고 순수 코드 반주만 연주합니다.');
+    }
   };
 
   const handleImportMidiFile = async (e) => {
@@ -373,7 +388,7 @@ export default function WorshipAccompanimentPanel({
       : resolvedTrack?.sourceType === 'satb_score'
       ? { text: '🎼 4성부 원곡 반주', bg: 'rgba(74,222,128,0.2)', color: '#4ade80' }
       : resolvedTrack?.sourceType === 'curated'
-      ? { text: '🎹 원곡 코드 반주', bg: 'rgba(56,189,248,0.18)', color: '#7dd3fc' }
+      ? { text: hasMelodyGuide ? '🎼 원곡 멜로디+코드' : '🎹 원곡 코드 반주', bg: hasMelodyGuide ? 'rgba(74,222,128,0.18)' : 'rgba(56,189,248,0.18)', color: hasMelodyGuide ? '#4ade80' : '#7dd3fc' }
       : { text: kind === 'hymn' ? '🎹 기본 반주 (개인 MIDI 연결 가능)' : '🕊️ 묵상 반주 프리셋', bg: 'rgba(212,175,55,0.18)', color: 'var(--accent-gold)' };
 
   return (
@@ -710,6 +725,27 @@ export default function WorshipAccompanimentPanel({
           )}
         </div>
         <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+          {hasMelodyGuide && (
+            <button
+              type="button"
+              onClick={handleToggleMelodyGuide}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '4px 9px',
+                borderRadius: '14px',
+                border: `1px solid ${includeMelody ? '#4ade80' : 'var(--glass-border)'}`,
+                background: includeMelody ? 'rgba(74, 222, 128, 0.18)' : 'rgba(255,255,255,0.03)',
+                color: includeMelody ? '#4ade80' : 'var(--text-secondary)',
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              {includeMelody ? '🎵 멜로디 포함' : '🎹 반주만'}
+            </button>
+          )}
           {TRACK_KEYS.map((key) => {
             const meta = TRACK_META[key];
             const enabled = Boolean(snap.trackSettings[key]?.enabled);

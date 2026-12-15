@@ -89,6 +89,36 @@ export function parseChordSymbol(symbol) {
   return { rootPc, bassPc, intervals };
 }
 
+const MELODY_NOTE_RE = /^([A-Ga-g])([#b]?)(-?\d):(\d+(?:\.\d+)?)$/;
+
+export function parseMelodyBarString(barStr) {
+  if (!barStr || typeof barStr !== 'string') return { notes: [], totalDur: 0 };
+  const tokens = barStr.trim().split(/\s+/).filter(Boolean);
+  const notes = [];
+  let cursor = 0;
+
+  for (const tok of tokens) {
+    if (tok.startsWith('R:') || tok.startsWith('r:') || tok.startsWith('~')) {
+      const dur = Number(tok.startsWith('~') ? tok.slice(1) : tok.slice(2)) || 0;
+      cursor += dur;
+      continue;
+    }
+    const m = tok.match(MELODY_NOTE_RE);
+    if (!m) continue;
+    const noteName = `${m[1].toUpperCase()}${m[2]}`;
+    const oct = Number(m[3]);
+    const dur = Math.max(0.125, Number(m[4]) || 0.5);
+    const pc = NOTE_NAME_TO_PC[noteName];
+    if (pc !== undefined && Number.isFinite(oct)) {
+      const midi = Math.max(36, Math.min(96, (oct + 1) * 12 + pc));
+      notes.push({ midi, offset: Number(cursor.toFixed(4)), dur: Number(dur.toFixed(4)) });
+    }
+    cursor += dur;
+  }
+
+  return { notes, totalDur: Number(cursor.toFixed(4)) };
+}
+
 // 결정론적 미세 휴머니제이션 (기계적 반복 느낌 제거)
 function seededJitter(seedInt) {
   const x = Math.sin(seedInt * 12.9898 + 78.233) * 43758.5453;
@@ -167,6 +197,7 @@ function buildChordMeasureEvents({
   barSeed,
   prevCenterRef,
   melodyHint = null,
+  hasBarMelody = false,
 }) {
   const events = [];
   const { rootPc, bassPc, intervals } = parseChordSymbol(chordSymbol);
@@ -177,17 +208,18 @@ function buildChordMeasureEvents({
   const { notes: rhNotes, center } = chooseSmoothVoicing(
     rootPc,
     intervals,
-    prevCenterRef.current,
-    57,
-    73
+    hasBarMelody ? Math.min(prevCenterRef.current, 60) : prevCenterRef.current,
+    hasBarMelody ? 52 : 57,
+    hasBarMelody ? 64 : 73
   );
   prevCenterRef.current = center;
 
   const dyn = getSectionDynamicScale(sectionKind, isFinalMeasure ? 999 : 0, 100);
   const styleVelScale = style === 'meditation' ? 0.78 : style === 'worship' ? 0.96 : 0.92;
+  const accompScale = hasBarMelody ? 0.80 : 1.0;
   const v = (base, jitterIdx) => {
     const j = (seededJitter(barSeed + jitterIdx) - 0.5) * 0.09;
-    return Math.max(0.22, Math.min(0.95, (base * dyn * styleVelScale) + j));
+    return Math.max(0.22, Math.min(0.95, (base * dyn * styleVelScale * accompScale) + j));
   };
   const t = (offset, jitterIdx) => {
     const j = (seededJitter(barSeed + 50 + jitterIdx) - 0.5) * 0.016;
@@ -315,15 +347,15 @@ function buildChordMeasureEvents({
     { track: 'pad', midi: padFifth, startBeat, durationBeats: padDur, velocity: v(0.54, 42) }
   );
 
-  const strNotes = rhNotes.slice(0, 3);
+  const strNotes = hasBarMelody ? rhNotes.slice(0, 2) : rhNotes.slice(0, 3);
   strNotes.forEach((m, idx) => {
-    const safeMidi = m > 76 ? m - 12 : m;
+    const safeMidi = m > 74 ? m - 12 : m;
     events.push({
       track: 'strings',
       midi: safeMidi,
       startBeat: startBeat + 0.02,
       durationBeats: Math.max(0.4, durationBeats - 0.02),
-      velocity: v(style === 'meditation' ? 0.45 : 0.50, 45 + idx),
+      velocity: v(style === 'meditation' ? (hasBarMelody ? 0.30 : 0.45) : (hasBarMelody ? 0.34 : 0.50), 45 + idx),
     });
   });
 
@@ -398,10 +430,11 @@ function buildChordMeasureEvents({
   return events;
 }
 
-export function buildPerformanceFromTrack(track, style = 'piano') {
+export function buildPerformanceFromTrack(track, style = 'piano', options = {}) {
   if (track?.satbData && track.satbData.voices) {
     return buildSatbHymnPerformance(track, style);
   }
+  const includeMelody = options.includeMelody !== false;
 
   const tsInfo = parseTimeSignature(track?.timeSignature || '4/4');
   const beatsPerBar = tsInfo.beatsPerBar;
@@ -489,6 +522,9 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
       const isLastBarOfSection = bIdx === bars.length - 1;
       const isFinalMeasure = (secIdx === sections.length - 1 && isLastBarOfSection) || (hasSectionFermata && isLastBarOfSection);
       const barStartBeat = cursorBeat;
+      const rawMelodyEntry = includeMelody && Array.isArray(sec.melodies) ? sec.melodies[bIdx] : null;
+      const parsedBarMelody = rawMelodyEntry ? parseMelodyBarString(rawMelodyEntry) : { notes: [] };
+      const hasBarMelody = parsedBarMelody.notes.length > 0;
 
       // 한 마디에 1개 코드("G") 또는 분할 코드(["G", "D/F#"] / [{ chord, beats, melody }]) 지원
       const parts = Array.isArray(barEntry)
@@ -524,10 +560,36 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
           barSeed: barCounter * 100 + pIdx * 17,
           prevCenterRef,
           melodyHint: part?.melody || null,
+          hasBarMelody,
         });
         allEvents.push(...measureEvents);
         innerBeatOffset += baseDur;
       });
+
+      // 마디 멜로디 가이드 노트를 피아노 주선율 + 스트링 멜로디 더블링으로 얹음
+      if (hasBarMelody) {
+        const melDyn = getSectionDynamicScale(sec.kind || 'verse', isFinalMeasure ? 999 : 0, 100);
+        const melPianoVel = Math.max(0.68, Math.min(0.92, 0.86 * melDyn));
+        const melStrVel = Math.max(0.32, Math.min(0.54, (style === 'meditation' ? 0.42 : 0.48) * melDyn));
+        parsedBarMelody.notes.forEach((mNote) => {
+          const noteStart = barStartBeat + mNote.offset;
+          const noteDur = Math.max(0.2, mNote.dur);
+          allEvents.push({
+            track: 'piano',
+            midi: mNote.midi,
+            startBeat: noteStart,
+            durationBeats: noteDur,
+            velocity: melPianoVel,
+          });
+          allEvents.push({
+            track: 'strings',
+            midi: mNote.midi,
+            startBeat: Number((noteStart + 0.01).toFixed(4)),
+            durationBeats: noteDur + 0.04,
+            velocity: melStrVel,
+          });
+        });
+      }
 
       cursorBeat += beatsPerBar + extraMeasureBeats;
     });
