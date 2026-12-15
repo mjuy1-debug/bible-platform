@@ -308,7 +308,7 @@ export default function WorshipAccompanimentPanel({
       ? { text: '🎼 4성부 원곡 반주', bg: 'rgba(74,222,128,0.2)', color: '#4ade80' }
       : resolvedTrack?.sourceType === 'curated'
       ? { text: '🎹 코드 반주', bg: 'rgba(56,189,248,0.18)', color: '#7dd3fc' }
-      : { text: '🕊️ 묵상 반주 프리셋', bg: 'rgba(212,175,55,0.18)', color: 'var(--accent-gold)' };
+      : { text: kind === 'hymn' ? '🎹 찬송가 반주 프리셋' : '🕊️ 묵상 반주 프리셋', bg: 'rgba(212,175,55,0.18)', color: 'var(--accent-gold)' };
 
   return (
     <div
@@ -339,11 +339,15 @@ export default function WorshipAccompanimentPanel({
               코드 {snap.activeChord}
             </span>
           )}
-          {resolvedTrack?.satbData?.fermataBeats?.length > 0 && (
+          {resolvedTrack?.satbData?.fermataBeats?.length > 0 ? (
             <span style={{ padding: '1px 7px', borderRadius: '8px', background: 'rgba(56,189,248,0.16)', color: '#7dd3fc', fontSize: '0.68rem', fontWeight: 700 }}>
               𝄐 늘임표 반영
             </span>
-          )}
+          ) : kind === 'hymn' ? (
+            <span style={{ padding: '1px 7px', borderRadius: '8px', background: 'rgba(56,189,248,0.12)', color: '#93c5fd', fontSize: '0.68rem', fontWeight: 700 }}>
+              𝄐 종지 호흡
+            </span>
+          ) : null}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

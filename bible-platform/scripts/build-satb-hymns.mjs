@@ -4,39 +4,71 @@ import path from 'node:path';
 const HYMN_ABC_SOURCES = [
   { num: 1, keyOverride: 'Ab', isometric44Amen: true, tempo: 92, path: 'Complete/Praise_God_From_Whom_All_Blessings_Flow/Praise_God_From_Whom_All_Blessings_Flow-Old_100th.abc' },
   { num: 9, tempo: 84, path: 'Complete/Holy_Holy_Holy/Holy_Holy_Holy-Nicaea.abc' },
+  { num: 13, tempo: 102, path: 'Complete/Joyful_Joyful_We_Adore_Thee/Joyful_Joyful_We_Adore_Thee-Ode_To_Joy.abc' },
+  { num: 19, tempo: 94, path: 'Complete/Praise_My_Soul_The_King_Of_Heaven/Praise_My_Soul_The_King_Of_Heaven-Praise_My_Soul-Lauda_Anima.abc' },
+  { num: 20, tempo: 86, path: 'Complete/Now_Thank_We_All_Our_God/Now_Thank_We_All_Our_God-Nun_Danket.abc' },
   { num: 21, tempo: 92, path: 'Complete/Praise_To_The_Lord_The_Almighty/Praise_To_The_Lord_The_Almighty-Lobe_Den_Herren.abc' },
   { num: 23, tempo: 108, path: 'Complete/O_For_A_Thousand_Tongues/O_For_A_Thousand_Tongues-Azmon.abc' },
   { num: 25, tempo: 92, path: 'Complete/Crown_Him_With_Many_Crowns/Crown_Him_With_Many_Crowns-Diademata.abc' },
   { num: 28, tempo: 88, path: 'Complete/Come_Thou_Fount/Come_Thou_Fount-Nettleton.abc' },
+  { num: 33, tempo: 94, path: 'Complete/All_Creatures_Of_Our_God_And_King/All_Creatures_Of_Our_God_And_King-Lasst_Uns_Erfreuen.abc' },
   { num: 34, tempo: 84, path: 'Complete/God_Whose_Almighty_Word/God_Whose_Almighty_Word-Italian_Hymn.abc' },
   { num: 36, tempo: 86, path: 'Complete/All_Hail_The_Power_Of_Jesus_Name/All_Hail_The_Power_Of_Jesus_Name-Coronation.abc' },
   { num: 41, tempo: 118, path: 'Complete/To_God_Be_the_Glory/To_God_Be_the_Glory-To_God_Be_the_Glory.abc' },
+  { num: 67, tempo: 88, path: 'Complete/Holy_God_We_Praise_Thy_Name/Holy_God_We_Praise_Thy_Name-Te_Deum-Hursley.abc' },
   { num: 88, tempo: 124, path: 'Complete/The_Lily_of_the_Valley/The_Lily_of_the_Valley-Salvation-The_Lily_of_the_Valley.abc' },
+  { num: 93, tempo: 84, path: 'Complete/Jesus_Is_All_The_World_to_Me/Jesus_Is_All_The_World_to_Me-Jesus_Is_All_The_World_to_Me.abc' },
+  { num: 104, tempo: 84, path: 'Complete/O_Come_O_Come_Emmanuel/O_Come_O_Come_Emmanuel-Veni_Emmanuel.abc' },
+  { num: 106, tempo: 76, path: 'Complete/Lo_How_A_Rose_Eer_Blooming/Lo_How_A_Rose_Eer_Blooming-Es_Ist_Ein_Ros_Entsprungen.abc' },
   { num: 109, tempo: 74, path: 'Complete/Silent_Night/Silent_Night-Stille_Nacht.abc' },
+  { num: 112, tempo: 88, path: 'Complete/It_Came_Upon_A_Midnight_Clear/It_Came_Upon_A_Midnight_Clear-Carol.abc' },
+  { num: 113, tempo: 82, path: 'Complete/Away_In_A_Manger/Away_In_A_Manger-Mueller.abc' },
   { num: 115, tempo: 90, path: 'Complete/Joy_To_The_World/Joy_To_The_World-Antioch.abc' },
+  { num: 118, tempo: 94, path: 'Complete/Angels_From_The_Realms_Of_Glory/Angels_From_The_Realms_Of_Glory-Regent_Square.abc' },
   { num: 120, tempo: 84, path: 'Complete/O_Little_Town_Of_Bethlehem/O_Little_Town_Of_Bethlehem-St_Louis.abc' },
   { num: 122, tempo: 92, path: 'Complete/O_Come_All_Ye_Faithful/O_Come_All_Ye_Faithful-Adeste_Fideles-Portugese_Hymn.abc' },
   { num: 123, tempo: 92, path: 'Complete/The_First_Noel/The_First_Noel-The_First_Noel.abc' },
+  { num: 125, tempo: 96, path: 'Complete/Angels_We_Have_Heard_On_High/Angels_We_Have_Heard_On_High-Gloria.abc' },
   { num: 126, tempo: 96, path: 'Complete/Hark_The_Herald_Angels_Sing/Hark_The_Herald_Angels_Sing-Mendelssohn.abc' },
   { num: 135, tempo: 112, path: 'Complete/The_Old_Rugged_Cross/The_Old_Rugged_Cross-Old_Rugged_Cross.abc' },
+  { num: 136, tempo: 72, path: 'Complete/Were_You_There/Were_You_There-Were_You_There.abc' },
   { num: 145, tempo: 76, path: 'Complete/O_Sacred_Head_Now_Wounded/O_Sacred_Head_Now_Wounded-Passion_Chorale-Herzlich_Tut_Mich_Verlangen.abc' },
   { num: 147, tempo: 80, path: 'Complete/When_I_Survey_The_Wondrous_Cross/When_I_Survey_The_Wondrous_Cross-Hamburg.abc' },
   { num: 150, tempo: 94, path: 'Complete/Christ_Arose/Christ_Arose-Christ_Arose.abc' },
+  { num: 154, tempo: 92, path: 'Complete/Jesus_Christ_Is_Risen_Today/Jesus_Christ_Is_Risen_Today-Easter_Hymn.abc' },
+  { num: 156, tempo: 94, path: 'Complete/The_Strife_Is_Oer_The_Battle_Done/The_Strife_Is_Oer_The_Battle_Done-Victory-Palestrina.abc' },
+  { num: 168, tempo: 102, path: 'Complete/When_the_Roll_is_Called_Up_Yonder/When_the_Roll_is_Called_Up_Yonder-When_the_Roll_is_Called_Up_Yonder.abc' },
+  { num: 179, tempo: 88, path: 'Complete/The_Comforter_Has_Come/The_Comforter_Has_Come-The_Comforter_Has_Come.abc' },
   { num: 188, tempo: 104, path: 'Complete/Rock_of_Ages/Rock_of_Ages-Toplady.abc' },
   { num: 204, tempo: 110, path: 'Complete/Blessed_Assurance/Blessed_Assurance-Blessed_Assurance-Assurance.abc' },
+  { num: 213, tempo: 84, path: 'Complete/Whiter_Than_Snow/Whiter_Than_Snow-Whiter_Than_Snow.abc' },
+  { num: 242, tempo: 90, path: 'Complete/The_Churchs_One_Foundation/The_Churchs_One_Foundation-Aurelia.abc' },
+  { num: 245, tempo: 90, path: 'Complete/Glorious_Things_of_Thee_Are_Spoken/Glorious_Things_of_Thee_Are_Spoken-Austria_Haydn-Austrian_Hymn.abc' },
+  { num: 275, tempo: 92, path: 'Complete/Rescue_the_Perishing/Rescue_the_Perishing-Rescue_the_Perishing.abc' },
+  { num: 306, tempo: 94, path: 'Complete/Songs_Of_Thankfulness_And_Praise/Songs_Of_Thankfulness_And_Praise-St_Georges_Windsor.abc' },
+  { num: 337, tempo: 82, path: 'Complete/Pass_Me_Not_O_Gentle_Savior/Pass_Me_Not_O_Gentle_Savior-Pass_Me_Not_O_Gentle_Savior.abc' },
+  { num: 348, tempo: 88, path: 'Complete/Take_My_Life_And_Let_It_Be/Take_My_Life_And_Let_It_Be-Mozart.abc' },
+  { num: 349, tempo: 84, path: 'Complete/My_Faith_Looks_Up_To_Thee/My_Faith_Looks_Up_To_Thee-Olivet.abc' },
+  { num: 360, tempo: 88, path: 'Complete/Where_He_Leads_Me/Where_He_Leads_Me-Where_He_Leads_Me.abc' },
   { num: 364, tempo: 108, path: 'Complete/Nearer_My_God_To_Thee/Nearer_My_God_To_Thee-Bethany.abc' },
   { num: 384, tempo: 84, path: 'Complete/A_Mighty_Fortress_Is_Our_God/A_Mighty_Fortress_Is_Our_God-Ein_Feste_Burg_Isorhythmic.abc' },
   { num: 404, tempo: 88, path: 'Complete/The_Love_Of_God/The_Love_Of_God-The_Love_Of_God.abc' },
   { num: 405, tempo: 72, path: 'Complete/Amazing_Grace/Amazing_Grace-New_Britain.abc' },
   { num: 410, tempo: 84, path: 'Complete/I_Know_Whom_I_Have_Believed/I_Know_Whom_I_Have_Believed-I_Know_Whom_I_Have_Believed.abc' },
   { num: 411, tempo: 92, path: 'Complete/Jesus_Loves_Me/Jesus_Loves_Me-untitled.abc' },
+  { num: 431, tempo: 80, path: 'Complete/My_Jesus_As_Thou_Wilt/My_Jesus_As_Thou_Wilt-Jewett-Weber.abc' },
+  { num: 438, tempo: 86, path: 'Complete/Our_God_Our_Help_In_Ages_Past/Our_God_Our_Help_In_Ages_Past-St_Anne.abc' },
   { num: 442, tempo: 86, path: 'Complete/Savior_Like_A_Shepherd_Lead_Us/Savior_Like_A_Shepherd_Lead_Us-Bradbury.abc' },
+  { num: 444, tempo: 84, path: 'Complete/He_Leadeth_Me/He_Leadeth_Me-He_Leadeth_Me.abc' },
+  { num: 468, tempo: 96, path: 'Complete/He_Keeps_Me_Singing/He_Keeps_Me_Singing-He_Keeps_Me_Singing-Melody_of_Love.abc' },
   { num: 470, tempo: 88, path: 'Complete/It_Is_Well_With_My_Soul/It_Is_Well_With_My_Soul-It_Is_Well-Ville_Du_Havre.abc' },
+  { num: 471, tempo: 82, path: 'Complete/Beneath_The_Cross_Of_Jesus/Beneath_The_Cross_Of_Jesus-St_Christopher.abc' },
   { num: 478, tempo: 112, path: 'Complete/Under_His_Wings/Under_His_Wings-Under_His_Wings.abc' },
   { num: 487, tempo: 84, path: 'Complete/What_A_Friend_We_Have_In_Jesus/What_A_Friend_We_Have_In_Jesus-untitled.abc' },
   { num: 500, tempo: 78, path: 'Complete/I_Need_Thee_Every_Hour/I_Need_Thee_Every_Hour-I_Need_Thee_Every_Hour.abc' },
   { num: 511, tempo: 80, path: 'Complete/More_Love_To_Thee/More_Love_To_Thee-More_Love_To_Thee.abc' },
   { num: 531, tempo: 78, path: 'Complete/Abide_With_Me/Abide_With_Me-Eventide.abc' },
+  { num: 533, tempo: 84, path: 'Complete/Be_Thou_My_Vision/Be_Thou_My_Vision-Slane.abc' },
 ];
 
 const SHARP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B'];
@@ -199,7 +231,7 @@ function parseAbcVoice(rawLine, keyMap, unitBeats) {
     }
 
     const sub = s.slice(i);
-    const m = sub.match(/^(\^{1,2}|_{1,2}|=)?([A-Ga-g])([,']*)(\/+|[0-9]+(?:\/[0-9]*)?)?([><])?(-)?/);
+    const m = sub.match(/^(\^{1,2}|_{1,2}|=)?([A-Ga-g])([,']*)(\/[0-9]+|\/+|[0-9]+(?:\/[0-9]*)?)?([><])?(-)?/);
     if (!m) {
       i += 1;
       continue;
@@ -461,7 +493,7 @@ async function main() {
   }
 
   const outPath = path.resolve('src/data/hymnSatbData.js');
-  const content = `// Open Hymnal Project (Public Domain) 기반 4성부(SATB) 정밀 찬송가 악보 데이터\n// 각 음표 형식: [midiNote, startBeat(사분음표=1), durationBeats]\nexport const HYMN_SATB_SCORES = ${JSON.stringify(result, null, 2)};\n`;
+  const content = `// Open Hymnal Project (Public Domain) 기반 4성부(SATB) 정밀 찬송가 악보 데이터 (${Object.keys(result).length}곡)\n// 각 음표 형식: [midiNote, startBeat(사분음표=1), durationBeats]\nexport const HYMN_SATB_SCORES = ${JSON.stringify(result)};\n`;
   fs.writeFileSync(outPath, content, 'utf8');
   console.log(`Saved ${Object.keys(result).length} SATB hymns -> ${outPath}`);
 }

@@ -1069,35 +1069,183 @@ export const CCM_WORSHIP_TRACKS = {
   },
 };
 
+const HYMN_FALLBACK_PROFILES = [
+  // 찬양·경배 / 전도 / 승리 (밝고 장엄한 4/4)
+  {
+    themes: ['찬양과 경배', '전도와 선교', '감사와 찬송'],
+    variants: [
+      {
+        key: 'G',
+        tempo: 86,
+        ts: '4/4',
+        intro: ['G', 'D/F#', ['Em', 'A7'], 'D'],
+        verse: ['G', 'D/F#', 'Em', 'Bm', 'C', 'G/B', ['Am7', 'D7'], 'G', 'G', 'C/G', 'G', ['Em', 'A7'], ['G/D', 'D7'], 'G', ['C', 'D7'], 'G'],
+        chorus: ['C', 'G/B', 'Am7', 'D7', 'G', 'Em', ['Am7', 'D7'], 'G'],
+        interlude: ['C', 'G/B', 'Am7', 'D7'],
+      },
+      {
+        key: 'F',
+        tempo: 84,
+        ts: '4/4',
+        intro: ['F', 'C/E', ['Dm7', 'G7'], 'C'],
+        verse: ['F', 'C/E', 'Dm', 'Am', 'Bb', 'F/A', ['Gm7', 'C7'], 'F', 'F', 'Bb', 'F/A', 'Dm', ['Bb', 'C7'], 'F', ['Bb', 'C7'], 'F'],
+        chorus: ['Bb', 'F/A', 'Gm7', 'C7', 'F', 'Dm', ['Gm7', 'C7'], 'F'],
+        interlude: ['Bb', 'F/A', 'Gm7', 'C7'],
+      },
+      {
+        key: 'D',
+        tempo: 88,
+        ts: '3/4',
+        intro: ['D', 'A/C#', 'Bm', 'A'],
+        verse: ['D', 'G', 'D', 'A', 'D', 'G', ['D/A', 'A7'], 'D', 'D', 'Bm', 'Em', 'A', 'D', 'G', ['D/A', 'A7'], 'D'],
+        chorus: ['G', 'D', 'Em', 'A', 'D', 'G', ['D/A', 'A7'], 'D'],
+        interlude: ['G', 'D/F#', 'Em7', 'A7'],
+      },
+    ],
+  },
+  // 회개·고난·기도·성령 (서정적이고 경건한 호흡)
+  {
+    themes: ['회개와 용서', '기도와 간구', '성령 하나님'],
+    variants: [
+      {
+        key: 'Eb',
+        tempo: 74,
+        ts: '4/4',
+        intro: ['Eb', 'Bb/D', 'Cm7', 'Bb'],
+        verse: ['Eb', 'Ab/Eb', 'Eb', 'Bb7', 'Eb', 'Ab', ['Fm7', 'Bb7'], 'Eb', 'Cm', 'Fm', 'Bb7', 'Eb', 'Ab', 'Eb/Bb', 'Bb7', 'Eb'],
+        chorus: ['Ab', 'Eb/G', 'Fm7', 'Bb7', 'Eb', 'Cm', ['Fm7', 'Bb7'], 'Eb'],
+        interlude: ['Ab', 'Eb/G', 'Fm7', 'Bb7'],
+      },
+      {
+        key: 'Ab',
+        tempo: 76,
+        ts: '3/4',
+        intro: ['Ab', 'Db/Ab', 'Ab/Eb', 'Eb7'],
+        verse: ['Ab', 'Db', 'Ab', 'Eb', 'Ab', 'Db', ['Ab/Eb', 'Eb7'], 'Ab', 'Fm', 'Db', 'Ab', 'Eb', 'Ab', 'Db', ['Ab/Eb', 'Eb7'], 'Ab'],
+        chorus: ['Db', 'Ab', 'Bbm7', 'Eb7', 'Ab', 'Fm', ['Bbm7', 'Eb7'], 'Ab'],
+        interlude: ['Db', 'Ab/C', 'Bbm7', 'Eb7'],
+      },
+      {
+        key: 'F',
+        tempo: 74,
+        ts: '4/4',
+        intro: ['F', 'Bb/F', 'C/E', 'C7'],
+        verse: ['F', 'Bb', 'F/A', 'C7', 'Dm', 'Bb', ['Gm7', 'C7'], 'F', 'Dm', 'Gm7', 'C7', 'F', 'Bb', 'F/C', 'C7', 'F'],
+        chorus: ['Bb', 'F/A', 'Gm7', 'C7', 'F', 'Dm', ['Gm7', 'C7'], 'F'],
+        interlude: ['Bb', 'F/A', 'Gm7', 'C7'],
+      },
+    ],
+  },
+  // 기본·인도·은혜·구원·천국·예수 그리스도 (따뜻하고 안정감 있는 찬송)
+  {
+    themes: ['인도와 돌보심', '은혜와 구원', '신앙과 결단', '천국과 영생', '예수 그리스도', '성부 하나님', '예식과 축복'],
+    variants: [
+      {
+        key: 'Bb',
+        tempo: 80,
+        ts: '4/4',
+        intro: ['Bb', 'Eb/Bb', 'F/A', 'F7'],
+        verse: ['Bb', 'F/A', 'Gm', 'Dm', 'Eb', 'Bb/D', ['Cm7', 'F7'], 'Bb', 'Bb', 'Eb', 'Bb/D', 'Gm', ['Cm7', 'F7'], 'Bb', ['Eb', 'F7'], 'Bb'],
+        chorus: ['Eb', 'Bb/D', 'Cm7', 'F7', 'Bb', 'Gm', ['Cm7', 'F7'], 'Bb'],
+        interlude: ['Eb', 'Bb/D', 'Cm7', 'F7'],
+      },
+      {
+        key: 'Eb',
+        tempo: 78,
+        ts: '3/4',
+        intro: ['Eb', 'Ab', 'Eb/Bb', 'Bb7'],
+        verse: ['Eb', 'Ab', 'Eb', 'Bb', 'Eb', 'Ab', ['Eb/Bb', 'Bb7'], 'Eb', 'Eb', 'Cm', 'Fm', 'Bb', 'Eb', 'Ab', ['Eb/Bb', 'Bb7'], 'Eb'],
+        chorus: ['Ab', 'Eb', 'Fm7', 'Bb7', 'Eb', 'Cm', ['Fm7', 'Bb7'], 'Eb'],
+        interlude: ['Ab', 'Eb/G', 'Fm7', 'Bb7'],
+      },
+      {
+        key: 'C',
+        tempo: 80,
+        ts: '4/4',
+        intro: ['C', 'G/B', 'Am7', 'G'],
+        verse: ['C', 'G/B', 'Am', 'Em', 'F', 'C/E', ['Dm7', 'G7'], 'C', 'C', 'F', 'C/E', 'Am', ['Dm7', 'G7'], 'C', ['F', 'G7'], 'C'],
+        chorus: ['F', 'C/E', 'Dm7', 'G7', 'C', 'Am', ['Dm7', 'G7'], 'C'],
+        interlude: ['F', 'C/E', 'Dm7', 'G7'],
+      },
+      {
+        key: 'G',
+        tempo: 78,
+        ts: '3/4',
+        intro: ['G', 'C/G', 'Am7', 'D7'],
+        verse: ['G', 'D/F#', 'Em', 'D', 'G', 'C', ['G/D', 'D7'], 'G', 'G', 'C', 'G', 'D', 'G', 'C', ['G/D', 'D7'], 'G'],
+        chorus: ['C', 'G/B', 'Am7', 'D7', 'G', 'Em', ['Am7', 'D7'], 'G'],
+        interlude: ['C', 'G/B', 'Am7', 'D7'],
+      },
+    ],
+  },
+];
+
+function createLiturgicalResponseTrack(hymn) {
+  const num = Number(hymn.num);
+  let verseBars = ['Bb', 'F'];
+  if (num === 551) verseBars = ['Bb', 'F'];
+  else if (num >= 552 && num <= 554) verseBars = ['Bb', 'F', 'C7', 'F'];
+  else if (num === 555 || num === 556) verseBars = ['F', 'Bb', 'C7', 'F'];
+  else if (num === 557 || num === 558) verseBars = ['F', 'Bb', 'Gm7', 'C7', 'Bb', 'F/A', 'C7', 'F'];
+  else verseBars = ['F', 'C/E', 'Dm7', 'Bb', 'F/C', 'C7', 'F', ['Bb', 'F']];
+
+  return {
+    songKey: `hymn:${num}`,
+    hymnId: num,
+    title: hymn.title,
+    sourceType: 'curated',
+    originalKey: 'F',
+    tempo: 70,
+    timeSignature: '4/4',
+    arrangementStyle: 'piano',
+    sections: [
+      {
+        id: 'verse_1',
+        label: '송영·응답',
+        kind: 'verse',
+        lyricIndex: 0,
+        fermataTail: true,
+        bars: verseBars,
+      },
+    ],
+  };
+}
+
 export function createMeditationFallbackTrack({
   songKey,
+  hymnId = null,
   title,
+  theme = '',
   verseCount = 3,
   hasChorus = false,
-  keySignature = 'G',
-  timeSignature = '4/4',
+  keySignature = null,
+  timeSignature = null,
 }) {
   const safeVerses = Math.max(1, Math.min(6, verseCount || 3));
-  const bars44 = ['G', 'D/F#', 'Em7', 'Bm7', 'C', 'G/B', 'Am7', 'D'];
-  const chorus44 = ['C', 'D/C', 'Bm7', 'Em7', 'Am7', 'D7', 'G', 'D'];
-  const bars34 = ['G', 'D/F#', 'Em7', 'D', 'C', 'G/B', 'Am7', 'D7'];
+  const numSeed = Number(hymnId) || String(songKey || title || '')
+    .split('')
+    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
 
-  const baseVerse = timeSignature === '3/4' ? bars34 : bars44;
+  const profileGroup =
+    HYMN_FALLBACK_PROFILES.find((g) => g.themes.includes(theme)) ||
+    HYMN_FALLBACK_PROFILES[HYMN_FALLBACK_PROFILES.length - 1];
+  const variant = profileGroup.variants[numSeed % profileGroup.variants.length];
 
   return {
     songKey,
+    ...(hymnId ? { hymnId } : {}),
     title,
     sourceType: 'meditation_template',
-    originalKey: keySignature,
-    tempo: 68,
-    timeSignature,
-    arrangementStyle: 'meditation',
+    originalKey: keySignature || variant.key,
+    tempo: variant.tempo,
+    timeSignature: timeSignature || variant.ts,
+    arrangementStyle: 'piano',
     sections: expandHymnSections({
       verseCount: safeVerses,
-      introBars: ['G', 'D/F#', 'Em7', 'D'],
-      verseBars: baseVerse,
-      chorusBars: hasChorus ? chorus44 : null,
-      interludeBars: ['C', 'G/B', 'Am7', 'D7'],
+      introBars: variant.intro,
+      verseBars: variant.verse,
+      chorusBars: hasChorus ? variant.chorus : null,
+      interludeBars: variant.interlude,
     }),
   };
 }
@@ -1145,9 +1293,14 @@ export function resolveHymnWorshipTrack(hymn, customOfflineTrack = null) {
       sourceType: 'curated',
     };
   }
+  if (Number(hymn.num) >= 548 && Number(hymn.num) <= 558) {
+    return createLiturgicalResponseTrack(hymn);
+  }
   return createMeditationFallbackTrack({
     songKey: `hymn:${hymn.num}`,
+    hymnId: hymn.num,
     title: hymn.title,
+    theme: hymn.theme || '',
     verseCount: hymn.lyrics?.length || 3,
     hasChorus: Boolean(hymn.chorus),
   });

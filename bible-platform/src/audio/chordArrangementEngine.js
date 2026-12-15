@@ -426,15 +426,22 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
   let cursorBeat = 0;
   let barCounter = 0;
   const prevCenterRef = { current: 64 };
+  const isHymnTrack = Boolean(track?.hymnId || String(track?.songKey || '').startsWith('hymn:'));
 
   sections.forEach((sec, secIdx) => {
     const startBar = barCounter + 1;
     const startBeat = cursorBeat;
     const bars = Array.isArray(sec.bars) ? sec.bars : [];
+    const nextSec = sections[secIdx + 1];
+    const hasSectionFermata =
+      (sec.kind === 'verse' || sec.kind === 'chorus') &&
+      (isHymnTrack || sec.fermataTail) &&
+      (!nextSec || nextSec.kind !== 'chorus');
 
     bars.forEach((barEntry, bIdx) => {
       barCounter += 1;
-      const isFinalMeasure = secIdx === sections.length - 1 && bIdx === bars.length - 1;
+      const isLastBarOfSection = bIdx === bars.length - 1;
+      const isFinalMeasure = (secIdx === sections.length - 1 && isLastBarOfSection) || (hasSectionFermata && isLastBarOfSection);
       const barStartBeat = cursorBeat;
 
       // 한 마디에 1개 코드("G") 또는 분할 코드(["G", "D/F#"] / [{ chord, beats, melody }]) 지원
@@ -445,18 +452,23 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
         : [typeof barEntry === 'string' ? { chord: barEntry, beats: beatsPerBar } : barEntry];
 
       let innerBeatOffset = 0;
+      let extraMeasureBeats = 0;
       parts.forEach((part, pIdx) => {
-        const dur = Number(part?.beats) || beatsPerBar / parts.length;
+        const baseDur = Number(part?.beats) || beatsPerBar / parts.length;
+        const applyFermata = hasSectionFermata && isLastBarOfSection && pIdx === parts.length - 1;
+        const soundDur = applyFermata ? baseDur + 1.0 : baseDur;
+        if (applyFermata) extraMeasureBeats = 1.25; // 1박 페르마타 지속 + 0.25박 회중 호흡
+
         const chordSymbol = part?.chord || 'C';
         chordEvents.push({
           chord: chordSymbol,
           startBeat: barStartBeat + innerBeatOffset,
-          endBeat: barStartBeat + innerBeatOffset + dur,
+          endBeat: barStartBeat + innerBeatOffset + soundDur,
         });
         const measureEvents = buildChordMeasureEvents({
           chordSymbol,
           startBeat: barStartBeat + innerBeatOffset,
-          durationBeats: dur,
+          durationBeats: soundDur,
           beatsPerBar,
           style,
           sectionKind: sec.kind || 'verse',
@@ -466,10 +478,10 @@ export function buildPerformanceFromTrack(track, style = 'piano') {
           melodyHint: part?.melody || null,
         });
         allEvents.push(...measureEvents);
-        innerBeatOffset += dur;
+        innerBeatOffset += baseDur;
       });
 
-      cursorBeat += beatsPerBar;
+      cursorBeat += beatsPerBar + extraMeasureBeats;
     });
 
     mappedSections.push({
