@@ -58,6 +58,7 @@ class WorshipAccompanimentEngine {
     this.storage = null;
     this.reverb = null;
     this.masterGain = null;
+    this.subCleaner = null;
     this.preBoostGain = null;
     this.compressor = null;
     this.limiter = null;
@@ -168,27 +169,33 @@ class WorshipAccompanimentEngine {
       this.ctx = new AudioCtx();
       this.storage = CacheStorage(WORSHIP_AUDIO_CACHE_NAME);
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = (this.masterVolume / 100) * 1.35;
+      this.masterGain.gain.value = (this.masterVolume / 100) * 1.05;
 
-      // 모바일·소형 스피커에서도 찬송가/반주 음압이 또렷하게 들리도록 소프트 컴프레서 + 피크 리미터 연결 (클리핑 방지)
+      // 소형 모바일 스피커 찢어짐(클리핑) 방지 + 부드러운 음압 보강 체인
+      this.subCleaner = this.ctx.createBiquadFilter();
+      this.subCleaner.type = 'highpass';
+      this.subCleaner.frequency.setValueAtTime(55, this.ctx.currentTime);
+      this.subCleaner.Q.setValueAtTime(0.7, this.ctx.currentTime);
+
       this.preBoostGain = this.ctx.createGain();
-      this.preBoostGain.gain.value = 2.05;
+      this.preBoostGain.gain.value = 1.42;
 
       this.compressor = this.ctx.createDynamicsCompressor();
-      this.compressor.threshold.setValueAtTime(-18, this.ctx.currentTime);
-      this.compressor.knee.setValueAtTime(14, this.ctx.currentTime);
-      this.compressor.ratio.setValueAtTime(4.2, this.ctx.currentTime);
-      this.compressor.attack.setValueAtTime(0.004, this.ctx.currentTime);
-      this.compressor.release.setValueAtTime(0.22, this.ctx.currentTime);
+      this.compressor.threshold.setValueAtTime(-15, this.ctx.currentTime);
+      this.compressor.knee.setValueAtTime(18, this.ctx.currentTime);
+      this.compressor.ratio.setValueAtTime(2.8, this.ctx.currentTime);
+      this.compressor.attack.setValueAtTime(0.002, this.ctx.currentTime);
+      this.compressor.release.setValueAtTime(0.25, this.ctx.currentTime);
 
       this.limiter = this.ctx.createDynamicsCompressor();
-      this.limiter.threshold.setValueAtTime(-1.5, this.ctx.currentTime);
-      this.limiter.knee.setValueAtTime(0, this.ctx.currentTime);
-      this.limiter.ratio.setValueAtTime(20, this.ctx.currentTime);
+      this.limiter.threshold.setValueAtTime(-3.5, this.ctx.currentTime);
+      this.limiter.knee.setValueAtTime(4, this.ctx.currentTime);
+      this.limiter.ratio.setValueAtTime(10, this.ctx.currentTime);
       this.limiter.attack.setValueAtTime(0.001, this.ctx.currentTime);
-      this.limiter.release.setValueAtTime(0.08, this.ctx.currentTime);
+      this.limiter.release.setValueAtTime(0.1, this.ctx.currentTime);
 
-      this.masterGain.connect(this.preBoostGain);
+      this.masterGain.connect(this.subCleaner);
+      this.subCleaner.connect(this.preBoostGain);
       this.preBoostGain.connect(this.compressor);
       this.compressor.connect(this.limiter);
       this.limiter.connect(this.ctx.destination);
@@ -235,7 +242,7 @@ class WorshipAccompanimentEngine {
 
   applyTrackOutputVolumes() {
     if (this.masterGain) {
-      this.masterGain.gain.setTargetAtTime((this.masterVolume / 100) * 1.35, this.ctx.currentTime, 0.03);
+      this.masterGain.gain.setTargetAtTime((this.masterVolume / 100) * 1.05, this.ctx.currentTime, 0.03);
     }
     TRACK_KEYS.forEach((key) => {
       const inst = this.instruments[key];

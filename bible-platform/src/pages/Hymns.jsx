@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useContext, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Music, Search, Heart, Share2, Copy, X, BookOpen, ChevronLeft, FileText } from 'lucide-react';
+import { Music, Search, Heart, Share2, Copy, X, BookOpen, ChevronLeft, FileText, Maximize2, Minimize2 } from 'lucide-react';
 import { TONGL_HYMNS, HYMN_CATEGORIES } from '../data/hymnsData';
 import { WORSHIP_CREEDS, RESPONSIVE_READINGS } from '../data/worshipTextsData';
 import { getHymnDisplayList } from '../utils/worshipHelpers';
@@ -74,6 +74,7 @@ export default function Hymns() {
   const [viewMode, setViewMode] = useState('lyrics'); // 'lyrics' (가사) or 'score' (악보)
   const [fontSize, setFontSize] = useState(18); // 기본 18px (어르신 가독성)
   const [scoreZoom, setScoreZoom] = useState(false);
+  const [scoreFullscreen, setScoreFullscreen] = useState(false);
   const [scoreLoading, setScoreLoading] = useState(false);
   const [showAccompaniment, setShowAccompaniment] = useState(false);
   const [autoPlayAccompaniment, setAutoPlayAccompaniment] = useState(false);
@@ -591,9 +592,9 @@ export default function Hymns() {
             exit={{ opacity: 0 }}
             style={{
               position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-              backgroundColor: 'rgba(0,0,0,0.75)', zIndex: 1100,
+              backgroundColor: 'rgba(0,0,0,0.82)', zIndex: 1100,
               display: 'flex', justifyContent: 'center', alignItems: 'center',
-              padding: '16px', backdropFilter: 'blur(6px)'
+              padding: viewMode === 'score' ? '6px' : '16px', backdropFilter: 'blur(6px)'
             }}
             onClick={handleCloseHymnModal}
           >
@@ -605,9 +606,10 @@ export default function Hymns() {
               style={{
                 background: 'var(--bg-secondary)',
                 border: '1px solid var(--glass-border)',
-                borderRadius: '20px',
-                width: '100%', maxWidth: '640px',
-                maxHeight: '90vh',
+                borderRadius: viewMode === 'score' ? '14px' : '20px',
+                width: '100%', maxWidth: viewMode === 'score' ? '960px' : '640px',
+                maxHeight: viewMode === 'score' ? '96vh' : '90vh',
+                height: viewMode === 'score' ? '96vh' : 'auto',
                 display: 'flex', flexDirection: 'column',
                 boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
                 overflow: 'hidden'
@@ -615,7 +617,7 @@ export default function Hymns() {
             >
               {/* 모달 상단 헤더 */}
               <div style={{
-                padding: '16px 20px', borderBottom: '1px solid var(--glass-border)',
+                padding: viewMode === 'score' ? '10px 14px' : '16px 20px', borderBottom: '1px solid var(--glass-border)',
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                 background: 'rgba(255,255,255,0.02)'
               }}>
@@ -745,9 +747,10 @@ export default function Hymns() {
                     </button>
                   </div>
                 ) : (
-                  /* 악보 모드일 때: 확대 토글 */
+                  /* 악보 모드일 때: 확대 및 전체화면 토글 */
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <button
+                      type="button"
                       onClick={() => setScoreZoom(!scoreZoom)}
                       style={{
                         padding: '4px 10px', borderRadius: '14px',
@@ -756,7 +759,21 @@ export default function Hymns() {
                         border: 'none', fontSize: '12px', fontWeight: 600, cursor: 'pointer'
                       }}
                     >
-                      {scoreZoom ? '🔍 원래 크기' : '🔍 악보 확대'}
+                      {scoreZoom ? '🔍 화면 맞춤' : '🔍 악보 확대'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setScoreFullscreen(true)}
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', gap: '4px',
+                        padding: '4px 10px', borderRadius: '14px',
+                        background: 'rgba(56, 189, 248, 0.18)',
+                        color: '#7dd3fc',
+                        border: '1px solid rgba(56, 189, 248, 0.35)',
+                        fontSize: '12px', fontWeight: 700, cursor: 'pointer'
+                      }}
+                    >
+                      <Maximize2 size={12} /> 전체화면
                     </button>
                   </div>
                 )}
@@ -789,8 +806,8 @@ export default function Hymns() {
                 </div>
               </div>
 
-              {/* 🎹 피아노/워십 반주 엔진 컨트롤 영역 */}
-              {showAccompaniment && (
+              {/* 🎹 피아노/워십 반주 엔진 컨트롤 영역 (가사 모드에서는 상단 고정, 악보 모드에서는 본문과 함께 스크롤되어 악보 가림 방지) */}
+              {showAccompaniment && viewMode === 'lyrics' && (
                 <div style={{ padding: '12px 16px 2px', maxHeight: '46vh', overflowY: 'auto', borderBottom: '1px solid var(--glass-border)' }}>
                   <WorshipAccompanimentPanel
                     kind="hymn"
@@ -885,14 +902,35 @@ export default function Hymns() {
                   })}
                 </div>
               ) : (
-                /* 🎼 악보 이미지 뷰어 */
+                /* 🎼 악보 이미지 뷰어 (여백 최소화·잘림 없는 전체 스크롤 + 탭 시 전체화면) */
                 <div style={{
-                  padding: '20px', overflowY: 'auto', overflowX: scoreZoom ? 'auto' : 'hidden', flex: 1,
-                  background: '#0d0d0d', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start'
+                  padding: '8px 6px 18px',
+                  overflowY: 'auto',
+                  overflowX: 'hidden',
+                  flex: 1,
+                  background: '#0d0d0d',
+                  WebkitOverflowScrolling: 'touch',
                 }}>
+                  {showAccompaniment && (
+                    <div style={{ marginBottom: '10px', padding: '0 4px' }}>
+                      <WorshipAccompanimentPanel
+                        kind="hymn"
+                        songItem={selectedHymn}
+                        onPrevSong={(opts) => handleNavigateHymn(-1, opts)}
+                        onNextSong={(opts) => handleNavigateHymn(1, opts)}
+                        hasPrev={navHymnIdx > 0}
+                        hasNext={navHymnIdx !== -1 && navHymnIdx < navHymnList.length - 1}
+                        autoPlayOnLoad={autoPlayAccompaniment}
+                        onSectionChange={setAccompStatus}
+                        autoScrollLyrics={autoScrollLyrics}
+                        onToggleAutoScrollLyrics={() => setAutoScrollLyrics(prev => !prev)}
+                        showToast={showToast}
+                      />
+                    </div>
+                  )}
                   {showAccompaniment && accompStatus?.sectionLabel && (
                     <div style={{
-                      width: '100%', maxWidth: '580px', marginBottom: '10px', padding: '7px 12px',
+                      width: '100%', maxWidth: '640px', margin: '0 auto 8px', padding: '7px 12px',
                       borderRadius: '10px', background: 'rgba(74, 222, 128, 0.14)', border: '1px solid rgba(74, 222, 128, 0.35)',
                       color: '#4ade80', fontSize: '12px', fontWeight: 800, textAlign: 'center'
                     }}>
@@ -913,9 +951,7 @@ export default function Hymns() {
                           50% { opacity: 1; }
                         }
                       `}</style>
-                      {/* 악보 이름 스켈레톤 */}
                       <div style={{ height: '18px', width: '60%', borderRadius: '6px', background: 'linear-gradient(90deg, rgba(212,175,55,0.2) 0%, rgba(212,175,55,0.4) 50%, rgba(212,175,55,0.2) 100%)', backgroundSize: '200% 100%', animation: 'skeletonPulse 1.4s ease-in-out infinite' }} />
-                      {/* 오선지 줄 스켈레톤 (7줄) */}
                       {[1,2,3,4,5,6,7].map(i => (
                         <div key={i} style={{
                           height: i % 3 === 0 ? '40px' : '22px',
@@ -934,52 +970,61 @@ export default function Hymns() {
                     </div>
                   )}
 
-                  {/* 실제 악보 이미지 (로딩 중엔 숨김, 완료 시 fade-in) */}
+                  {/* 실제 악보 이미지 (좌우 잘림 방지를 위해 block 래퍼로 감싸 좌우 끝까지 자연스럽게 스크롤) */}
                   <div style={{
                     display: scoreLoading ? 'none' : 'block',
-                    background: '#ffffff', borderRadius: '12px', padding: '16px',
-                    boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
-                    maxWidth: scoreZoom ? 'none' : '100%',
-                    width: scoreZoom ? '140%' : '100%',
-                    transition: 'width 0.3s ease, opacity 0.4s ease',
-                    textAlign: 'center',
-                    minHeight: '200px',
-                    position: 'relative',
-                    overflow: 'hidden'
+                    width: '100%',
+                    overflowX: scoreZoom ? 'auto' : 'hidden',
+                    WebkitOverflowScrolling: 'touch',
                   }}>
-                    <img
-                      key={`score-${selectedHymn.num}`}
-                      src={`${import.meta.env.BASE_URL}hymn-scores/hymn${String(selectedHymn.num).padStart(3, '0')}.png`}
-                      alt={`통일찬송가 ${selectedHymn.num}장 악보`}
+                    <div
+                      onClick={() => setScoreFullscreen(true)}
+                      title="눌러서 전체화면으로 악보 보기"
                       style={{
-                        width: '100%',
-                        height: 'auto',
-                        display: 'block',
-                        borderRadius: '6px',
-                        opacity: 0,
-                        transition: 'opacity 0.45s ease'
+                        background: '#ffffff',
+                        borderRadius: '8px',
+                        padding: '4px',
+                        boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
+                        width: scoreZoom ? '160%' : '100%',
+                        margin: '0 auto',
+                        transition: 'width 0.25s ease',
+                        cursor: 'zoom-in',
                       }}
-                      loading="eager"
-                      onLoad={(e) => {
-                        setScoreLoading(false);
-                        e.currentTarget.style.opacity = '1';
-                      }}
-                      onError={(e) => {
-                        const fallbackUrl = `https://wsrv.nl/?url=http%3A%2F%2Fwww.holybible.or.kr%2FHYMN%2FHYMN_SCR%2F${String(selectedHymn.num).padStart(3, '0')}.jpg&output=jpg&n=-1`;
-                        if (!e.currentTarget.dataset.fallbackStep) {
-                          e.currentTarget.dataset.fallbackStep = '1';
-                          e.currentTarget.src = fallbackUrl;
-                        } else {
-                          e.currentTarget.onerror = null;
+                    >
+                      <img
+                        key={`score-${selectedHymn.num}`}
+                        src={`${import.meta.env.BASE_URL}hymn-scores/hymn${String(selectedHymn.num).padStart(3, '0')}.png`}
+                        alt={`통일찬송가 ${selectedHymn.num}장 악보`}
+                        style={{
+                          width: '100%',
+                          height: 'auto',
+                          display: 'block',
+                          borderRadius: '4px',
+                          opacity: 0,
+                          transition: 'opacity 0.35s ease'
+                        }}
+                        loading="eager"
+                        onLoad={(e) => {
                           setScoreLoading(false);
-                          e.currentTarget.parentElement.innerHTML = `<div style="padding:20px;color:#666;font-size:13px;text-align:center"><p>악보를 불러올 수 없습니다.<br/><a href="http://www.holybible.or.kr/HYMN/HYMN_SCR/${String(selectedHymn.num).padStart(3, '0')}.jpg" target="_blank" rel="noopener noreferrer" style="color:#4a9eff">원본 이미지 보기 ↗</a></p></div>`;
-                        }
-                      }}
-                    />
+                          e.currentTarget.style.opacity = '1';
+                        }}
+                        onError={(e) => {
+                          const fallbackUrl = `https://wsrv.nl/?url=http%3A%2F%2Fwww.holybible.or.kr%2FHYMN%2FHYMN_SCR%2F${String(selectedHymn.num).padStart(3, '0')}.jpg&output=jpg&n=-1`;
+                          if (!e.currentTarget.dataset.fallbackStep) {
+                            e.currentTarget.dataset.fallbackStep = '1';
+                            e.currentTarget.src = fallbackUrl;
+                          } else {
+                            e.currentTarget.onerror = null;
+                            setScoreLoading(false);
+                            e.currentTarget.parentElement.innerHTML = `<div style="padding:20px;color:#666;font-size:13px;text-align:center"><p>악보를 불러올 수 없습니다.<br/><a href="http://www.holybible.or.kr/HYMN/HYMN_SCR/${String(selectedHymn.num).padStart(3, '0')}.jpg" target="_blank" rel="noopener noreferrer" style="color:#4a9eff">원본 이미지 보기 ↗</a></p></div>`;
+                          }
+                        }}
+                      />
+                    </div>
                   </div>
 
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '11px', marginTop: '12px', textAlign: 'center', display: scoreLoading ? 'none' : 'block' }}>
-                    💡 악보를 더 크게 보시려면 <strong>[🔍 악보 확대]</strong> 버튼을 누르세요.
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '11.5px', marginTop: '10px', textAlign: 'center', display: scoreLoading ? 'none' : 'block' }}>
+                    💡 악보를 터치하거나 <strong>[전체화면]</strong>을 누르면 화면 가득 전체 악보를 보실 수 있습니다.
                   </p>
                 </div>
               )}
@@ -1030,6 +1075,115 @@ export default function Hymns() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* 찬송가 악보 전체화면 라이트박스 */}
+      {selectedHymn && scoreFullscreen && (
+        <div
+          onClick={() => setScoreFullscreen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 2500,
+            background: '#090b10',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              padding: '10px 14px',
+              background: 'rgba(15, 23, 42, 0.95)',
+              borderBottom: '1px solid rgba(255,255,255,0.12)',
+              flexShrink: 0,
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <span style={{ color: 'var(--accent-gold)', fontWeight: 800, fontSize: '13px' }}>
+                {selectedHymn.num}장
+              </span>{' '}
+              <span style={{ color: '#fff', fontWeight: 700, fontSize: '13.5px' }}>
+                {selectedHymn.title}
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={() => setScoreZoom((z) => !z)}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                  background: scoreZoom ? 'var(--accent-gold)' : 'rgba(255,255,255,0.08)',
+                  color: scoreZoom ? '#111' : '#fff',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {scoreZoom ? '화면 맞춤' : '160% 확대'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setScoreFullscreen(false)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '5px 12px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: 'rgba(255,255,255,0.16)',
+                  color: '#fff',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Minimize2 size={13} /> 닫기
+              </button>
+            </div>
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              flex: 1,
+              overflowY: 'auto',
+              overflowX: scoreZoom ? 'auto' : 'hidden',
+              padding: '6px',
+              WebkitOverflowScrolling: 'touch',
+            }}
+          >
+            <div
+              style={{
+                background: '#fff',
+                borderRadius: '6px',
+                padding: '4px',
+                width: scoreZoom ? '160%' : '100%',
+                maxWidth: scoreZoom ? 'none' : '980px',
+                margin: '0 auto',
+              }}
+            >
+              <img
+                src={`${import.meta.env.BASE_URL}hymn-scores/hymn${String(selectedHymn.num).padStart(3, '0')}.png`}
+                alt={`통일찬송가 ${selectedHymn.num}장 전체화면 악보`}
+                style={{ width: '100%', height: 'auto', display: 'block' }}
+                onError={(e) => {
+                  if (!e.currentTarget.dataset.fallbackStep) {
+                    e.currentTarget.dataset.fallbackStep = '1';
+                    e.currentTarget.src = `https://wsrv.nl/?url=http%3A%2F%2Fwww.holybible.or.kr%2FHYMN%2FHYMN_SCR%2F${String(selectedHymn.num).padStart(3, '0')}.jpg&output=jpg&n=-1`;
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 6. 교독문 / 신앙고백 상세 모달 */}
       <AnimatePresence>
@@ -1250,6 +1404,115 @@ export default function Hymns() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* 찬송가 악보 전체화면 라이트박스 */}
+      {selectedHymn && scoreFullscreen && (
+        <div
+          onClick={() => setScoreFullscreen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 2500,
+            background: '#090b10',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              padding: '10px 14px',
+              background: 'rgba(15, 23, 42, 0.95)',
+              borderBottom: '1px solid rgba(255,255,255,0.12)',
+              flexShrink: 0,
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <span style={{ color: 'var(--accent-gold)', fontWeight: 800, fontSize: '13px' }}>
+                {selectedHymn.num}장
+              </span>{' '}
+              <span style={{ color: '#fff', fontWeight: 700, fontSize: '13.5px' }}>
+                {selectedHymn.title}
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={() => setScoreZoom((z) => !z)}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                  background: scoreZoom ? 'var(--accent-gold)' : 'rgba(255,255,255,0.08)',
+                  color: scoreZoom ? '#111' : '#fff',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {scoreZoom ? '화면 맞춤' : '160% 확대'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setScoreFullscreen(false)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '5px 12px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: 'rgba(255,255,255,0.16)',
+                  color: '#fff',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Minimize2 size={13} /> 닫기
+              </button>
+            </div>
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              flex: 1,
+              overflowY: 'auto',
+              overflowX: scoreZoom ? 'auto' : 'hidden',
+              padding: '6px',
+              WebkitOverflowScrolling: 'touch',
+            }}
+          >
+            <div
+              style={{
+                background: '#fff',
+                borderRadius: '6px',
+                padding: '4px',
+                width: scoreZoom ? '160%' : '100%',
+                maxWidth: scoreZoom ? 'none' : '980px',
+                margin: '0 auto',
+              }}
+            >
+              <img
+                src={`${import.meta.env.BASE_URL}hymn-scores/hymn${String(selectedHymn.num).padStart(3, '0')}.png`}
+                alt={`통일찬송가 ${selectedHymn.num}장 전체화면 악보`}
+                style={{ width: '100%', height: 'auto', display: 'block' }}
+                onError={(e) => {
+                  if (!e.currentTarget.dataset.fallbackStep) {
+                    e.currentTarget.dataset.fallbackStep = '1';
+                    e.currentTarget.src = `https://wsrv.nl/?url=http%3A%2F%2Fwww.holybible.or.kr%2FHYMN%2FHYMN_SCR%2F${String(selectedHymn.num).padStart(3, '0')}.jpg&output=jpg&n=-1`;
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

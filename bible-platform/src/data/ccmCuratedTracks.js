@@ -40,8 +40,10 @@ export const CCM_CURATED_TRACKS = {
             "G#m",
             "C#m"
           ],
-          "F#m",
-          "F#7/A#",
+          [
+            "F#m",
+            "F#7/A#"
+          ],
           "B",
           "E",
           "B/D#",
@@ -52,15 +54,19 @@ export const CCM_CURATED_TRACKS = {
             "G#m",
             "C#m"
           ],
-          "F#m",
-          [
-            "A/B",
-            "B"
-          ],
-          [
-            "E",
-            "A/B"
-          ]
+          {
+            "chords": [
+              { "chord": "F#m", "beats": 2 },
+              { "chord": "A/B", "beats": 1 },
+              { "chord": "B", "beats": 1 }
+            ]
+          },
+          {
+            "chords": [
+              { "chord": "E", "beats": 3 },
+              { "chord": "B7", "beats": 1 }
+            ]
+          }
         ]
       },
       {
