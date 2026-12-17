@@ -23,9 +23,10 @@ const PIANO_NOTE_SPREAD = [
   36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84,
 ];
 
-export const TRACK_KEYS = ['piano', 'guitar', 'strings', 'bass', 'pad', 'drums'];
+export const TRACK_KEYS = ['melody', 'piano', 'guitar', 'strings', 'bass', 'pad', 'drums'];
 
 export const TRACK_META = {
+  melody: { label: '멜로디', icon: '🎶', color: '#2dd4bf' },
   piano: { label: '피아노', icon: '🎹', color: '#d4af37' },
   guitar: { label: '어쿠스틱 기타', icon: '🎸', color: '#f59e0b' },
   strings: { label: '스트링', icon: '🎻', color: '#c084fc' },
@@ -78,7 +79,8 @@ class WorshipAccompanimentEngine {
 
     this.masterVolume = 85; // 0..100
     this.trackSettings = {
-      piano: { enabled: true, volume: 90 },
+      melody: { enabled: true, volume: 95 },
+      piano: { enabled: true, volume: 88 },
       guitar: { enabled: false, volume: 72 },
       strings: { enabled: false, volume: 70 },
       bass: { enabled: false, volume: 75 },
@@ -231,6 +233,9 @@ class WorshipAccompanimentEngine {
 
   getReverbMixForTrack(trackKey) {
     if (trackKey === 'drums' || trackKey === 'bass') return 0;
+    if (trackKey === 'melody') {
+      return this.style === 'meditation' ? 0.30 : 0.18;
+    }
     if (this.style === 'meditation') {
       return trackKey === 'pad' || trackKey === 'strings' ? 0.55 : 0.36;
     }
@@ -274,7 +279,19 @@ class WorshipAccompanimentEngine {
 
     const promise = (async () => {
       let inst = null;
-      if (trackKey === 'piano') {
+      if (trackKey === 'melody') {
+        inst = SplendidGrandPiano(ctx, {
+          storage,
+          destination,
+          decayTime: 0.92,
+          volume: 112,
+          notesToLoad: {
+            notes: PIANO_NOTE_SPREAD,
+            velocityRange: [30, 110],
+          },
+          onLoadProgress: onProgress,
+        });
+      } else if (trackKey === 'piano') {
         inst = SplendidGrandPiano(ctx, {
           storage,
           destination,
@@ -360,11 +377,16 @@ class WorshipAccompanimentEngine {
   async ensureRequiredTracksLoaded(onProgress) {
     const needed = TRACK_KEYS.filter((k) => this.trackSettings[k]?.enabled);
     if (needed.length === 0) needed.push('piano');
+    // 피아노와 멜로디는 동일 CacheStorage 샘플을 쓰므로, 피아노를 먼저 로드해 중복 네트워크 요청을 막음
+    if (needed.includes('piano') && needed.includes('melody') && !this.loadedTracks.has('piano')) {
+      await this.ensureInstrument('piano', onProgress);
+    }
     await Promise.all(needed.map((k) => this.ensureInstrument(k, onProgress)));
   }
 
   async preloadOfflineBundle(includeWorshipKit = false, onProgress) {
     await this.ensureInstrument('piano', onProgress);
+    await this.ensureInstrument('melody', onProgress).catch(() => null);
     if (includeWorshipKit) {
       await Promise.all(
         ['guitar', 'strings', 'bass', 'pad', 'drums'].map((k) =>

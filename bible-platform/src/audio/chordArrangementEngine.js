@@ -340,12 +340,12 @@ function buildChordMeasureEvents({
     }
   }
 
-  // 선택적 멜로디 가이드 노트가 있으면 오른손 상단에 우아하게 얹음
+  // 선택적 멜로디 가이드 노트가 있으면 melody 레이어로 얹음
   if (Array.isArray(melodyHint)) {
     melodyHint.forEach((mNote, idx) => {
       if (!mNote || typeof mNote.midi !== 'number') return;
       events.push({
-        track: 'piano',
+        track: 'melody',
         midi: mNote.midi,
         startBeat: t(mNote.offset || 0, 70 + idx),
         durationBeats: mNote.dur || 0.9,
@@ -609,7 +609,7 @@ export function buildPerformanceFromTrack(track, style = 'piano', options = {}) 
           const noteStart = barStartBeat + mNote.offset;
           const noteDur = Math.max(0.2, mNote.dur);
           const pEv = {
-            track: 'piano',
+            track: 'melody',
             midi: mNote.midi,
             startBeat: noteStart,
             durationBeats: noteDur,

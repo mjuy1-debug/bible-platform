@@ -70,7 +70,6 @@ export default function WorshipAccompanimentPanel({
   const [showCustomChordEditor, setShowCustomChordEditor] = useState(false);
   const [showLicenseInfo, setShowLicenseInfo] = useState(false);
   const [continuousPlay, setContinuousPlay] = useState(() => Boolean(loadWorshipPrefs()?.continuousPlay));
-  const [includeMelody, setIncludeMelody] = useState(() => loadWorshipPrefs()?.includeMelody !== false);
   const [cacheStats, setCacheStats] = useState({ supported: true, cachedCount: 0 });
   const [cachingAudio, setCachingAudio] = useState(false);
   const [loadProgressText, setLoadProgressText] = useState('');
@@ -158,13 +157,11 @@ export default function WorshipAccompanimentPanel({
 
   // 곡 또는 스타일 변경 시 반주 퍼포먼스 빌드 후 엔진에 적재
   const currentStyle = snap.style;
-  const hasMelodyGuide = useMemo(
-    () => Boolean(resolvedTrack?.sections?.some((s) => Array.isArray(s.melodies) && s.melodies.some(Boolean))),
-    [resolvedTrack],
-  );
+  const hasMelodyGuide = Boolean(resolvedTrack?.sections?.some((s) => Array.isArray(s.melodies) && s.melodies.some(Boolean)));
+  const melodyEnabled = snap.trackSettings?.melody?.enabled !== false;
   useEffect(() => {
     if (!resolvedTrack || resolvedTrack.needsMidiLoad) return;
-    const perf = buildPerformanceFromTrack(resolvedTrack, currentStyle, { includeMelody });
+    const perf = buildPerformanceFromTrack(resolvedTrack, currentStyle, { includeMelody: melodyEnabled });
     const prevPlaying = worshipEngine.state === 'playing';
     const isNewSong = autoPlayedKeyRef.current !== songKey;
 
@@ -178,12 +175,12 @@ export default function WorshipAccompanimentPanel({
       autoPlayedKeyRef.current = songKey;
       worshipEngine.play().catch(() => {});
     } else if (!isNewSong && prevPlaying) {
-      // 같은 곡 안에서 스타일·멜로디 옵션 변경 시 이어서 재생
+      // 같은 곡 안에서 스타일 변경 시 이어서 재생
       worshipEngine.play().catch(() => {});
     } else {
       autoPlayedKeyRef.current = songKey;
     }
-  }, [resolvedTrack, currentStyle, includeMelody, songKey, autoPlayOnLoad]);
+  }, [resolvedTrack, currentStyle, melodyEnabled, songKey, autoPlayOnLoad]);
 
   // 언마운트 시 재생 정지
   useEffect(() => {
@@ -203,7 +200,7 @@ export default function WorshipAccompanimentPanel({
         setLoadProgressText('원곡 MIDI 악보 불러오는 중...');
         activeTrack = await loadHymnMidiTrack(activeTrack);
         setLoadedMidiState({ songKey, track: activeTrack, failed: false });
-        const perf = buildPerformanceFromTrack(activeTrack, currentStyle, { includeMelody });
+        const perf = buildPerformanceFromTrack(activeTrack, currentStyle, { includeMelody: melodyEnabled });
         worshipEngine.setBpm(activeTrack.tempo || 72);
         worshipEngine.setPerformance(perf, { resetBeat: true });
       }
@@ -250,16 +247,6 @@ export default function WorshipAccompanimentPanel({
     setContinuousPlay(next);
     const prev = loadWorshipPrefs() || {};
     saveWorshipPrefs({ ...prev, continuousPlay: next });
-  };
-
-  const handleToggleMelodyGuide = () => {
-    const next = !includeMelody;
-    setIncludeMelody(next);
-    const prev = loadWorshipPrefs() || {};
-    saveWorshipPrefs({ ...prev, includeMelody: next });
-    if (showToast) {
-      showToast(next ? '🎵 피아노·스트링에 원곡 주선율(멜로디)이 함께 연주됩니다.' : '🎹 주선율을 끄고 순수 코드 반주만 연주합니다.');
-    }
   };
 
   const handleImportMidiFile = async (e) => {
@@ -710,44 +697,23 @@ export default function WorshipAccompanimentPanel({
         </div>
       </div>
 
-      {/* 피아노 기본 + 원하는 배경 악기 자유 선택 바 */}
+      {/* 멜로디 + 피아노 기본 + 원하는 배경 악기 자유 선택 바 */}
       <div style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid var(--glass-border)', borderRadius: '10px', padding: '7px 9px', marginBottom: '8px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px', gap: '6px', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 700 }}>
-            반주 악기 레이어 <span style={{ color: '#94a3b8', fontWeight: 500 }}>(피아노 기본 · 원하는 악기 추가 선택)</span>
+            반주 악기 레이어 <span style={{ color: '#94a3b8', fontWeight: 500 }}>(멜로디·피아노 기본 · 원하는 악기 추가 선택)</span>
           </span>
-          {TRACK_KEYS.some((k) => k !== 'piano' && snap.trackSettings[k]?.enabled) && (
+          {['guitar', 'strings', 'bass', 'pad', 'drums'].some((k) => snap.trackSettings[k]?.enabled) && (
             <button
               type="button"
               onClick={() => worshipEngine.applyStylePreset('piano')}
               style={{ padding: '2px 7px', borderRadius: '8px', border: '1px solid rgba(212,175,55,0.35)', background: 'rgba(212,175,55,0.1)', color: 'var(--accent-gold)', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
             >
-              피아노만 남기기
+              추가 악기 끄기
             </button>
           )}
         </div>
         <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
-          {hasMelodyGuide && (
-            <button
-              type="button"
-              onClick={handleToggleMelodyGuide}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '4px 9px',
-                borderRadius: '14px',
-                border: `1px solid ${includeMelody ? '#4ade80' : 'var(--glass-border)'}`,
-                background: includeMelody ? 'rgba(74, 222, 128, 0.18)' : 'rgba(255,255,255,0.03)',
-                color: includeMelody ? '#4ade80' : 'var(--text-secondary)',
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-              }}
-            >
-              {includeMelody ? '🎵 멜로디 포함' : '🎹 반주만'}
-            </button>
-          )}
           {TRACK_KEYS.map((key) => {
             const meta = TRACK_META[key];
             const enabled = Boolean(snap.trackSettings[key]?.enabled);
@@ -772,7 +738,7 @@ export default function WorshipAccompanimentPanel({
               >
                 <span>{meta.icon}</span>
                 <span>{meta.label}</span>
-                {key === 'piano' && <span style={{ fontSize: '0.64rem', opacity: 0.8 }}>(기본)</span>}
+                {(key === 'melody' || key === 'piano') && <span style={{ fontSize: '0.64rem', opacity: 0.8 }}>(기본)</span>}
               </button>
             );
           })}

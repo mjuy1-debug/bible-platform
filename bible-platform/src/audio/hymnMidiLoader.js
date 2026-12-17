@@ -80,7 +80,7 @@ export function buildMidiTrackStub(hymnItem, manifestEntry) {
     hasFermata: true,
     totalBeats,
     totalBars,
-    instruments: ['piano', 'strings', 'pad', 'guitar', 'bass', 'drums'],
+    instruments: ['melody', 'piano', 'strings', 'pad', 'guitar', 'bass', 'drums'],
     sections,
     needsMidiLoad: true,
     midiData: null,
@@ -117,7 +117,7 @@ export function buildCcmMidiTrackStub(songItem, manifestEntry) {
     hasFermata: false,
     totalBeats,
     totalBars,
-    instruments: ['piano', 'strings', 'pad', 'guitar', 'bass', 'drums'],
+    instruments: ['melody', 'piano', 'strings', 'pad', 'guitar', 'bass', 'drums'],
     sections,
     needsMidiLoad: true,
     midiData: null,
@@ -192,7 +192,64 @@ function buildUpperVoicing(pitches = []) {
   }).sort((a, b) => a - b);
 }
 
-// MIDI 바이너리(.mid) -> 실제 피아노 연주 + 원곡 성부 기반 5개 선택형 레이어(strings/pad/guitar/bass/drums) 생성
+// 오른손 성부(또는 단일 트랙 피아노)에서 상단 주선율(melody)과 내성 반주(piano)를 분리
+function separateLeadMelodyEvents(allNotes, rightHandNotes) {
+  const rhSource = rightHandNotes.length > 0 ? rightHandNotes : allNotes;
+  if (rhSource.length === 0) return allNotes;
+
+  // 이미 명시적인 멜로디/보컬 트랙이 있다면 그대로 유지
+  const hasExplicitMelody = allNotes.some((ev) => ev.track === 'melody');
+  if (hasExplicitMelody) {
+    return allNotes.map((ev) => ({
+      ...ev,
+      track: ev.track === 'melody' ? 'melody' : 'piano',
+    }));
+  }
+
+  const rhSet = new Set(rhSource);
+  const rhOnsets = new Map();
+  for (const ev of rhSource) {
+    const q = Math.round(ev.startBeat * 16) / 16;
+    if (!rhOnsets.has(q)) rhOnsets.set(q, []);
+    rhOnsets.get(q).push(ev);
+  }
+
+  const melodySet = new Set();
+  const sortedBeats = [...rhOnsets.keys()].sort((a, b) => a - b);
+  let activeMelEnd = -1;
+  let activeMelPitch = 0;
+
+  for (const qBeat of sortedBeats) {
+    const group = rhOnsets.get(qBeat).sort((a, b) => b.midi - a.midi || b.velocity - a.velocity);
+    const top = group[0];
+    if (!top) continue;
+
+    // 기존 주선율이 아직 울리는 도중에 훨씬 낮은 내성 경과음이 단독 진입하면 반주(piano)로 유지
+    const isInnerPassingNote =
+      group.length === 1 &&
+      top.startBeat < activeMelEnd - 0.08 &&
+      top.midi <= activeMelPitch - 3;
+
+    if (!isInnerPassingNote && top.midi >= 55) {
+      melodySet.add(top);
+      activeMelPitch = top.midi;
+      activeMelEnd = Math.max(activeMelEnd, top.startBeat + top.durationBeats);
+    }
+  }
+
+  return allNotes.map((ev) => {
+    if (rhSet.has(ev) && melodySet.has(ev)) {
+      return {
+        ...ev,
+        track: 'melody',
+        velocity: Math.max(0.38, Math.min(0.95, ev.velocity * 1.04)),
+      };
+    }
+    return { ...ev, track: 'piano' };
+  });
+}
+
+// MIDI 바이너리(.mid) -> 멜로디 + 피아노 반주 + 원곡 성부 기반 5개 선택형 레이어(strings/pad/guitar/bass/drums) 생성
 export function parseHymnMidiBufferToWorshipTrack(arrayBuffer, baseStub) {
   const midi = new Midi(arrayBuffer);
   const tempos = midi.header.tempos || [];
@@ -202,37 +259,43 @@ export function parseHymnMidiBufferToWorshipTrack(arrayBuffer, baseStub) {
   const tsStr = `${tsArr[0] || 4}/${tsArr[1] || 4}`;
   const { beatsPerBar, denominator, numerator } = parseTimeSignature(baseStub?.timeSignature || tsStr);
 
-  const pianoEvents = [];
+  const rawNotes = [];
   const rightHandEvents = [];
   let maxEndBeat = 0;
 
   midi.tracks.forEach((track, tIdx) => {
     if (!track.notes || track.notes.length === 0) return;
     if (track.channel === 9) return;
+    const trName = String(track.name || '').trim().toLowerCase();
+    const isExplicitMelTrack = /^(melody|melody lead|lead vocal|vocal|soprano)$/.test(trName);
+    const isAccompTrack = /left|accomp|chord|bass/.test(trName);
+
     track.notes.forEach((n) => {
       const startBeat = Math.max(0, Number((n.time * scaleToBeat).toFixed(4)));
       const durationBeats = Math.max(0.12, Number((n.duration * scaleToBeat).toFixed(4)));
       const endBeat = startBeat + durationBeats;
       if (endBeat > maxEndBeat) maxEndBeat = endBeat;
 
-      // 오른손(track 0) 멜로디 성부는 또렷하게, 왼손 화음은 부드럽게 밸런싱
       const baseVel = n.velocity || 0.65;
-      const tunedVel = tIdx === 0
+      const tunedVel = isExplicitMelTrack || tIdx === 0
         ? Math.max(0.32, Math.min(0.92, baseVel * 0.96))
         : Math.max(0.26, Math.min(0.84, baseVel * 0.88));
 
       const ev = {
-        track: 'piano',
+        track: isExplicitMelTrack ? 'melody' : 'piano',
         midi: n.midi,
         startBeat,
         durationBeats,
         velocity: tunedVel,
       };
-      pianoEvents.push(ev);
-      if (tIdx === 0) rightHandEvents.push(ev);
+      rawNotes.push(ev);
+      if (isExplicitMelTrack || (!isAccompTrack && tIdx === 0)) {
+        rightHandEvents.push(ev);
+      }
     });
   });
 
+  const pianoEvents = separateLeadMelodyEvents(rawNotes, rightHandEvents);
   pianoEvents.sort((a, b) => a.startBeat - b.startBeat || a.midi - b.midi);
 
   const totalBeats = Math.max(baseStub?.totalBeats || 0, maxEndBeat || 16);
@@ -417,7 +480,7 @@ export function parseHymnMidiBufferToWorshipTrack(arrayBuffer, baseStub) {
     totalBeats,
     totalBars,
     sections,
-    instruments: ['piano', 'strings', 'pad', 'guitar', 'bass', 'drums'],
+    instruments: ['melody', 'piano', 'strings', 'pad', 'guitar', 'bass', 'drums'],
     midiData,
   };
 }
