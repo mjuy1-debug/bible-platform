@@ -21,6 +21,12 @@ export function getHymnMidiUrl(hymnNum) {
   return `${base}hymn-midi/hymn${pad}.mid`;
 }
 
+export function getCcmMidiUrl(ccmCode) {
+  const cleanCode = String(ccmCode || '').trim();
+  const base = getBaseUrl().replace(/\/?$/, '/');
+  return `${base}ccm-midi/ccm_${cleanCode}.mid`;
+}
+
 export function getHymnScoreImageUrl(hymnNum) {
   const pad = String(Number(hymnNum) || 1).padStart(3, '0');
   const base = getBaseUrl().replace(/\/?$/, '/');
@@ -72,6 +78,43 @@ export function buildMidiTrackStub(hymnItem, manifestEntry) {
     tempo: Number(manifestEntry?.t) || 84,
     timeSignature: manifestEntry?.ts || '4/4',
     hasFermata: true,
+    totalBeats,
+    totalBars,
+    instruments: ['piano', 'strings', 'pad', 'guitar', 'bass', 'drums'],
+    sections,
+    needsMidiLoad: true,
+    midiData: null,
+  };
+}
+
+export function buildCcmMidiTrackStub(songItem, manifestEntry) {
+  const code = String(songItem?.code || manifestEntry?.c || '').trim();
+  const tsInfo = parseTimeSignature(manifestEntry?.ts || '4/4');
+  const totalBeats = Number(manifestEntry?.b) || 128;
+  const totalBars = Math.max(1, Math.ceil(totalBeats / Math.max(1, tsInfo.beatsPerBar)));
+  const sections = [
+    {
+      id: 'all',
+      label: '전곡 연주',
+      kind: 'verse',
+      lyricIndex: 0,
+      startBar: 1,
+      endBar: totalBars,
+      startBeat: 0,
+      endBeat: totalBeats,
+    },
+  ];
+
+  return {
+    songKey: `ccm:${code}`,
+    ccmCode: code,
+    title: songItem?.title || `복음성가 ${code}`,
+    sourceType: 'ccm_midi',
+    midiUrl: getCcmMidiUrl(code),
+    originalKey: manifestEntry?.k || 'E',
+    tempo: Number(manifestEntry?.t) || 72,
+    timeSignature: manifestEntry?.ts || '4/4',
+    hasFermata: false,
     totalBeats,
     totalBars,
     instruments: ['piano', 'strings', 'pad', 'guitar', 'bass', 'drums'],

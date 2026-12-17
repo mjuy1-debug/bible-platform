@@ -487,7 +487,7 @@ function BibleTab() {
 function HymnsTab() {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
-  const [viewMode, setViewMode] = useState('lyrics'); // 'lyrics' or 'score'
+  const [viewMode, setViewMode] = useState('score'); // 'lyrics' or 'score'
   const [fontSize, setFontSize] = useState(14);
   const [scoreZoom, setScoreZoom] = useState(false);
   const [scoreLoading, setScoreLoading] = useState(false);
@@ -676,7 +676,7 @@ function HymnsTab() {
         {results.map(h => (
           <button
             key={h.num}
-            onClick={() => { setSelected(h); setViewMode('lyrics'); }}
+            onClick={() => { setSelected(h); setViewMode('score'); setScoreZoom(false); setScoreLoading(true); }}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -717,7 +717,7 @@ function HymnsTab() {
 /* ─── 주보 탭 인라인 예배 순서 뷰어 (영상 시청 유지 + 하단 바로 보기) ─── */
 function InlineWorshipViewer({ target, nextTarget, onBack, onSelectTarget }) {
   const [fontSize, setFontSize] = useState(14);
-  const [hymnMode, setHymnMode] = useState('lyrics'); // 'lyrics' | 'score'
+  const [hymnMode, setHymnMode] = useState('score'); // 'lyrics' | 'score'
   const [scoreZoom, setScoreZoom] = useState(false);
   const [scoreLoading, setScoreLoading] = useState(false);
   const [activeCcmIdx, setActiveCcmIdx] = useState(target?.initialCcmIdx || 0);

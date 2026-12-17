@@ -459,7 +459,7 @@ export function buildPerformanceFromTrack(track, style = 'piano', options = {}) 
 
   // 1) 직접 제작/불러온 MIDI 노트가 있는 경우 (모든 트랙 유지, 재생 시 활성 트랙만 출력)
   if (Array.isArray(track?.midiData) && track.midiData.length > 0) {
-    const isHymnMidi = track.sourceType === 'hymn_midi';
+    const isHymnMidi = track.sourceType === 'hymn_midi' || track.sourceType === 'ccm_midi';
     const rawEvents = track.midiData.map((ev) => {
       const tr = ev.track || 'piano';
       let vel = ev.velocity || 0.72;

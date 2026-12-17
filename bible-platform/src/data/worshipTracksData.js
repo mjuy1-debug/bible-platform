@@ -3,8 +3,9 @@
 import { HYMN_SATB_SCORES } from './hymnSatbData.js';
 import { HYMN_MIDI_MANIFEST } from './hymnMidiManifest.js';
 import { CCM_CURATED_TRACKS } from './ccmCuratedTracks.js';
+import { CCM_MIDI_MANIFEST } from './ccmMidiManifest.js';
 import { CCM_SECTION_MELODIES } from './ccmMelodiesData.js';
-import { buildMidiTrackStub } from '../audio/hymnMidiLoader.js';
+import { buildCcmMidiTrackStub, buildMidiTrackStub } from '../audio/hymnMidiLoader.js';
 
 function expandHymnSections({
   introBars,
@@ -1104,6 +1105,10 @@ export function hasCuratedCcmTrack(ccmCode) {
   return Boolean(CCM_WORSHIP_TRACKS[String(ccmCode || '')]);
 }
 
+export function hasMidiCcmTrack(ccmCode) {
+  return Boolean(CCM_MIDI_MANIFEST[String(ccmCode || '')]);
+}
+
 export function hasMelodyCcmTrack(ccmCode) {
   return Boolean(CCM_SECTION_MELODIES[String(ccmCode || '')]);
 }
@@ -1156,13 +1161,17 @@ export function resolveHymnWorshipTrack(hymn, customOfflineTrack = null, options
   });
 }
 
-export function resolveCcmWorshipTrack(song, customOfflineTrack = null) {
+export function resolveCcmWorshipTrack(song, customOfflineTrack = null, options = {}) {
   if (!song) return null;
   if (customOfflineTrack) {
     return {
       ...customOfflineTrack,
       sourceType: customOfflineTrack.sourceType || 'user_midi',
     };
+  }
+  const ccmMidiEntry = !options.skipManifestMidi ? CCM_MIDI_MANIFEST[String(song.code || '')] : null;
+  if (ccmMidiEntry) {
+    return buildCcmMidiTrackStub(song, ccmMidiEntry);
   }
   const exact = CCM_WORSHIP_TRACKS[song.code];
   if (exact) {

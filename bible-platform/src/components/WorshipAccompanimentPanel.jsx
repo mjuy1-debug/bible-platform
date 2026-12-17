@@ -85,12 +85,12 @@ export default function WorshipAccompanimentPanel({
   const baseResolvedTrack = useMemo(() => {
     return kind === 'hymn'
       ? resolveHymnWorshipTrack(songItem, customOfflineTrack, { skipManifestMidi: midiFailedForSong })
-      : resolveCcmWorshipTrack(songItem, customOfflineTrack);
+      : resolveCcmWorshipTrack(songItem, customOfflineTrack, { skipManifestMidi: midiFailedForSong });
   }, [kind, songItem, customOfflineTrack, midiFailedForSong]);
 
   const resolvedTrack = useMemo(() => {
     if (
-      baseResolvedTrack?.sourceType === 'hymn_midi' &&
+      (baseResolvedTrack?.sourceType === 'hymn_midi' || baseResolvedTrack?.sourceType === 'ccm_midi') &&
       loadedMidiState.songKey === songKey &&
       loadedMidiState.track
     ) {
@@ -385,6 +385,8 @@ export default function WorshipAccompanimentPanel({
       ? { text: '🎼 내 코드 반주', bg: 'rgba(56,189,248,0.2)', color: '#7dd3fc' }
       : resolvedTrack?.sourceType === 'hymn_midi'
       ? { text: '🎼 전곡 원곡 MIDI', bg: 'rgba(74,222,128,0.2)', color: '#4ade80' }
+      : resolvedTrack?.sourceType === 'ccm_midi'
+      ? { text: '🎼 원곡 피아노 MIDI', bg: 'rgba(74,222,128,0.2)', color: '#4ade80' }
       : resolvedTrack?.sourceType === 'satb_score'
       ? { text: '🎼 4성부 원곡 반주', bg: 'rgba(74,222,128,0.2)', color: '#4ade80' }
       : resolvedTrack?.sourceType === 'curated'

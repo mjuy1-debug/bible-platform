@@ -21,7 +21,7 @@ import {
 } from '../data/ccmMediaData';
 import CcmHybridPlayer from '../components/CcmHybridPlayer';
 import WorshipAccompanimentPanel from '../components/WorshipAccompanimentPanel';
-import { hasCuratedCcmTrack, hasMelodyCcmTrack } from '../data/worshipTracksData';
+import { hasCuratedCcmTrack, hasMidiCcmTrack } from '../data/worshipTracksData';
 
 const KOREAN_INITIALS = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 const INITIAL_GROUPS = [
@@ -475,10 +475,10 @@ export default function GospelSongs() {
                     </div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       🎼 악보{song.hasLyrics ? ' · 📝 가사' : ''}
-                      {hasMelodyCcmTrack(song.code) ? (
-                        <span style={{ color: '#c4b5fd', fontWeight: 700 }}> · 🎼 멜로디+코드</span>
+                      {hasMidiCcmTrack(song.code) ? (
+                        <span style={{ color: '#4ade80', fontWeight: 700 }}> · 🎼 원곡MIDI반주</span>
                       ) : hasCuratedCcmTrack(song.code) ? (
-                        <span style={{ color: '#4ade80', fontWeight: 700 }}> · 🎹 원곡코드반주</span>
+                        <span style={{ color: '#38bdf8', fontWeight: 700 }}> · 🎹 원곡코드반주</span>
                       ) : ''}
                       {song.hasAudio ? <span style={{ color: '#6ee7b7', fontWeight: 700 }}> · 🔊 자체음원 {song.audioTracks.length}</span> : ''}
                       {song.youtubeTracks.length > 0 ? <span style={{ color: '#f9a8d4' }}> · 🎧 찬양 {song.youtubeTracks.length}곡</span> : ''}

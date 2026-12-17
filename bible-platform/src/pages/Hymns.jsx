@@ -71,7 +71,7 @@ export default function Hymns() {
   const [selectedCategory, setSelectedCategory] = useState('전체');
   const [selectedHymn, setSelectedHymn] = useState(() => resolveInitialNavigation(location.state).selectedHymn);
   const [selectedWorshipText, setSelectedWorshipText] = useState(() => resolveInitialNavigation(location.state).selectedWorshipText); // { kind: 'creed' | 'reading', data }
-  const [viewMode, setViewMode] = useState('lyrics'); // 'lyrics' (가사) or 'score' (악보)
+  const [viewMode, setViewMode] = useState('score'); // 'lyrics' (가사) or 'score' (악보) - 기본 악보 보기
   const [fontSize, setFontSize] = useState(18); // 기본 18px (어르신 가독성)
   const [scoreZoom, setScoreZoom] = useState(false);
   const [scoreFullscreen, setScoreFullscreen] = useState(false);
@@ -103,9 +103,10 @@ export default function Hymns() {
           : null
       );
       if (next.selectedHymn) {
-        setViewMode('lyrics');
+        setViewMode('score');
         setScoreZoom(false);
-        setScoreLoading(false);
+        setScoreFullscreen(false);
+        setScoreLoading(true);
       }
     }
   }
@@ -121,6 +122,7 @@ export default function Hymns() {
   const handleCloseHymnModal = () => {
     setShowAccompaniment(false);
     setAutoPlayAccompaniment(false);
+    setScoreFullscreen(false);
     setAccompStatus(null);
     if (bulletinContext) {
       handleReturnToBulletin();
@@ -501,9 +503,10 @@ export default function Hymns() {
               whileHover={{ scale: 1.01 }}
               onClick={() => {
                 setSelectedHymn(hymn);
-                setViewMode('lyrics');
+                setViewMode('score');
                 setScoreZoom(false);
-                setScoreLoading(false);
+                setScoreFullscreen(false);
+                setScoreLoading(true);
               }}
               style={{
                 background: 'var(--glass-bg)',
