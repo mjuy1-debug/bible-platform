@@ -95,6 +95,8 @@ class WorshipAccompanimentEngine {
     this.nextEventIndex = 0;
     this.timerId = null;
     this.listeners = new Set();
+    this.lastTickEmitMs = 0;
+    this.lastTickStateKey = '';
   }
 
   reanchorClock(beat = this.currentBeat, leadInSec = 0) {
@@ -283,7 +285,7 @@ class WorshipAccompanimentEngine {
         inst = SplendidGrandPiano(ctx, {
           storage,
           destination,
-          decayTime: 0.92,
+          decayTime: 1.28,
           volume: 112,
           notesToLoad: {
             notes: PIANO_NOTE_SPREAD,
@@ -295,7 +297,7 @@ class WorshipAccompanimentEngine {
         inst = SplendidGrandPiano(ctx, {
           storage,
           destination,
-          decayTime: 0.85,
+          decayTime: 1.45,
           volume: 105,
           notesToLoad: {
             notes: PIANO_NOTE_SPREAD,
@@ -449,6 +451,8 @@ class WorshipAccompanimentEngine {
     if (this.currentBeat >= (this.performance.totalBeats || 0)) {
       this.currentBeat = 0;
     }
+    this.lastTickEmitMs = 0;
+    this.lastTickStateKey = '';
     this.syncEventCursorToBeat(this.currentBeat);
     this.reanchorClock(this.currentBeat, 0.06);
     this.state = 'playing';
@@ -660,7 +664,7 @@ class WorshipAccompanimentEngine {
     }
 
     const totalBeats = this.performance.totalBeats || 0;
-    const lookaheadSec = 0.14;
+    const lookaheadSec = 0.26;
     const scheduleHorizonSec = Math.max(ctxNow, this.anchorAudioTime) + lookaheadSec;
     const windowEndBeat =
       this.anchorBeat + Math.max(0, scheduleHorizonSec - this.anchorAudioTime) * beatsPerSec;
@@ -673,7 +677,7 @@ class WorshipAccompanimentEngine {
       this.nextEventIndex += 1;
 
       const rawAudioTime = this.anchorAudioTime + (ev.startBeat - this.anchorBeat) / beatsPerSec;
-      if (rawAudioTime < ctxNow - 0.05) continue;
+      if (rawAudioTime < ctxNow - 0.12) continue;
 
       const trackCfg = this.trackSettings[ev.track];
       if (!trackCfg || !trackCfg.enabled) continue;
@@ -723,7 +727,16 @@ class WorshipAccompanimentEngine {
       return;
     }
 
-    this.emit('tick');
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const curSec = Math.floor(this.currentBeat / beatsPerSec);
+    const beatsPerBar = this.performance?.beatsPerBar || 4;
+    const curBar = Math.floor(this.currentBeat / beatsPerBar);
+    const tickKey = `${curSec}|${curBar}`;
+    if (tickKey !== this.lastTickStateKey || nowMs - this.lastTickEmitMs >= 160) {
+      this.lastTickStateKey = tickKey;
+      this.lastTickEmitMs = nowMs;
+      this.emit('tick');
+    }
   }
 }
 
