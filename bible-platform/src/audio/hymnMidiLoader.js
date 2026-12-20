@@ -21,10 +21,11 @@ export function getHymnMidiUrl(hymnNum) {
   return `${base}hymn-midi/hymn${pad}.mid`;
 }
 
-export function getCcmMidiUrl(ccmCode) {
+export function getCcmMidiUrl(ccmCode, version = '') {
   const cleanCode = String(ccmCode || '').trim();
   const base = getBaseUrl().replace(/\/?$/, '/');
-  return `${base}ccm-midi/ccm_${cleanCode}.mid`;
+  const q = version ? `?v=${encodeURIComponent(String(version))}` : '';
+  return `${base}ccm-midi/ccm_${cleanCode}.mid${q}`;
 }
 
 export function getHymnScoreImageUrl(hymnNum) {
@@ -110,7 +111,7 @@ export function buildCcmMidiTrackStub(songItem, manifestEntry) {
     ccmCode: code,
     title: songItem?.title || `복음성가 ${code}`,
     sourceType: 'ccm_midi',
-    midiUrl: getCcmMidiUrl(code),
+    midiUrl: getCcmMidiUrl(code, manifestEntry?.v || ''),
     originalKey: manifestEntry?.k || 'E',
     tempo: Number(manifestEntry?.t) || 72,
     timeSignature: manifestEntry?.ts || '4/4',
