@@ -6,6 +6,7 @@ export const GITHUB_OWNER = 'mjuy1-debug';
 export const GITHUB_REPO = 'bible-platform';
 export const GITHUB_PDF_FOLDER = 'bible-platform/public/pdfs';
 export const GITHUB_GALLERY_FOLDER = 'bible-platform/public/gallery';
+export const GITHUB_BULLETIN_FOLDER = 'bible-platform/public/bulletins';
 
 // 1. GitHub 토큰 가져오기 (localStorage 우선, 없으면 Firestore 전역 설정 확인)
 export const getGitHubToken = async () => {
@@ -219,5 +220,53 @@ export const uploadGalleryPhotosToGitHub = async (files = [], { albumTitle = '',
     ok: true,
     urls,
     count: urls.length,
+  };
+};
+
+// 5. GitHub Contents API로 스마트주보 소식 이미지 업로드 ($0 비용 / 즉시 노출)
+export const uploadBulletinImageToGitHub = async (file, { title = '', explicitToken = '' } = {}) => {
+  const token = explicitToken || await getGitHubToken();
+  if (!token) {
+    throw new Error('NO_GITHUB_TOKEN');
+  }
+  if (!file) {
+    throw new Error('업로드할 이미지 파일이 없습니다.');
+  }
+
+  const arrayBuffer = await file.arrayBuffer();
+  const base64Content = arrayBufferToBase64(arrayBuffer);
+
+  const safeFileName = `news_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.jpg`;
+  const apiPath = `${GITHUB_BULLETIN_FOLDER}/${safeFileName}`;
+  const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${apiPath}`;
+  const commitMessage = `docs(bulletin): 스마트주보 소식 이미지 업로드 (${String(title || safeFileName).slice(0, 40)})`;
+
+  const response = await fetch(apiUrl, {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github.v3+json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      message: commitMessage,
+      content: base64Content,
+      branch: 'main'
+    })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    if (response.status === 401 || response.status === 403) {
+      throw new Error('GITHUB_TOKEN_INVALID');
+    }
+    throw new Error(errorData?.message || `GitHub 이미지 업로드 실패 (HTTP ${response.status})`);
+  }
+
+  // raw.githubusercontent.com 주소 반환 (배포 대기 없이 즉시 표시)
+  return {
+    ok: true,
+    fileName: safeFileName,
+    url: `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/main/${apiPath}`,
   };
 };

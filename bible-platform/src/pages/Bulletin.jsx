@@ -2,9 +2,9 @@ import React, { useState, useEffect, useContext, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { Music, FileImage, Upload, Calendar, ZoomIn, ZoomOut, X, ChevronLeft, Edit, Plus, Trash2, Save, FileText, Image as ImageIcon, ExternalLink } from 'lucide-react';
-import { db, storage } from '../services/firebase';
+import { db } from '../services/firebase';
 import { collection, addDoc, onSnapshot, orderBy, query, serverTimestamp, deleteDoc, doc, updateDoc, setDoc } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { uploadBulletinImageToGitHub } from '../services/githubUploadService';
 import { UserContext } from '../context/UserContext';
 import { BIBLE_BOOKS } from '../data/bibleData';
 import { TONGL_HYMNS } from '../data/hymnsData';
@@ -89,6 +89,46 @@ const DEFAULT_AFTERNOON_ORDER = [
   { type: "※ 축도", content: "", leader: "김석주 목사" }
 ];
 
+// 모바일 대용량 사진 업로드 최적화용 브라우저 내 리사이징 압축
+async function compressImageFile(file, maxDim = 1440, quality = 0.85) {
+  return new Promise((resolve) => {
+    try {
+      const img = new Image();
+      const objUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => resolve(blob || file),
+          'image/jpeg',
+          quality
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve(file);
+      };
+      img.src = objUrl;
+    } catch {
+      resolve(file);
+    }
+  });
+}
+
 export default function Bulletin() {
   const { currentUser, isAdmin, showToast } = useContext(UserContext);
   const navigate = useNavigate();
@@ -113,7 +153,8 @@ export default function Bulletin() {
   const [worshipOrder, setWorshipOrder] = useState([...DEFAULT_WORSHIP_ORDER]);
   const [news, setNews] = useState([...DEFAULT_NEWS]);
   const [newsSubtitle, setNewsSubtitle] = useState(''); // 교회 소식 부제목/공지 문구
-  const [newsImageFile, setNewsImageFile] = useState(null); // 교회 소식 이미지
+  const [newsImageFile, setNewsImageFile] = useState(null); // 교회 소식 이미지 (새로 첨부한 파일)
+  const [editingNewsImageUrl, setEditingNewsImageUrl] = useState(null); // 수정 시 기존 첨부 이미지 URL 유지
   const [includeAfternoon, setIncludeAfternoon] = useState(false); // 오후 예배 포함 여부
   const [afternoonOrder, setAfternoonOrder] = useState([...DEFAULT_AFTERNOON_ORDER]); // 주일 오후 예배 순서
   const [prepSongs, setPrepSongs] = useState([]); // 예배 전 준비찬양 리스트 [{ title, lyrics }]
@@ -286,9 +327,9 @@ export default function Bulletin() {
       let newsImageUrl = null;
       
       if (newsImageFile) {
-        const storageRef = ref(storage, `bulletins/news_${Date.now()}_${newsImageFile.name}`);
-        await uploadBytes(storageRef, newsImageFile);
-        newsImageUrl = await getDownloadURL(storageRef);
+        const compressed = await compressImageFile(newsImageFile, 1440, 0.85);
+        const uploadRes = await uploadBulletinImageToGitHub(compressed, { title });
+        newsImageUrl = uploadRes.url;
       }
 
       const cleanedPrep = sanitizePrepSongs(prepSongs);
@@ -317,11 +358,16 @@ export default function Bulletin() {
       setIncludeAfternoon(false);
       setAfternoonOrder([...DEFAULT_AFTERNOON_ORDER]);
       setNewsImageFile(null);
+      setEditingNewsImageUrl(null);
       setIsUploadMode(false);
       if (showToast) showToast('스마트 주보가 발행되었습니다.');
     } catch (error) {
       console.error(error);
-      if (showToast) showToast('발행 실패');
+      if (error?.message === 'NO_GITHUB_TOKEN' || error?.message === 'GITHUB_TOKEN_INVALID') {
+        if (showToast) showToast('이미지 업로드용 GitHub 토큰 설정이 필요하거나 만료되었습니다. 갤러리/설교에서 토큰을 먼저 확인해주세요.');
+      } else if (showToast) {
+        showToast(`발행 실패: ${error?.message || '알 수 없는 오류'}`);
+      }
     } finally {
       setIsUploading(false);
     }
@@ -332,11 +378,11 @@ export default function Bulletin() {
     if (!editingBulletin) return;
     setIsUploading(true);
     try {
-      let newsImageUrl = editingBulletin.newsImageUrl || null;
+      let newsImageUrl = editingNewsImageUrl || null;
       if (newsImageFile) {
-        const storageRef = ref(storage, `bulletins/news_${Date.now()}_${newsImageFile.name}`);
-        await uploadBytes(storageRef, newsImageFile);
-        newsImageUrl = await getDownloadURL(storageRef);
+        const compressed = await compressImageFile(newsImageFile, 1440, 0.85);
+        const uploadRes = await uploadBulletinImageToGitHub(compressed, { title });
+        newsImageUrl = uploadRes.url;
       }
       const cleanedPrep = sanitizePrepSongs(prepSongs);
       await persistCustomCcmLyrics(cleanedPrep);
@@ -353,12 +399,18 @@ export default function Bulletin() {
         afternoonOrder: includeAfternoon ? afternoonOrder.filter(w => w.type || w.content || w.leader) : [],
       });
       setEditingBulletin(null);
+      setEditingNewsImageUrl(null);
+      setNewsImageFile(null);
       setPrepSongs([]);
       setIsUploadMode(false);
       if (showToast) showToast('주보가 수정되었습니다.');
     } catch (err) {
       console.error(err);
-      if (showToast) showToast('수정 실패');
+      if (err?.message === 'NO_GITHUB_TOKEN' || err?.message === 'GITHUB_TOKEN_INVALID') {
+        if (showToast) showToast('이미지 업로드용 GitHub 토큰 설정이 필요하거나 만료되었습니다. 갤러리/설교에서 토큰을 먼저 확인해주세요.');
+      } else if (showToast) {
+        showToast(`수정 실패: ${err?.message || '알 수 없는 오류'}`);
+      }
     } finally {
       setIsUploading(false);
     }
@@ -408,6 +460,7 @@ export default function Bulletin() {
     setIncludeAfternoon(bulletin.includeAfternoon || false);
     setAfternoonOrder(bulletin.afternoonOrder?.length ? bulletin.afternoonOrder : [...DEFAULT_AFTERNOON_ORDER]);
     setNewsImageFile(null);
+    setEditingNewsImageUrl(bulletin.newsImageUrl || null);
     setIsUploadMode(true);
   };
 
@@ -944,10 +997,19 @@ export default function Bulletin() {
                   <input type="file" accept="image/*" onChange={(e) => setNewsImageFile(e.target.files[0])} style={{ display: 'none' }} />
                 </label>
               </div>
-              {newsImageFile && (
-                <div style={{ marginTop: '12px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-                  첨부된 이미지: {newsImageFile.name} 
-                  <button type="button" onClick={() => setNewsImageFile(null)} style={{ marginLeft: '8px', background: 'none', border: 'none', color: '#ff4d4f', cursor: 'pointer', textDecoration: 'underline' }}>삭제</button>
+              {(newsImageFile || editingNewsImageUrl) && (
+                <div style={{ marginTop: '12px', fontSize: '13px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span>{newsImageFile ? `첨부된 이미지: ${newsImageFile.name}` : '기존 첨부 이미지 유지 중'}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (newsImageFile) setNewsImageFile(null);
+                      else setEditingNewsImageUrl(null);
+                    }}
+                    style={{ background: 'none', border: 'none', color: '#ff4d4f', cursor: 'pointer', textDecoration: 'underline' }}
+                  >
+                    삭제
+                  </button>
                 </div>
               )}
             </div>
