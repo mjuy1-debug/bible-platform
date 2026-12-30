@@ -39,6 +39,24 @@ export function parseDateSafe(dateVal, fallbackText = '') {
   return isNaN(parsed) ? 0 : parsed;
 }
 
+// Firestore에만 등록된 설교에도 자동 연결할 기본 내장 팟캐스트 매핑 (정규화 제목 기준)
+const BUILTIN_PODCASTS_BY_TITLE = {
+  '새하늘과새땅': {
+    podcastUrl: '/podcasts/new_heaven_new_earth.m4a',
+    podcastTitle: 'AI 말씀 팟캐스트 · 새하늘과 새땅 (NotebookLM)',
+  },
+};
+
+function attachBuiltinPodcast(sermon) {
+  if (!sermon || sermon.podcastUrl) return sermon;
+  const key = String(sermon.title || '').replace(/[\s\-_✦🎤✝️]/g, '').toLowerCase();
+  const matched = BUILTIN_PODCASTS_BY_TITLE[key];
+  if (matched) {
+    return { ...sermon, ...matched };
+  }
+  return sermon;
+}
+
 // 설교 데이터 정규화 (공백 무관 완벽 매칭 및 잘못 등록된 날짜 자동 보정)
 export function normalizeSermon(s) {
   if (!s) return s;
@@ -197,7 +215,7 @@ export default function Sermons() {
         }
       });
 
-      const mergedList = Array.from(uniqueTitleMap.values());
+      const mergedList = Array.from(uniqueTitleMap.values()).map(attachBuiltinPodcast);
       mergedList.sort((a, b) => parseDateSafe(b.date, b.summary) - parseDateSafe(a.date, a.summary));
       setSermons(mergedList);
     }, (err) => {
