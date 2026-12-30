@@ -9,7 +9,7 @@ import { collection, doc, setDoc, addDoc, onSnapshot, query, orderBy, serverTime
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { generateSermonQuiz, getGeminiApiKey, saveGeminiApiKey, getAvailableGenerateModels, sanitizeGeminiKey } from '../services/aiQuizService';
 import { sanitizeQuiz, stripAuditMetaForSave } from '../utils/quizSanitizer';
-import { uploadPdfToGitHub, getGitHubToken, saveGitHubToken } from '../services/githubUploadService';
+import { uploadPdfToGitHub, uploadPodcastToGitHub, getGitHubToken, saveGitHubToken } from '../services/githubUploadService';
 import SermonNotesPanel from '../components/SermonNotesPanel';
 import SermonPodcastPlayer from '../components/SermonPodcastPlayer';
 import YouTubeSyncPlayer from '../components/YouTubeSyncPlayer';
@@ -128,6 +128,9 @@ export default function Sermons() {
   const [editSermon, setEditSermon] = useState(null);
   const [newEvent, setNewEvent] = useState({ title: '', date: '', preacher: '', scripture: '', videoUrl: '', summary: '', file: '', fileName: '', externalLink: '', podcastUrl: '', podcastTitle: '' });
   const [selectedPdfFile, setSelectedPdfFile] = useState(null);
+  const [selectedPodcastFile, setSelectedPodcastFile] = useState(null);
+  const [isPodcastUploading, setIsPodcastUploading] = useState(false);
+  const [podcastUploadStatus, setPodcastUploadStatus] = useState('');
   const [isPdfUploading, setIsPdfUploading] = useState(false);
   const [pdfUploadStatus, setPdfUploadStatus] = useState('');
   const [selectedRawBase64, setSelectedRawBase64] = useState(null);
@@ -386,6 +389,8 @@ export default function Sermons() {
 
   const handleRemoveFile = () => {
     setSelectedPdfFile(null);
+    setSelectedPodcastFile(null);
+    setPodcastUploadStatus('');
     setSelectedRawBase64(null);
     setNewEvent(prev => ({ ...prev, file: '', fileName: '' }));
   };
@@ -429,6 +434,63 @@ export default function Sermons() {
       setGitHubUploadStatus(`❌ 깃허브 업로드 실패 (${err.message})`);
     } finally {
       setIsGitHubUploading(false);
+    }
+  };
+
+  // ── AI 팟캐스트 오디오 파일(m4a/mp3 등) 선택·제거·GitHub 자동 업로드 ──
+  const handlePodcastFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSelectedPodcastFile(file);
+    setPodcastUploadStatus('');
+  };
+
+  const handleRemovePodcastFile = () => {
+    setSelectedPodcastFile(null);
+    setPodcastUploadStatus('');
+    setNewEvent(prev => ({ ...prev, podcastUrl: '', podcastTitle: '' }));
+  };
+
+  const handleUploadPodcastToGitHub = async () => {
+    if (!selectedPodcastFile) {
+      alert('먼저 첨부할 오디오 파일(m4a/mp3)을 선택해주세요.');
+      return;
+    }
+
+    const token = await getGitHubToken();
+    if (!token) {
+      setGithubTokenInput('');
+      setShowGitHubTokenModal(true);
+      return;
+    }
+
+    setIsPodcastUploading(true);
+    setPodcastUploadStatus('깃허브(GitHub) 저장소로 팟캐스트 오디오 전송 및 자동 커밋 중...');
+
+    try {
+      const result = await uploadPodcastToGitHub(selectedPodcastFile, {
+        title: newEvent.title || selectedPodcastFile.name,
+        explicitToken: token,
+      });
+      if (result.ok) {
+        setNewEvent(prev => ({
+          ...prev,
+          podcastUrl: result.url,
+        }));
+        setPodcastUploadStatus(`✅ 깃허브 업로드 완료! (저장 후 즉시 재생 가능)`);
+        if (showToast) showToast('🎉 GitHub 저장소에 팟캐스트 오디오가 업로드되었습니다!');
+      }
+    } catch (err) {
+      console.error('GitHub 팟캐스트 업로드 실패:', err);
+      if (err.message === 'GITHUB_TOKEN_INVALID' || err.message === 'NO_GITHUB_TOKEN') {
+        alert('GitHub 토큰이 등록되지 않았거나 권한이 없습니다. GitHub Personal Access Token을 설정해주세요.');
+        setShowGitHubTokenModal(true);
+      } else {
+        alert('GitHub 오디오 업로드 중 오류가 발생했습니다: ' + err.message);
+      }
+      setPodcastUploadStatus(`❌ 깃허브 업로드 실패 (${err.message})`);
+    } finally {
+      setIsPodcastUploading(false);
     }
   };
 
@@ -753,6 +815,8 @@ export default function Sermons() {
 
     setNewEvent({ title: '', date: '', preacher: '', scripture: '', videoUrl: '', summary: '', file: '', fileName: '', externalLink: '', podcastUrl: '', podcastTitle: '' });
     setSelectedPdfFile(null);
+    setSelectedPodcastFile(null);
+    setPodcastUploadStatus('');
     setSelectedRawBase64(null);
     setEditSermon(null);
     setQuizDraft(null);
@@ -808,6 +872,8 @@ export default function Sermons() {
     e.stopPropagation();
     setEditSermon(sermon);
     setSelectedPdfFile(null);
+    setSelectedPodcastFile(null);
+    setPodcastUploadStatus('');
     setSelectedRawBase64(null);
     setQuizDraft(null);
     setIsQuizExpanded(false);
@@ -960,18 +1026,92 @@ export default function Sermons() {
                   <input type="text" placeholder="https://..." value={newEvent.externalLink || ''} onChange={e => setNewEvent({...newEvent, externalLink: e.target.value})} className="input-field" style={{ width: '100%' }} />
                 </div>
 
-                {/* ── AI 팟캐스트 (NotebookLM / MP3) 링크 등록 ── */}
-                <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'rgba(147,51,234,0.08)', padding: '0.95rem', borderRadius: '10px', border: '1px solid rgba(192,132,252,0.35)' }}>
-                  <label style={{ fontSize: '0.82rem', color: '#e9d5ff', fontWeight: 700, display: 'block' }}>
-                    🎧 AI 말씀 팟캐스트 (NotebookLM 공유 링크 또는 MP3 주소 · 선택)
-                  </label>
+                {/* ── AI 팟캐스트 (NotebookLM / MP3 / M4A) 파일 첨부 및 링크 등록 ── */}
+                <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '0.7rem', background: 'rgba(147,51,234,0.08)', padding: '1.1rem', borderRadius: '10px', border: '1px solid rgba(192,132,252,0.38)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <label style={{ fontSize: '0.85rem', color: '#e9d5ff', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      🎧 AI 말씀 팟캐스트 첨부 (NotebookLM m4a/mp3 · 선택 사항)
+                    </label>
+                    {(selectedPodcastFile || newEvent.podcastUrl) && (
+                      <button type="button" onClick={handleRemovePodcastFile} style={{ background: 'transparent', border: 'none', color: '#ef4444', fontSize: '0.75rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                        <X size={14} /> 첨부 취소
+                      </button>
+                    )}
+                  </div>
+
+                  {/* 오디오 파일 선택 및 GitHub 자동 업로드 버튼 (PDF와 동일 방식) */}
+                  <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <input
+                      type="file"
+                      accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac"
+                      onChange={handlePodcastFileSelect}
+                      className="input-field"
+                      style={{ flex: '1 1 200px' }}
+                    />
+                    {selectedPodcastFile && (
+                      <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={handleUploadPodcastToGitHub}
+                          disabled={isPodcastUploading}
+                          style={{
+                            background: isPodcastUploading ? 'rgba(147,51,234,0.3)' : 'linear-gradient(135deg, #1f2937, #9333ea)',
+                            color: '#fff',
+                            border: '1px solid rgba(192,132,252,0.55)',
+                            borderRadius: '6px',
+                            padding: '0.5rem 0.9rem',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            cursor: isPodcastUploading ? 'not-allowed' : 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {isPodcastUploading ? <Loader size={14} className="animate-spin" /> : <span>🐙</span>}
+                          {isPodcastUploading ? '깃허브로 업로드 중...' : '깃허브(GitHub)로 오디오 자동 업로드'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowGitHubTokenModal(true)}
+                          title="GitHub 토큰 설정"
+                          style={{
+                            background: 'rgba(255,255,255,0.06)',
+                            border: '1px solid var(--glass-border)',
+                            borderRadius: '6px',
+                            color: 'var(--text-secondary)',
+                            padding: '0.5rem 0.6rem',
+                            fontSize: '0.75rem',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '3px'
+                          }}
+                        >
+                          <Key size={13} /> 토큰
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {podcastUploadStatus && (
+                    <div style={{ fontSize: '0.78rem', color: podcastUploadStatus.includes('✅') ? '#10b981' : '#f59e0b', fontWeight: 600 }}>
+                      {podcastUploadStatus}
+                    </div>
+                  )}
+
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                    💡 25MB 이하의 <code>.m4a</code> / <code>.mp3</code> 파일을 선택해 위 버튼을 누르면 GitHub에 올라가고, 아래 <strong>[등록하기]</strong>를 누르는 즉시 앱에서 재생됩니다.
+                  </div>
+
                   <input
                     type="text"
-                    placeholder="https://... (MP3 직접 링크면 앱 안에서 바로 재생됩니다)"
+                    placeholder="또는 팟캐스트/MP3 링크 직접 입력 (https://...)"
                     value={newEvent.podcastUrl || ''}
                     onChange={e => setNewEvent({ ...newEvent, podcastUrl: e.target.value })}
                     className="input-field"
-                    style={{ width: '100%', fontSize: '0.82rem' }}
+                    style={{ width: '100%', fontSize: '0.8rem' }}
                   />
                   <input
                     type="text"
@@ -981,6 +1121,12 @@ export default function Sermons() {
                     className="input-field"
                     style={{ width: '100%', fontSize: '0.8rem' }}
                   />
+
+                  {newEvent.podcastUrl && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#10b981', fontSize: '0.8rem', fontWeight: 600 }}>
+                      <Check size={14} /> 오디오 연결 완료: {newEvent.podcastUrl.length > 55 ? newEvent.podcastUrl.slice(0, 55) + '...' : newEvent.podcastUrl}
+                    </div>
+                  )}
                 </div>
                 
                 {/* PDF Upload Section (설교/퀴즈와 분리된 독립형 PDF 관리) */}

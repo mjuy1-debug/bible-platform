@@ -7,6 +7,7 @@ export const GITHUB_REPO = 'bible-platform';
 export const GITHUB_PDF_FOLDER = 'bible-platform/public/pdfs';
 export const GITHUB_GALLERY_FOLDER = 'bible-platform/public/gallery';
 export const GITHUB_BULLETIN_FOLDER = 'bible-platform/public/bulletins';
+export const GITHUB_PODCAST_FOLDER = 'bible-platform/public/podcasts';
 
 // 1. GitHub 토큰 가져오기 (localStorage 우선, 없으면 Firestore 전역 설정 확인)
 export const getGitHubToken = async () => {
@@ -267,6 +268,61 @@ export const uploadBulletinImageToGitHub = async (file, { title = '', explicitTo
   return {
     ok: true,
     fileName: safeFileName,
+    url: `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/main/${apiPath}`,
+  };
+};
+
+// 6. GitHub Contents API로 설교 AI 팟캐스트 오디오 파일(m4a/mp3 등) 업로드 ($0 비용 / 즉시 스트리밍)
+export const uploadPodcastToGitHub = async (file, { title = '', explicitToken = '' } = {}) => {
+  const token = explicitToken || await getGitHubToken();
+  if (!token) {
+    throw new Error('NO_GITHUB_TOKEN');
+  }
+  if (!file) {
+    throw new Error('업로드할 오디오 파일이 없습니다.');
+  }
+  // GitHub Contents API 안정 한도 체크 (~25MB 이하 권장)
+  if (file.size > 25 * 1024 * 1024) {
+    throw new Error('파일 크기가 25MB를 초과합니다. (NotebookLM 오디오는 보통 10~15MB 이하입니다)');
+  }
+
+  const extMatch = String(file.name || '').toLowerCase().match(/\.(mp3|m4a|wav|ogg|aac)$/);
+  const ext = extMatch ? extMatch[1] : 'm4a';
+  const safeFileName = `podcast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
+  const apiPath = `${GITHUB_PODCAST_FOLDER}/${safeFileName}`;
+  const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${apiPath}`;
+
+  const arrayBuffer = await file.arrayBuffer();
+  const base64Content = arrayBufferToBase64(arrayBuffer);
+  const commitMessage = `docs(podcast): 설교 AI 팟캐스트 오디오 자동 업로드 (${String(title || safeFileName).slice(0, 40)})`;
+
+  const response = await fetch(apiUrl, {
+    method: 'PUT',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github.v3+json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      message: commitMessage,
+      content: base64Content,
+      branch: 'main'
+    })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    if (response.status === 401 || response.status === 403) {
+      throw new Error('GITHUB_TOKEN_INVALID');
+    }
+    throw new Error(errorData?.message || `GitHub 오디오 업로드 실패 (HTTP ${response.status})`);
+  }
+
+  // raw.githubusercontent.com 주소 반환 (배포 대기 없이 업로드 직후 즉시 재생)
+  return {
+    ok: true,
+    fileName: safeFileName,
+    fileUrl: `/podcasts/${safeFileName}`,
     url: `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/main/${apiPath}`,
   };
 };
