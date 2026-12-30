@@ -3,7 +3,7 @@
 
 import React, { useEffect, useRef } from 'react';
 
-export default function YouTubeSyncPlayer({ videoId, onTimeUpdate, playerRef, initialStart = 0 }) {
+export default function YouTubeSyncPlayer({ videoId, onTimeUpdate, playerRef, initialStart = 0, autoPlay = true }) {
   const containerRef = useRef(null);
   const internalPlayerRef = useRef(null);
   const timeIntervalRef = useRef(null);
@@ -34,7 +34,7 @@ export default function YouTubeSyncPlayer({ videoId, onTimeUpdate, playerRef, in
       internalPlayerRef.current = new window.YT.Player(containerRef.current, {
         videoId: videoId,
         playerVars: {
-          autoplay: 1,
+          autoplay: autoPlay ? 1 : 0,
           start: Math.floor(initialStart || 0),
           playsinline: 1,
           rel: 0,
@@ -97,7 +97,7 @@ export default function YouTubeSyncPlayer({ videoId, onTimeUpdate, playerRef, in
         } catch (e) {}
       }
     };
-  }, [videoId]);
+  }, [videoId, autoPlay]);
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>

@@ -102,8 +102,23 @@ export default function Sermons() {
   
   // Modals state
   const [selectedVideo, setSelectedVideo] = useState(null);
+  const [shouldAutoPlayVideo, setShouldAutoPlayVideo] = useState(true);
   const [videoCurrentTime, setVideoCurrentTime] = useState(0);
   const playerInstanceRef = useRef(null);
+  const podcastSectionRef = useRef(null);
+  const pendingScrollToPodcastRef = useRef(false);
+
+  // '🎧 AI 팟캐스트' 버튼으로 모달을 연 경우 팟캐스트 섹션으로 자동 스크롤
+  useEffect(() => {
+    if (!selectedVideo || !pendingScrollToPodcastRef.current) return;
+    pendingScrollToPodcastRef.current = false;
+    const timer = setTimeout(() => {
+      if (podcastSectionRef.current) {
+        podcastSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 280);
+    return () => clearTimeout(timer);
+  }, [selectedVideo]);
   const [linkViewerUrl, setLinkViewerUrl] = useState(null);
   const [copiedId, setCopiedId] = useState(null); // share badge feedback
   const [searchParams] = useSearchParams();
@@ -1528,7 +1543,7 @@ export default function Sermons() {
           const hasPdf = !!sermon.file;
           
           return (
-            <div key={sermon.id} className="glass-card" style={{ overflow: 'hidden', cursor: 'pointer', display: 'flex', flexDirection: 'column' }} onClick={() => setSelectedVideo(sermon)}>
+            <div key={sermon.id} className="glass-card" style={{ overflow: 'hidden', cursor: 'pointer', display: 'flex', flexDirection: 'column' }} onClick={() => { setShouldAutoPlayVideo(true); pendingScrollToPodcastRef.current = false; setSelectedVideo(sermon); }}>
               {/* Thumbnail */}
               <div style={{ position: 'relative', paddingTop: '56.25%', background: '#000' }}>
                 <img src={getThumbnail(sermon.videoUrl)} alt={sermon.title} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.88 }} />
@@ -1588,14 +1603,26 @@ export default function Sermons() {
                       </span>
                     )}
                     {sermon.podcastUrl && (
-                      <span style={{
-                        display: 'inline-flex', alignItems: 'center', gap: '4px',
-                        fontSize: '0.72rem', color: '#e9d5ff',
-                        background: 'rgba(147,51,234,0.2)', border: '1px solid rgba(192,132,252,0.45)',
-                        borderRadius: '6px', padding: '2px 8px', width: 'fit-content', fontWeight: 700
-                      }}>
-                        🎧 AI 팟캐스트
-                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShouldAutoPlayVideo(false);
+                          pendingScrollToPodcastRef.current = true;
+                          setSelectedVideo(sermon);
+                        }}
+                        title="AI 팟캐스트 위치로 바로 이동"
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: '4px',
+                          fontSize: '0.72rem', color: '#f3e8ff',
+                          background: 'linear-gradient(135deg, rgba(147,51,234,0.38), rgba(168,85,247,0.22))',
+                          border: '1px solid rgba(192,132,252,0.6)',
+                          borderRadius: '6px', padding: '3px 9px', width: 'fit-content',
+                          fontWeight: 700, cursor: 'pointer'
+                        }}
+                      >
+                        🎧 AI 팟캐스트 ›
+                      </button>
                     )}
                   </div>
                 )}
@@ -1698,6 +1725,7 @@ export default function Sermons() {
                   <YouTubeSyncPlayer
                     videoId={extractId(selectedVideo.videoUrl)}
                     playerRef={playerInstanceRef}
+                    autoPlay={shouldAutoPlayVideo}
                     onTimeUpdate={(currentTime) => {
                       setVideoCurrentTime(currentTime);
                     }}
@@ -1753,27 +1781,6 @@ export default function Sermons() {
                   </button>
                 </div>
                 
-                {/* AI 말씀 팟캐스트 인앱 플레이어 (챕터 / 미션 체크 / 나눔 질문 포함) */}
-                {selectedVideo.podcastUrl && (
-                  <SermonPodcastPlayer
-                    key={`${selectedVideo.id}-${selectedVideo.podcastUrl}`}
-                    sermon={selectedVideo}
-                    onOpenQuiz={() => {
-                      const targetId = selectedVideo.id;
-                      setSelectedVideo(null);
-                      navigate('/quiz', {
-                        state: {
-                          category: '🎤 주일 설교 퀴즈',
-                          quizId: `sermon_${targetId}`,
-                          sermonTitle: selectedVideo?.title,
-                          sermonDate: selectedVideo?.date,
-                          scripture: selectedVideo?.scripture
-                        }
-                      });
-                    }}
-                  />
-                )}
-
                 {/* 실시간 설교 묵상 노트 & 타임스탬프 패널 */}
                 <SermonNotesPanel
                   sermon={selectedVideo}
@@ -1838,6 +1845,29 @@ export default function Sermons() {
                     >
                       <Download size={18} /> 설교 요약 PDF 다운로드 / 바로 열기
                     </button>
+                  </div>
+                )}
+
+                {/* AI 말씀 팟캐스트 인앱 플레이어 (설교 요약 PDF 아래 위치) */}
+                {selectedVideo.podcastUrl && (
+                  <div ref={podcastSectionRef} style={{ scrollMarginTop: '12px' }}>
+                    <SermonPodcastPlayer
+                      key={`${selectedVideo.id}-${selectedVideo.podcastUrl}`}
+                      sermon={selectedVideo}
+                      onOpenQuiz={() => {
+                        const targetId = selectedVideo.id;
+                        setSelectedVideo(null);
+                        navigate('/quiz', {
+                          state: {
+                            category: '🎤 주일 설교 퀴즈',
+                            quizId: `sermon_${targetId}`,
+                            sermonTitle: selectedVideo?.title,
+                            sermonDate: selectedVideo?.date,
+                            scripture: selectedVideo?.scripture
+                          }
+                        });
+                      }}
+                    />
                   </div>
                 )}
               </div>
