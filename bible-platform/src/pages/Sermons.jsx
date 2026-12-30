@@ -11,6 +11,7 @@ import { generateSermonQuiz, getGeminiApiKey, saveGeminiApiKey, getAvailableGene
 import { sanitizeQuiz, stripAuditMetaForSave } from '../utils/quizSanitizer';
 import { uploadPdfToGitHub, getGitHubToken, saveGitHubToken } from '../services/githubUploadService';
 import SermonNotesPanel from '../components/SermonNotesPanel';
+import SermonPodcastPlayer from '../components/SermonPodcastPlayer';
 import YouTubeSyncPlayer from '../components/YouTubeSyncPlayer';
 
 // 날짜 안전 정규화 및 타임스탬프 계산 함수 (정렬 오류 완전 방지)
@@ -92,7 +93,7 @@ export default function Sermons() {
   // Admin states
   const [showAddForm, setShowAddForm] = useState(false);
   const [editSermon, setEditSermon] = useState(null);
-  const [newEvent, setNewEvent] = useState({ title: '', date: '', preacher: '', scripture: '', videoUrl: '', summary: '', file: '', fileName: '', externalLink: '' });
+  const [newEvent, setNewEvent] = useState({ title: '', date: '', preacher: '', scripture: '', videoUrl: '', summary: '', file: '', fileName: '', externalLink: '', podcastUrl: '', podcastTitle: '' });
   const [selectedPdfFile, setSelectedPdfFile] = useState(null);
   const [isPdfUploading, setIsPdfUploading] = useState(false);
   const [pdfUploadStatus, setPdfUploadStatus] = useState('');
@@ -662,6 +663,8 @@ export default function Sermons() {
       scripture: newEvent.scripture?.trim() || '',
       videoUrl: newEvent.videoUrl.trim(),
       externalLink: newEvent.externalLink?.trim() || '',
+      podcastUrl: newEvent.podcastUrl?.trim() || '',
+      podcastTitle: newEvent.podcastTitle?.trim() || '',
       summary: newEvent.summary?.trim() || '',
       file: finalFileUrl,
       hasQuiz: !!(includeQuiz && quizDraft),
@@ -715,7 +718,7 @@ export default function Sermons() {
       alert('클라우드 저장 중 오류가 발생했습니다: ' + dbErr.message);
     }
 
-    setNewEvent({ title: '', date: '', preacher: '', scripture: '', videoUrl: '', summary: '', file: '', fileName: '', externalLink: '' });
+    setNewEvent({ title: '', date: '', preacher: '', scripture: '', videoUrl: '', summary: '', file: '', fileName: '', externalLink: '', podcastUrl: '', podcastTitle: '' });
     setSelectedPdfFile(null);
     setSelectedRawBase64(null);
     setEditSermon(null);
@@ -784,7 +787,9 @@ export default function Sermons() {
       summary: sermon.summary || '',
       file: sermon.file || '',
       fileName: sermon.file ? '첨부된 PDF 파일 있음' : '',
-      externalLink: sermon.externalLink || ''
+      externalLink: sermon.externalLink || '',
+      podcastUrl: sermon.podcastUrl || '',
+      podcastTitle: sermon.podcastTitle || ''
     });
 
     // 기존 퀴즈가 Firestore에 등록되어 있는지 확인하여 로드
@@ -920,6 +925,29 @@ export default function Sermons() {
                 <div style={{ gridColumn: '1 / -1' }}>
                   <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.3rem', display: 'block' }}>외부 관련 링크 (선택)</label>
                   <input type="text" placeholder="https://..." value={newEvent.externalLink || ''} onChange={e => setNewEvent({...newEvent, externalLink: e.target.value})} className="input-field" style={{ width: '100%' }} />
+                </div>
+
+                {/* ── AI 팟캐스트 (NotebookLM / MP3) 링크 등록 ── */}
+                <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'rgba(147,51,234,0.08)', padding: '0.95rem', borderRadius: '10px', border: '1px solid rgba(192,132,252,0.35)' }}>
+                  <label style={{ fontSize: '0.82rem', color: '#e9d5ff', fontWeight: 700, display: 'block' }}>
+                    🎧 AI 말씀 팟캐스트 (NotebookLM 공유 링크 또는 MP3 주소 · 선택)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="https://... (MP3 직접 링크면 앱 안에서 바로 재생됩니다)"
+                    value={newEvent.podcastUrl || ''}
+                    onChange={e => setNewEvent({ ...newEvent, podcastUrl: e.target.value })}
+                    className="input-field"
+                    style={{ width: '100%', fontSize: '0.82rem' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="팟캐스트 표시 제목 (예: 출근길 5분 말씀 톡 · 생략 가능)"
+                    value={newEvent.podcastTitle || ''}
+                    onChange={e => setNewEvent({ ...newEvent, podcastTitle: e.target.value })}
+                    className="input-field"
+                    style={{ width: '100%', fontSize: '0.8rem' }}
+                  />
                 </div>
                 
                 {/* PDF Upload Section (설교/퀴즈와 분리된 독립형 PDF 관리) */}
@@ -1528,16 +1556,30 @@ export default function Sermons() {
                   {sermon.scripture ? `${sermon.scripture} | ` : ''}{sermon.preacher}
                 </p>
 
-                {/* PDF attached badge */}
-                {hasPdf && (
-                  <span style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '4px',
-                    fontSize: '0.72rem', color: 'var(--accent-gold)',
-                    background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.3)',
-                    borderRadius: '6px', padding: '2px 8px', marginBottom: '0.8rem', width: 'fit-content', fontWeight: 600
-                  }}>
-                    <FileText size={12} /> PDF 요약 첨부됨
-                  </span>
+                {/* PDF & Podcast attached badges */}
+                {(hasPdf || !!sermon.podcastUrl) && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.8rem' }}>
+                    {hasPdf && (
+                      <span style={{
+                        display: 'inline-flex', alignItems: 'center', gap: '4px',
+                        fontSize: '0.72rem', color: 'var(--accent-gold)',
+                        background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.3)',
+                        borderRadius: '6px', padding: '2px 8px', width: 'fit-content', fontWeight: 600
+                      }}>
+                        <FileText size={12} /> PDF 요약 첨부됨
+                      </span>
+                    )}
+                    {sermon.podcastUrl && (
+                      <span style={{
+                        display: 'inline-flex', alignItems: 'center', gap: '4px',
+                        fontSize: '0.72rem', color: '#e9d5ff',
+                        background: 'rgba(147,51,234,0.2)', border: '1px solid rgba(192,132,252,0.45)',
+                        borderRadius: '6px', padding: '2px 8px', width: 'fit-content', fontWeight: 700
+                      }}>
+                        🎧 AI 팟캐스트
+                      </span>
+                    )}
+                  </div>
                 )}
                 
                 <div style={{ marginTop: 'auto', paddingTop: '0.8rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -1693,6 +1735,27 @@ export default function Sermons() {
                   </button>
                 </div>
                 
+                {/* AI 말씀 팟캐스트 인앱 플레이어 (챕터 / 미션 체크 / 나눔 질문 포함) */}
+                {selectedVideo.podcastUrl && (
+                  <SermonPodcastPlayer
+                    key={`${selectedVideo.id}-${selectedVideo.podcastUrl}`}
+                    sermon={selectedVideo}
+                    onOpenQuiz={() => {
+                      const targetId = selectedVideo.id;
+                      setSelectedVideo(null);
+                      navigate('/quiz', {
+                        state: {
+                          category: '🎤 주일 설교 퀴즈',
+                          quizId: `sermon_${targetId}`,
+                          sermonTitle: selectedVideo?.title,
+                          sermonDate: selectedVideo?.date,
+                          scripture: selectedVideo?.scripture
+                        }
+                      });
+                    }}
+                  />
+                )}
+
                 {/* 실시간 설교 묵상 노트 & 타임스탬프 패널 */}
                 <SermonNotesPanel
                   sermon={selectedVideo}
